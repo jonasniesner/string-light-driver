@@ -1,0 +1,47 @@
+{
+  "frame": "All STLs in this folder share the assembled origin (mm): x = length from the USB-C end, y = width, z = up from the case underside. Load them together and they line up.",
+  "parts": {
+    "case_bottom": {
+      "dims": "71.6 x 42.6 x 10.6 (+1.2 rim tongue); XIAO + DRV cradles, no protoboard",
+      "source": "case.scad"
+    },
+    "case_top": {
+      "dims": "71.6 x 42.6 x 12.5, sits at z = 10.6",
+      "source": "case.scad"
+    },
+    "case_lid": {
+      "dims": "dovetail slide lid, 1.8 thick",
+      "source": "case.scad"
+    },
+    "xiao": {
+      "dims": "PCB 21 x 17.8 x 1.0; USB-C 8.94 x 3.26 x 7.35, 1.2 overhang; 14 castellated pads, 2.54 pitch, rows 15.24 apart; no headers, on 1.5 mm cradle ledges",
+      "source": "Seeed wiki XIAO ESP32C6 spec table (21 x 17.8); XIAO KiCad footprint (pads); USB-C receptacle spec",
+      "unverified": [
+        "PCB thickness 1.0",
+        "USB overhang 1.2",
+        "charge LED + BOOT/RESET positions (none published)"
+      ]
+    },
+    "drv8833": {
+      "dims": "PCB 18.5 x 16 x 1.6; 2 x 6 pin holes on the 16 mm edges, rows 15.24 apart; HTSSOP-16 5.0 x 4.4 x 1.2; no headers, on 1.5 mm ledges",
+      "source": "Seller listing (18.5 x 16); TI DRV8833 datasheet (package)",
+      "unverified": [
+        "PCB size and pin-row layout vary by seller"
+      ]
+    },
+    "lipo": {
+      "dims": "60 x 38 x 8 pouch, ~100 mm lead, JST-PH 2-pin plug (PHR-2 housing 5.95 x 4.5 x 6.0)",
+      "source": "thepihut.com 2000mAh 3.7V LiPo product page; JST PH datasheet",
+      "unverified": [
+        "which end and where the lead exits"
+      ]
+    },
+    "switch": {
+      "dims": "SS12D00G4: body 8.6 x 3.6 x 3.5, actuator 2.0 x 1.5 x 4, travel 2.0, 3 pins at 3.0 pitch, 3 long",
+      "source": "common listings + C&K SS-12D family",
+      "unverified": [
+        "all dims; no maker drawing found"
+      ]
+    }
+  }
+}
