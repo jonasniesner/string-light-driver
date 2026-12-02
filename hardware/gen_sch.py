@@ -21,6 +21,7 @@ def uid(*k):
 
 
 FP = {
+    'R0603': 'Resistor_SMD:R_0603_1608Metric',
     'R0402': 'Resistor_SMD:R_0402_1005Metric',
     'C0402': 'Capacitor_SMD:C_0402_1005Metric',
     'C0603': 'Capacitor_SMD:C_0603_1608Metric',
@@ -34,7 +35,7 @@ FP = {
     'QFN16': 'Package_DFN_QFN:VQFN-16-1EP_3x3mm_P0.5mm_EP1.6x1.6mm',
     'F1206': 'Fuse:Fuse_1206_3216Metric',
     'L3015': 'Inductor_SMD:L_Changjiang_FNR3015S',
-    'HTSSOP16': 'Package_SO:HTSSOP-16-1EP_4.4x5mm_P0.65mm_EP3.4x5mm_Mask2.46x2.31mm',
+    'HTSSOP16': 'fairy-light-driver:HTSSOP-16-1EP_4.4x5mm_P0.65mm_EP2.46x5mm_Mask2.46x2.31mm',
     'SOCK7': 'Connector_PinSocket_2.54mm:PinSocket_1x07_P2.54mm_Vertical',
     'JSTPH': 'Connector_JST:JST_PH_B2B-PH-SM4-TB_1x02-1MP_P2.00mm_Vertical',
     'TB35': 'fairy-light-driver:TerminalBlock_KF350-3.5-2P_Stackable',
@@ -127,9 +128,14 @@ PARTS = [
      {'1': 'VM', '2': 'GND'}, 'SMF5.0A'),
     # --- DRV8833 + string terminals + string ESD -----------------------------------------------------
     ('U1', 'Driver_Motor:DRV8833PWP', 'DRV8833PWPR', 'HTSSOP16', 'C50506', 0.6524, (215.9, 139.7),
-     {'1': 'nSLEEP', '11': 'VCP', '3': 'GND', '6': 'GND', '16': 'AIN1', '15': 'AIN2', '9': 'BIN1',
+     {'1': 'nSLEEP', '11': 'VCP', '3': 'AISEN', '6': 'BISEN', '16': 'AIN1', '15': 'AIN2', '9': 'BIN1',
       '10': 'BIN2', '13': 'GND', '17': 'GND', '14': 'VINT', '12': 'VM', '8': 'nFAULT',
       '2': 'AOUT1', '4': 'AOUT2', '7': 'BOUT1', '5': 'BOUT2'}, 'DRV8833PWPR'),
+    # current chopping: I_trip = 200 mV (160-240) / R_ISEN = 200 mA per bridge with 1R0 (1/10 W, ~40 mW worst case)
+    ('R17', 'Device:R', '1R 1% 0603', 'R0603', 'C22936', 0.0031, (198.12, 170.18),
+     {'1': 'AISEN', '2': 'GND'}, '0603WAF100KT5E'),
+    ('R18', 'Device:R', '1R 1% 0603', 'R0603', 'C22936', 0.0031, (210.82, 170.18),
+     {'1': 'BISEN', '2': 'GND'}, '0603WAF100KT5E'),
     ('C4', 'Device:C', '10nF 50V', 'C0402', 'C15195', 0.0035, (172.72, 134.62),
      {'1': 'VCP', '2': 'VM'}, 'CL05B103KB5NNNC'),
     ('C5', 'Device:C', '2.2uF', 'C0402', 'C12530', 0.0078, (172.72, 157.48),
@@ -167,6 +173,7 @@ PARTS = [
     ('H1', 'Mechanical:MountingHole', 'M2', 'M2', '', None, (309.88, 218.44), {}, 'M2 hole'),
     ('H2', 'Mechanical:MountingHole', 'M2', 'M2', '', None, (325.12, 218.44), {}, 'M2 hole'),
     ('H3', 'Mechanical:MountingHole', 'M2', 'M2', '', None, (340.36, 218.44), {}, 'M2 hole (USB-C end)'),
+    ('H4', 'Mechanical:MountingHole', 'M2', 'M2', '', None, (355.6, 218.44), {}, 'M2 hole (USB-C end, bottom)'),
 ]
 
 # PWR_FLAGs: nets fed only through passive pins (connectors / FETs / fuse) or the DRV's own VINT regulator.
@@ -197,15 +204,15 @@ TEXTS = [
     ((20.32, 185.42), 'VM = 5 V BOOST FROM VSYS, ON WHENEVER LIT (USB or battery). U2 TPS61023: VOUT = 0.595 x (1 + 732k/100k) = 4.95 V,\n'
      'true output disconnect when off (0.1 uA). BOOST_EN = BOOST_CTL (D7) + R10 pull-down. One VM in every mode: one max_power.\n'
      'D4 SMF5.0A TVS on VM. VM = 0 V when off, so the TVS and string ESD (U5) draw nothing at idle.'),
-    ((165.1, 101.6), 'DRV8833: VM 10 uF + 100 nF (C2/C3), VCP 10 nF to VM, VINT 2.2 uF. xISEN to GND (no current chopping;\n'
-     'internal OCP/TSD still apply). nSLEEP pulled down (R3) so the bridge stays off through boot.\n'
+    ((165.1, 101.6), 'DRV8833: VM 10 uF + 100 nF (C2/C3), VCP 10 nF to VM, VINT 2.2 uF. xISEN -> R17/R18 1R0 to GND: current chopping\n'
+     'at 200 mV / 1R = 200 mA per bridge (160-240 mA), 50 kHz slow decay; internal OCP/TSD still apply. nSLEEP pulled down (R3) so the bridge stays off through boot.\n'
      'nFAULT (open drain) uses the C6 internal pull-up on GPIO19. U5 SRV05-4: ESD on A1 A2 B1 B2 (rail diodes to VM + clamp).\n'
      'J4 + J5 butt into one 4-way 3.5 mm strip A1 A2 B1 B2 (= AOUT1 AOUT2 BOUT1 BOUT2). 2-wire strings: 1 on A1/A2, 2 on B1/B2.\n'
      '3-wire string: COM = A1, G1 = B1, G2 = B2 (common-anode fully independent; see DESIGN.md for common-cathode).'),
     ((297.18, 22.86), 'SENSING. VBAT_SENSE = VBAT_SW/2 (2x 1M, 2 uA, 0 when OFF) on D2 = GPIO2 = ADC1_CH2.\n'
      'USB_SENSE = charger PGOOD on D10 = GPIO18 (LOW = USB present). SW_SENSE on D9 = GPIO20 (pull-up; low = OFF).'),
     ((297.18, 104.14), 'LEDs: red STATUS on D6 (GPIO16, flickers with the boot log); green CHG = charger CHG\n(on while charging, from VBUS only).'),
-    ((297.18, 162.56), 'TEST POINTS (bring-up) + 2x M2 MOUNTING HOLES. TX/RX = D6/D7 (UART0).\nEN/BOOT are the XIAO\'s own buttons (not on the header).'),
+    ((297.18, 162.56), 'TEST POINTS (bring-up) + 4x M2 MOUNTING HOLES. TX/RX = D6/D7 (UART0).\nEN/BOOT are the XIAO\'s own buttons (not on the header).'),
 ]
 
 # (ref dx, dy, value dx, dy, justify) per symbol, so text clears the pin labels

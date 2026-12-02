@@ -3,13 +3,13 @@
 USB-C end, on the silk copy, in place.
 
 The LiPo sits under the board in the case; its lead comes up over the top edge (y = 100) and plugs in from above.
-J3 sits at the top edge between the XIAO's antenna end and Q1/Q2, rotated 180: solder tails toward the board edge;
-pin 1 = BAT- (right, x 127.8), pin 2 = BAT+ (left, x 125.8), same nets as before. OPEN: by the B2B-PH-K stand-in model
-the lock slot is on the hold-down (MP) side, i.e. it faces INTO the board here; latch-to-edge needs rotation 0 (pin 2 then
-on the right) and a fresh BAT_IN / VBAT_SW route. Check against JST's B2B-PH-SM4-TB drawing first.
+Latch: JST's PH drawing (ePH.pdf, "Header (SMT type) / Top entry type", side view) shows the lock boss in the slot on
+the housing wall AWAY from the solder tails, i.e. on the hold-down (MP) side. So J3 sits at rotation 0: hold-downs and
+latch toward the top edge (easy to press and unplug), solder tails toward the board centre. Pin 1 = BAT- (left,
+x 125.3), pin 2 = BAT+ (right, x 127.3), same nets as before.
 Re-routes only BAT_IN, the left VBAT_SW branch, BAT_P's via and J3's GND (explicit waypoints, route_fix.py style),
 adds M2 hole H3 at the USB-C end, refills.
-Run after silk_pcb.py:  python3 silk_pcb.py && python3 j3_vertical.py
+Run after silk_pcb.py:  python3 silk_pcb.py && python3 j3_vertical.py && python3 isen_h4.py
 """
 import os, re, sys
 import pcbnew
@@ -18,7 +18,7 @@ import route_fix as rf
 PCB = sys.argv[1] if len(sys.argv) > 1 else 'fairy-light-driver.silk.kicad_pcb'
 FP_LIB = '/usr/share/kicad/footprints/Connector_JST.pretty'
 FP = 'JST_PH_B2B-PH-SM4-TB_1x02-1MP_P2.00mm_Vertical'
-POS, ROT = (126.8, 105.0), 180     # pads y 101.75-107.25, MPs x 122.6-124.2 / 129.4-131.0, body y 104.25-109.25
+POS, ROT = (126.3, 105.0), 0       # pads y 102.75-108.25, MPs x 122.1-123.7 / 128.9-130.5 (y 101.75-104.75), body y 100.64-105.86
 
 rf.RIP = [
     # BAT_IN: old J3.2 (125, 107.95) -> Q1.3, all of it
@@ -37,22 +37,22 @@ rf.RIP = [
     ('/BAT_P', (132.2069, 106.8944), (131.2933, 107.808)), ('/BAT_P', (131.2933, 107.808), (130.4057, 107.808)),
     ('/BAT_P', (130.4057, 107.808), None), ('/BAT_P', (128.8161, 106.2184), (130.4057, 107.808)),
 ]
-STITCH = [(123.5, 102.6)]
+STITCH = []        # the old stitching via at (123.5, 102.6) now sits under J3's left hold-down
 HOLES = {'H3': (102.8, 102.8)}   # 2.8 mm from the top/left edges (H1/H2: 3.5) to clear J2's courtyard
 
 ROUTES = [
-    # BAT_IN: J3.2 -> up -> along y 101.25 over J3.1 -> down x 131.05 -> between Q1's pins -> Q1.3 (as before)
-    ('/BAT_IN', 0.3, [(125.8, 104.5, 'F'), (125.8, 101.25, 'F'), (130.65, 101.25, 'F'), (131.05, 101.65, 'F'),
-                      (131.05, 103.549, 'F'), (134.988, 103.549, 'F')]),
-    # VBAT_SW: R1/TP3 via -> up -> between J3's MP and pin 2 -> along y 100.75 (outermost) -> down x 131.55 -> Q1 gap
-    ('/VBAT_SW', 0.3, [(123.458, 112.431, 'F'), (123.458, 109.6, 'F'), (124.058, 109.0, 'F'), (124.35, 109.0, 'F'),
-                       (124.75, 108.6, 'F'), (124.75, 101.15, 'F'), (125.15, 100.75, 'F'), (131.15, 100.75, 'F'),
-                       (131.55, 101.15, 'F'), (131.55, 103.097, 'F'), (134.028, 103.097, 'F')]),
-    # J3.1 (BAT-) -> GND via just below the pad (bottom pour), plus the top pour
-    ('/GND', 0.3, [(127.8, 104.5, 'F'), (127.8, 107.85, 'F'), (127.8, 107.85, 'B')]),
-    # BAT_P: Q1.2/Q2.2 junction -> above J3's right MP -> down between J3.1 and the MP -> via onto the old B track
-    ('/BAT_P', 0.3, [(132.2069, 105.4063, 'F'), (131.601, 104.8, 'F'), (129.216, 104.8, 'F'), (128.8161, 105.2, 'F'),
-                     (128.8161, 106.2184, 'F'), (128.8161, 106.2184, 'B')]),
+    # BAT_IN: J3.2 -> up -> along y 101.25 over the right hold-down -> down x 131.0 -> between Q1's pins -> Q1.3
+    ('/BAT_IN', 0.3, [(127.3, 103.2, 'F'), (127.3, 101.25, 'F'), (130.6, 101.25, 'F'), (131.0, 101.65, 'F'),
+                      (131.0, 103.549, 'F'), (134.988, 103.549, 'F')]),
+    # VBAT_SW: R1/TP3 via -> up -> between J3's left hold-down and pin 1 -> along y 100.75 (outermost) -> down x 131.5 -> Q1 gap
+    ('/VBAT_SW', 0.3, [(123.458, 112.431, 'F'), (123.458, 109.6, 'F'), (124.25, 108.808, 'F'), (124.25, 101.15, 'F'),
+                       (124.65, 100.75, 'F'), (131.1, 100.75, 'F'), (131.5, 101.15, 'F'), (131.5, 103.097, 'F'),
+                       (134.028, 103.097, 'F')]),
+    # J3.1 (BAT-) -> GND via just above the pad (bottom pour), plus the top pour
+    ('/GND', 0.4, [(125.3, 103.2, 'F'), (125.3, 102.2, 'F'), (125.3, 102.2, 'B')]),
+    # BAT_P: Q1.2/Q2.2 junction -> under J3's right hold-down -> via onto the old B track
+    ('/BAT_P', 0.3, [(132.2069, 105.4063, 'F'), (129.6284, 105.4063, 'F'), (128.8161, 106.2184, 'F'),
+                     (128.8161, 106.2184, 'B')]),
 ]
 
 

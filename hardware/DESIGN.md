@@ -1,13 +1,14 @@
-# Fairy-light driver PCB (v0.2: architecture C, "XIAO Expansion Board pattern")
+# Fairy-light driver PCB (v0.3: architecture C, "XIAO Expansion Board pattern")
 
-Carrier board, **55 x 30 mm**, 2 layers, 2x M2 holes. A Seeed XIAO ESP32-C6 pushes into two 1x7 sockets, with its
+Carrier board, **55 x 30 mm**, 2 layers, 4x M2 holes (one per corner). A Seeed XIAO ESP32-C6 pushes into two 1x7 sockets, with its
 USB-C on the board's left edge. Nothing touches the XIAO's underside: every connection goes through the 14 header pins.
 
 On the board:
 - A **BQ24072 power-path charger** fed from the XIAO's 5V pin (USB VBUS), charging a 1S LiPo at up to ~0.5 A.
 - A **TPS61023 5 V boost** from the charger's system rail (VSYS) for the strings, on whenever they are lit (USB or battery).
 - An **RT9080 3.3 V LDO** from VSYS into the XIAO's 3V3 pin (the Seeed Expansion Board pattern), with a fallback.
-- A DRV8833 driving two 2-wire strings or one 3-wire string, with ESD on all four terminals and a TVS on VM.
+- A DRV8833 driving two 2-wire strings or one 3-wire string, **current-limited to 200 mA per output** (1R sense
+  resistors), with ESD on all four terminals and a TVS on VM.
 - Reverse-polarity protection and a soft power switch on the cell, an NTC by the cell, battery/USB/switch sensing,
   a status LED and a charge LED.
 
@@ -19,22 +20,23 @@ The decision and its evidence (Seeed netlists, reference designs, the comparison
 | `build_pcb.py` | **Layout source.** Builds `fairy-light-driver.kicad_pcb` from the schematic netlist, the PLACE table and the silkscreen tables; autoroutes with Freerouting 2.1.0 (Java 21) and pours GND on both layers. |
 | `fix_gnd.py` | After routing: stub + via for any GND pad the top pour can't reach. |
 | `route_fix.py` | **Hand-finish of the routing** after the SES import: rips 18 segments, adds 15 explicit track/via paths (hard-coded waypoints), 29 GND stitching vias, refills the pours. |
-| `silk_pcb.py` | Copies the routed board to **`fairy-light-driver.silk.kicad_pcb`** with the silkscreen redesign (black mask, Greybeard pixel font). `--minimal` = no bottom block diagram. |
-| `j3_vertical.py` | On the silk copy: J3 → vertical top-entry JST-PH (B2B-PH-SM4-TB, LCSC C160352), its re-routes, and M2 hole H3 at the USB-C end. |
-| `export.sh` | Works on the **silk copy = board of record**: DRC (with schematic parity), Gerbers + drill + JLC BOM/CPL to `fab/`, renders + GLB to `renders/`, `schematic.pdf`. |
+| `silk_pcb.py` | Copies the routed board to **`fairy-light-driver.silk.kicad_pcb`** with the silkscreen redesign (black mask, KiCad stroke-font labels, the product name as Greybeard polygons). `--minimal` = no bottom block diagram. |
+| `j3_vertical.py` | On the silk copy: J3 → vertical top-entry JST-PH (B2B-PH-SM4-TB, LCSC C160352, latch to the top edge), its re-routes, and M2 hole H3 at the USB-C end. |
+| `isen_h4.py` | On the silk copy (v0.3): DRV8833 sense resistors R17/R18 + their routes (U1 on a trimmed-exposed-pad footprint), TP1 moved, M2 hole H4 in the bottom-left corner. |
+| `export.sh` | Works on the **silk copy = board of record**: DRC (with schematic parity), Gerbers + drill + JLC BOM/CPL to `fab/`, renders (`board-top`, `-top-noxiao`, `-bottom`, `-iso`.png, transparent) + GLBs (`board.glb`, `board-noxiao.glb`) to `renders/`, `schematic.pdf`. |
 | `silk_render.sh` | Silk-copy renders to `renders/` (`silk-*.png`). |
-| `lib/` | Local symbols (`TPS61023`, `XIAO_Model`) and footprints (the 3D-only XIAO, the stackable KF350 terminal). `lib/3d/XIAO_ESP32C6_Seeed_v1.0.stpZ` = Seeed's own XIAO C6 PCB as STEP (not in this repo, see `lib/3d/README.md`). |
+| `lib/` | Local symbols (`TPS61023`, `XIAO_Model`) and footprints (the 3D-only XIAO, the stackable KF350 terminal, HTSSOP-16 with the exposed pad trimmed to 2.46 mm). `lib/3d/XIAO_ESP32C6_Seeed_v1.0.stpZ` = Seeed's own XIAO C6 PCB as STEP (not in this repo, see `lib/3d/README.md`). |
 | `schematic.pdf`, `bom.csv`, `erc.rpt`, `drc.rpt` | Exported outputs and reports. |
 | `sim/` | ngspice sims; results in `sim/SIM.md`, plots in `sim/plots/`. |
-| `fonts/` | Greybeard 11px (MIT), needed to open/export the silk copy. |
-| `renders/` | Silk-copy renders (`silk-*.png`). |
+| `fonts/` | Greybeard 11px (MIT): only to regenerate the product-name polygons with `silk_pcb.py`. Opening, plotting and exporting the board need no font. |
+| `renders/` | `board-*.png` + `board*.glb` (`export.sh`), `silk-*.png` (`silk_render.sh`), `sim-hbridge-ilimit.png`. |
 
 Rebuild everything:
 ```
 python3 gen_sch.py && kicad-cli sch erc --severity-all -o erc.rpt fairy-light-driver.kicad_sch
 python3 build_pcb.py --no-route && python3 build_pcb.py --import-ses route/fairy-light-driver.ses
 python3 route_fix.py          # hand-finished routing on top of that SES (a fresh Freerouting run would need new waypoints)
-python3 silk_pcb.py && python3 j3_vertical.py   # -> fairy-light-driver.silk.kicad_pcb, the board of record
+python3 silk_pcb.py && python3 j3_vertical.py && python3 isen_h4.py   # -> fairy-light-driver.silk.kicad_pcb, the board of record
 ./export.sh && ./silk_render.sh
 python3 sim/run_sims.py
 ```
@@ -51,11 +53,14 @@ python3 sim/run_sims.py
                                                    └────────────┘  4.95 V, EN=D7   (JP1 closed by default; C13 10 µF)
                                                                      │
                                                     D4 SMF5.0A ── VM ─► U1 DRV8833 ─► A1 A2 B1 B2 (U5 SRV05-4 ESD)
+                                                              xISEN ─ R17/R18 1R ─ GND (200 mA chopping)
 ```
 
 - **Battery → protection → switch → charger.**
   - J3 (JST-PH **vertical, top entry**, B2B-PH-SM4-TB, LCSC C160352: the LiPo sits under the board in the case and its
-    lead comes up over the top edge; pin 1 −, pin 2 +, printed on the silkscreen). **Q1** (AO3401A, gate to GND) is the reverse-polarity
+    lead comes up over the top edge; pin 1 −, pin 2 +, printed on the silkscreen; **latch to the board edge**: JST's PH
+    drawing (ePH.pdf, SMT top-entry side view) puts the lock in the housing wall away from the solder tails, on the
+    hold-down side, so J3 sits at 0° with its hold-downs along the top edge and the tails toward the centre). **Q1** (AO3401A, gate to GND) is the reverse-polarity
     guard, ideal-diode style: with a correct cell it is fully enhanced (about 50 mΩ, no drop worth mentioning, 0 µA
     idle) and it conducts the charge current backwards too; a reversed cell leaves it off. Sim: 0 µA with a reversed
     cell on battery; on USB only the charger's 10 mA short-detect current flows (Q1 47 mW).
@@ -85,13 +90,27 @@ python3 sim/run_sims.py
   with R10 100 kΩ pull-down. **One VM in every mode**: on whenever the strings are lit, on USB and on battery, no
   blink on plug/unplug (sim). True output disconnect when off, so VM = 0 V and the TVS/ESD draw nothing at idle.
   D4 SMF5.0A TVS on VM. C7/C2 10 µF + C3 100 nF.
-- **DRV8833 (U1):** VCP 10 nF to VM, VINT 2.2 µF, xISEN to GND (no chopping; internal OCP/TSD), R3 pulls nSLEEP down,
-  nFAULT uses the C6's internal pull-up. Exposed pad: 6 GND vias.
+- **DRV8833 (U1):** VCP 10 nF to VM, VINT 2.2 µF, R3 pulls nSLEEP down, nFAULT uses the C6's internal pull-up.
+  Exposed pad: 6 GND vias; the footprint's exposed-pad copper is trimmed to the 2.46 mm PowerPAD width so the xISEN
+  tracks pass inside the right pin row.
+- **Hardware current limit (v0.3):** AISEN/BISEN → **R17/R18 1 Ω 1 % 0603** (0603WAF100KT5E, LCSC C22936, JLC basic)
+  → GND, just below U1. TI (SLVSAR1): I_chop = V_TRIP / R_ISEN, V_TRIP 200 mV (160-240) → **200 mA per bridge
+  (160-240 mA)**; fixed 50 kHz cycle, 3.75 µs blanking (= minimum on-time), then slow decay to the next cycle.
+  xISEN abs max 0.5 V; R loss ≤ 58 mW at 240 mA (0603: 100 mW). Internal OCP (2 A min, 4 µs deglitch) stays as the
+  short-circuit backstop.
+  - With a resistive string the trip is reached inside the blanking time, so the limit acts by duty: on for 3.75 µs
+    of each 20 µs. Sim (`sim/run_sims.py`, `sim/plots/hbridge_ilimit.png`): a **resistorless 2xAA-type string at
+    4.95 V** drops from **1.24 A (v0.2) to 143 mA average** (760 mA pulses, 1.3 A spike); a normal 3xAA string with
+    its 12 Ω (126 mA) never trips and loses ~7 % to the 1 Ω (117 mA). The average depends on the blanking, not
+    V_TRIP, for such strings.
+  - **Firmware (planned):** a per-output `string type` profile (3xAA / 2xAA-no-resistor / 5 V USB) that sets the PWM
+    ceiling, so the hardware limit is the backstop, not the dimmer.
 - **Outputs:** J4 + J5 (two KF350-3.5-2P butted into one 4-way 3.5 mm strip, right edge): **A1 A2 B1 B2** bottom to top
   = AOUT1 AOUT2 BOUT1 BOUT2. **U5 SRV05-4** clamps all four lines (rail diodes to VM, 5 V clamp to GND).
 - **Sensing:** `VBAT_SENSE` = VBAT_SW/2 (2 × 1 MΩ, 0 µA when OFF); `USB_SENSE` = PGOOD; `SW_SENSE` (switch position).
 - **LEDs:** D2 red "STAT" on D6 (flickers with the boot log); D3 green "CHG" = charging (from VBUS).
-- **Test points** (bottom side, labelled): VBUS, VSYS, VBAT, 3V3, VM, GND, SW (boost switch node), TX (D6), RX (D7).
+- **Test points** (bottom side, labelled): VBUS (TP1, left edge by the XIAO's 5V corner), then in a row along the bottom
+  edge SYS (VSYS), BAT (VBAT), 3V3, VM, GND, SW (boost switch node), LED (TX, D6), BST (RX, D7).
   EN and BOOT are the XIAO's own buttons; they are not on the header, so the carrier can't reach them.
 
 ## Strings: 2-wire or 3-wire
@@ -140,25 +159,26 @@ the buck and the RF-switch bias running. Q2 cuts the cell instead: ≤ 1 µA, an
 boost, LDO and divider.
 
 ## Layout (v0.2)
-- **Size:** 55 x 30 mm, 2 layers, 1.6 mm, 1 mm corner radius, 2x M2 holes (right corners, 3.5 mm in).
+- **Size:** 55 x 30 mm, 2 layers, 1.6 mm, 1 mm corner radius, 4x M2 holes (one per corner).
 - **Placement:**
   - XIAO on the left, USB-C flush with the left edge, sockets at rows y = 7.38 / 22.62 mm (pin 1 = D0 bottom-left,
     pin 14 = 5V top-left, as Seeed's pinout with USB to the left). Pin names printed beside both socket rows.
   - Under the XIAO: F1, the RT9080 + JP1 + C13 (next to the 3V3 pin), Q4/R8, sensing, R15.
   - Right of the XIAO: TP10/TP11 (ALT+/ALT−), then the boost (the v0.1 pre-routed loop, moved), the DRV8833.
-  - Top edge: J3 (vertical JST-PH, + / − printed either side, solder tails toward the edge), TH1 beside it, Q1/Q2,
-    the BQ24072 + its passives. Open: on the B2B-PH-K stand-in 3D model the lock slot faces into the board, not the
-    edge; confirm on JST's SM4-TB drawing, and if so turn J3 to 0° (needs new BAT_IN / VBAT_SW routes).
-  - Mounting: M2 holes H1/H2 at the right corners (3.5 mm in) and H3 top-left at the USB-C end (2.8 mm in, to clear
-    J2's courtyard). No bottom-left hole: TP1 and the test-point row hold that corner.
+  - Top edge: J3 (vertical JST-PH at 0°: latch + hold-downs toward the edge, − / + printed under the hold-downs), TH1
+    beside it, Q1/Q2, the BQ24072 + its passives. 3D: KiCad (incl. packages3D master) has no B2B-PH-SM4-TB model,
+    so renders use the B2B-PH-K (THT twin, same housing family) as a stand-in; its pins poke through the bottom in
+    renders only (beside the product name).
+  - Mounting: M2 holes H1/H2 at the right corners (3.5 mm in), H3/H4 at the USB-C end corners (2.8 mm in, to clear
+    the socket courtyards); H4 mirrors H3 about the board's centre line, so the pattern is symmetric top/bottom.
+    TP1 moved out of that corner; the corner's GND stitching via went.
   - Bottom edge: SW1 (lever out, ON left / OFF right), STAT + CHG LEDs. Right edge: the 4-way strip, U5, D4.
-  - Bottom side: the 9 test points in a row along the bottom edge, and the full pin map / wiring / fallback notes.
+  - Bottom side: TP1 on the left edge and TP2-TP9 in a row along the bottom edge, and the pin map / wiring notes.
 - **Rules (JLC standard 2-layer):** default track 0.2 mm; Power class (VM, VSYS, VBAT_SW, VBUS_F, 3V3, 3V3_LDO,
   BAT_*, GND, XIAO_5V, BST_SW, outputs) 0.3 mm. Clearance 0.15 mm. Vias 0.6/0.3 mm. Copper to edge 0.3 mm.
-  Silkscreen (silk copy): **Greybeard 11px** pixel font, cap height ≥ 1.25 mm so one pixel (= every stroke) is
-  ≥ 0.156 mm, above JLC's 0.15 mm; never condensed. Opening or exporting the board needs the font installed: copy
-  `hardware/fonts/Greybeard-11px*.ttf` to `~/.local/share/fonts/` and run `fc-cache -f`; without
-  it KiCad substitutes a fallback font and the Gerbers change. GND poured on both layers. Reference designators are on the fab layer only (Seeed-style
+  Silkscreen (silk copy): **KiCad's built-in stroke font** for every label (no font dependency), 1.2 mm tall where
+  there is room and never under 1.0 mm, 0.15 mm strokes (JLC minimums). Only the product name "Fairy Light Driver"
+  is Greybeard, converted to silkscreen polygons by `silk_pcb.py`. GND poured on both layers. Reference designators are on the fab layer only (Seeed-style
   clean silkscreen); `schematic.pdf` and the CPL carry them.
 - **Routing:** Freerouting 2.1.0 autoroute on both layers (no pour during routing: with the bottom pour in the DSN,
   Freerouting treats B.Cu as a plane and won't use it), boost loop pre-routed, then GND poured on both layers.
@@ -190,7 +210,7 @@ boost, LDO and divider.
     top level are still the 55 x 30 v0.2 (pour-only keep-out), DRC clean.
 
 ## DRC
-`kicad-cli pcb drc --severity-all --schematic-parity` (JLC rules) on 2026-12-02 after `route_fix.py` + the antenna pour keep-out: **clean: 0 violations,
+`kicad-cli pcb drc --severity-all --schematic-parity` (JLC rules) on 2026-12-02 on the v0.3 board of record (after `isen_h4.py`): **clean: 0 violations,
 0 unconnected, 0 footprint errors, no warnings** (`drc.rpt`). GND has no isolated pour islands (island removal on; every
 GND pad connected). Fab files are in `fab/`: `fairy-light-driver-gerbers.zip` (Gerbers + Excellon), `-bom.csv`, `-cpl.csv`
 (KiCad rotations: check them in JLC's placement preview).
@@ -198,15 +218,16 @@ GND pad connected). Fab files are in `fab/`: `fairy-light-driver-gerbers.zip` (G
   the best run (`route/fairy-light-driver.ses`) lost 11, now finished by `route_fix.py`.
 
 ## Cost (JLC, qty 100, LCSC prices 2026-12-02)
-- 45 BOM parts on 31 lines: **US$3.07 per board** in parts (`bom.csv`). Biggest: BQ24072 $0.67, DRV8833 $0.65, TPS61023 $0.22.
+- 47 BOM parts on 32 lines: **US$3.09 per board** in parts (`bom.csv`). Biggest: BQ24072 $0.67, DRV8833 $0.65, TPS61023 $0.22.
+- R17/R18 (C22936, 1 Ω 0603) are a JLC basic part; LCSC showed 0 own stock on 2026-12-02 (JLC keeps its own basic stock: check at order time; any 1 Ω 1 % 0603 ≥ 1/10 W fits).
 - 16 extended part types add about $3 each per order in feeder fees: about **$0.50 per board at 100**, so about $3.55.
 - The THT parts (2 sockets, 2 terminals) need JLC THT assembly or hand soldering.
 - Stock checked on LCSC 2026-12-02: BQ24072RGTR C140288 2,749; RT9080-33GJ5 C841192 19,895; SRV05-4 C2972082 4,960;
   TPS61023 22,680; DRV8833 35,396. Same-footprint fallback for the charger: BQ24073RGTR C15220 (7,262).
 
 ## ERC
-0 errors, 2 warnings, waived: DRV8833 AISEN/BISEN (typed bidirectional in KiCad's library) are tied to the GND net,
-which carries a PWR_FLAG. The RT9080 uses KiCad's generic 5-pin LDO symbol (`AP2204K-1.5`: same pinout VIN GND EN NC
+**0 errors, 0 warnings** (v0.3: AISEN/BISEN now have their own nets through R17/R18, so the old GND-tie waivers are
+gone). The RT9080 uses KiCad's generic 5-pin LDO symbol (`AP2204K-1.5`: same pinout VIN GND EN NC
 VOUT); value, footprint and LCSC are the RT9080's.
 
 ## Open questions
