@@ -2,29 +2,44 @@
 import Base from './Base.astro';
 import { docsNav, url, repo } from '../nav';
 interface Props { title: string; description?: string; slug: string; headings?: { depth: number; slug: string; text: string }[]; toc?: boolean; }
-const { title, description, slug } = Astro.props;
+const { title, description, slug, headings = [], toc = true } = Astro.props;
+const tocItems = headings.filter((h) => h.depth === 2);
+const showToc = toc && tocItems.length > 1;
 const idx = docsNav.findIndex((n) => n.slug === slug);
 const prev = idx > 0 ? docsNav[idx - 1] : null;
 const next = idx >= 0 && idx < docsNav.length - 1 ? docsNav[idx + 1] : null;
 const active = slug === 'hardware' ? 'hardware' : slug === 'firmware' ? 'firmware' : slug === 'viewer' ? 'viewer' : 'docs';
 const editPath = slug === 'viewer' ? 'docs/src/pages/viewer.astro' : `docs/src/content/docs/${slug}.md`;
+const current = docsNav[idx]?.label ?? title;
 ---
 <Base title={title} description={description} active={active}>
-  <div class="page doc">
-    <nav class="doc-nav" aria-label="Docs pages">
-      <a href={url()}>Project page</a>
-      {docsNav.map((n) => <a href={url(`${n.slug}/`)} aria-current={n.slug === slug ? 'page' : undefined}>{n.label}</a>)}
-    </nav>
+  <div class={`container doc-grid${showToc ? '' : ' no-toc'}`}>
+    <aside class="doc-side">
+      <details class="doc-menu">
+        <summary><span class="label">Docs</span><span class="cur">{current}</span></summary>
+        <nav aria-label="Docs">
+          <div class="label side-label">Docs</div>
+          <a href={url()}>Overview</a>
+          {docsNav.map((n) => <a href={url(`${n.slug}/`)} aria-current={n.slug === slug ? 'page' : undefined}>{n.label}</a>)}
+        </nav>
+      </details>
+    </aside>
     <main class="prose" id="content">
       <h1>{title}</h1>
       {description && <p class="lede">{description}</p>}
       <slot />
-      <p class="pager">
-        {prev && <a href={url(`${prev.slug}/`)}>← {prev.label}</a>}
-        {next && <a class="nx" href={url(`${next.slug}/`)}>{next.label} →</a>}
-      </p>
+      <nav class="pager" aria-label="Pages">
+        {prev ? <a href={url(`${prev.slug}/`)}><span class="label">Previous</span>{prev.label}</a> : <span />}
+        {next ? <a class="nx" href={url(`${next.slug}/`)}><span class="label">Next</span>{next.label}</a> : <span />}
+      </nav>
       <p class="edit"><a href={`${repo}/edit/main/${editPath}`}>Edit this page on GitHub</a></p>
     </main>
+    {showToc && (
+      <aside class="doc-toc">
+        <div class="label">On this page</div>
+        {tocItems.map((h) => <a href={`#${h.slug}`}>{h.text}</a>)}
+      </aside>
+    )}
   </div>
   <script>
     document.querySelectorAll<HTMLPreElement>('.prose pre').forEach((pre) => {
@@ -41,19 +56,49 @@ const editPath = slug === 'viewer' ? 'docs/src/pages/viewer.astro' : `docs/src/c
     document.querySelectorAll('.prose table').forEach((t) => {
       const w = document.createElement('div'); w.className = 'table-wrap'; t.replaceWith(w); w.append(t);
     });
+    const links = [...document.querySelectorAll<HTMLAnchorElement>('.doc-toc a')];
+    if (links.length) {
+      const io = new IntersectionObserver((es) => {
+        es.forEach((e) => { if (e.isIntersecting) links.forEach((l) => l.classList.toggle('on', l.hash === '#' + e.target.id)); });
+      }, { rootMargin: '-80px 0px -70% 0px' });
+      links.forEach((l) => { const h = document.getElementById(decodeURIComponent(l.hash.slice(1))); if (h) io.observe(h); });
+    }
+    const menu = document.querySelector<HTMLDetailsElement>('.doc-menu');
+    const mq = matchMedia('(min-width: 900px)');
+    const sync = () => { if (menu) menu.open = mq.matches; };
+    sync(); mq.addEventListener('change', sync);
   </script>
 </Base>
 
 <style is:global>
-  .doc { position: relative; }
-  .doc-nav { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 28px; font: 14px/1.5 var(--sans); }
-  .doc-nav a { color: var(--muted); text-decoration: none; }
-  .doc-nav a:hover, .doc-nav a[aria-current='page'] { color: var(--fg); }
-  .doc-nav a[aria-current='page'] { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 4px; }
-  @media (min-width: 1180px) {
-    .doc-nav { position: absolute; right: calc(100% + 48px); top: 0; width: 190px; flex-direction: column; gap: 6px; margin-top: 66px; }
+  .doc-grid { display: grid; grid-template-columns: 200px minmax(0, 720px) 1fr; gap: 56px; padding-top: 56px; align-items: start; }
+  .doc-grid.no-toc { grid-template-columns: 200px minmax(0, 1fr); }
+  .doc-side { position: sticky; top: 80px; }
+  .doc-menu summary { display: none; }
+  .doc-menu nav { display: flex; flex-direction: column; }
+  .side-label { margin-bottom: 12px; }
+  .doc-menu nav a { text-decoration: none; color: var(--muted); font-size: 14px; padding: 6px 0 6px 12px; border-left: 1px solid var(--line); transition: color .15s, border-color .15s; }
+  .doc-menu nav a:hover { color: var(--fg); border-left-color: var(--line-2); }
+  .doc-menu nav a[aria-current='page'] { color: var(--fg); border-left-color: var(--fg); }
+  .doc-toc { position: sticky; top: 80px; display: flex; flex-direction: column; gap: 2px; font-size: 13.5px; max-width: 220px; justify-self: end; width: 100%; }
+  .doc-toc .label { margin-bottom: 10px; }
+  .doc-toc a { color: var(--muted); text-decoration: none; padding: 3px 0; }
+  .doc-toc a:hover, .doc-toc a.on { color: var(--fg); }
+  .pager { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 80px; padding-top: 24px; border-top: 1px solid var(--line); }
+  .pager a { display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: var(--fg); font-weight: 500; }
+  .pager a:hover { color: var(--fg); text-decoration: underline; text-decoration-color: var(--line-2); }
+  .pager a.nx { text-align: right; align-items: flex-end; }
+  .edit { font-size: 13px; margin-top: 28px; } .edit a { color: var(--muted); }
+  @media (max-width: 1180px) { .doc-grid { grid-template-columns: 190px minmax(0, 1fr); gap: 44px; } .doc-toc { display: none; } }
+  @media (max-width: 899px) {
+    .doc-grid, .doc-grid.no-toc { grid-template-columns: minmax(0, 1fr); gap: 0; padding-top: 20px; }
+    .doc-side { position: static; margin-bottom: 28px; }
+    .doc-menu { border: 1px solid var(--line); border-radius: 8px; }
+    .doc-menu summary { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; cursor: pointer; list-style: none; }
+    .doc-menu summary::-webkit-details-marker { display: none; }
+    .doc-menu summary .cur { color: var(--fg); font-size: 14px; }
+    .doc-menu nav { padding: 4px 14px 12px; }
+    .side-label { display: none; }
+    .prose h1 { font-size: 34px; }
   }
-  .pager { display: flex; justify-content: space-between; gap: 16px; margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--line); font: 15px/1.4 var(--sans); }
-  .pager .nx { margin-left: auto; text-align: right; }
-  .edit { font: 13.5px var(--sans); } .edit a { color: var(--muted); }
 </style>

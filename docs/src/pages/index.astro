@@ -1,114 +1,212 @@
 ---
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
+import Board3D from '../components/Board3D.astro';
 import PowerFlow from '../components/PowerFlow.astro';
 import EffectsGallery from '../components/EffectsGallery.astro';
+import Pinout from '../components/Pinout.astro';
+import KiCad from '../components/KiCad.astro';
 import { url, repo } from '../nav';
 import top from '../../../hardware/renders/board-top.png';
 import bottom from '../../../hardware/renders/board-bottom.png';
+
+const specs = [
+  ['Board', '55 × 30 mm, 2 layers, 4 × M2'],
+  ['MCU', 'Seeed XIAO ESP32-C6'],
+  ['Radio', 'Zigbee sleepy end device, or Wi-Fi'],
+  ['Battery', '1S LiPo, JST-PH 2.0'],
+  ['Charging', 'USB-C, ~0.5 A, ~4.5 h for 2000 mAh'],
+  ['Outputs', '2 × 2-wire or 1 × 3-wire, 4.95 V'],
+  ['Limit', '200 mA per output'],
+  ['Off', '≤ 1 µA with the switch off'],
+];
+const log = [
+  ['1 Dec', 'First unit hand-wired: XIAO ESP32-C6, a DRV8833 breakout and one 3xAA string on ESPHome over Wi-Fi, powered from USB. Drew a two-layer OpenSCAD case for it.'],
+  ['1 Dec', 'The string only lights one way round. In the anti-parallel mode it ran at half brightness with every B phase dark, so the config got a single-direction string type and uses it by default.'],
+  ['1 Dec', "Battery life on Wi-Fi is days. ESPHome's Zigbee support on the C6 only exposes sensors (no light, no sleepy mode), so the Zigbee build had to be ESP-IDF and Espressif's Zigbee SDK."],
+  ['2 Dec', 'Zigbee firmware v1.0.0 paired in ZHA as a dimmable light with the 24 effects ported over. v1.1 added Identify and Zigbee OTA; v1.1.1 releases GPIO3 in light sleep to save 330 µA (not yet tested on hardware).'],
+  ['2 Dec', "Designed the carrier and checked its power path against Seeed's XIAO Expansion Board netlist and Adafruit's and SparkFun's battery boards. Moved to a power-path charger and a 3V3 feed: charging goes from about 120 mA to about 0.5 A."],
+  ['2 Dec', 'v0.2 routed. Freerouting dropped 11 nets; route_fix.py finishes them by hand. DRC clean with schematic parity.'],
+  ['2 Dec', 'v0.3: J3 turned so its latch faces the board edge, a 200 mA current limit per output (1 Ω sense resistors on the DRV8833), a fourth M2 hole, silkscreen labels in KiCad\'s stroke font.'],
+];
+const docs = [
+  ['How it works', 'how-it-works/', 'Power path, the 3V3 feed, current limits'],
+  ['Hardware', 'hardware/', 'BOM, ordering from JLCPCB, assembly, pinout'],
+  ['Supported fairy lights', 'fairy-lights/', 'Which strings work and how to tell'],
+  ['Firmware', 'firmware/', 'Zigbee and ESPHome: flash, pair, effects'],
+  ['Battery & safety', 'battery/', 'Cells, charging, storage, protection'],
+  ['Status & roadmap', 'status/', "What's done and what's open"],
+];
 ---
 <Base title="Fairy-light driver">
-  <main class="page prose home">
-    <h1>Fairy-light driver</h1>
-    <p class="lede">A battery board for ordinary fairy lights, so they can be part of Home Assistant without eating batteries. Work in progress.</p>
+  <section class="hero container grid">
+    <div class="hero-text">
+      <div class="label"><span class="live" aria-hidden="true"></span>Open hardware · v0.3 · not built yet</div>
+      <h1>Fairy-light driver</h1>
+      <p class="intro">
+        Battery fairy lights aren't smart: you forget to turn them off, and changing the mode means finding the box. An ESP32
+        fixes that, but on Wi-Fi the battery lasts days. So I made a carrier for the XIAO ESP32-C6 that sleeps as a Zigbee end
+        device, charges a LiPo over USB-C and drives the strings with a DRV8833.
+      </p>
+      <dl class="specs">
+        {specs.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
+      </dl>
+      <p class="hero-links"><a href={url('how-it-works/')}>Read the docs</a><a href={repo}>Source on GitHub</a></p>
+    </div>
+    <div class="hero-visual">
+      <Board3D height="620px" />
+    </div>
+  </section>
 
-    <figure class="wide">
-      <Image src={top} alt="Top of the v0.2 board: black solder mask, white pixel-font labels, a XIAO ESP32-C6 on the left, a green 4-way terminal block on the right" widths={[700, 1040, 1600]} sizes="(max-width: 1080px) 100vw, 1040px" loading="eager" />
-      <figcaption>
-        The v0.2 carrier, 55 × 30 mm, two layers. The Seeed XIAO ESP32-C6 (left) plugs into two 8.5 mm sockets with its
-        USB-C on the board edge; the green block on the right is the 4-way string terminal (A1 A2 B1 B2). This is a KiCad
-        render: the board hasn't been made yet.
-      </figcaption>
+  <section class="sec container grid reveal">
+    <div class="sec-head"><div class="label"><span class="n">01</span>Why</div></div>
+    <div class="why-text">
+      <h2>Smart lights that last on a battery</h2>
+      <p>
+        I started with a hand-wired unit: a XIAO ESP32-C6 and a DRV8833 breakout on ESPHome. It works, but on Wi-Fi the chip
+        idles at tens of milliamps even with the lights off, so a 2000 mAh cell lasts a few days.
+      </p>
+      <p>
+        The carrier runs the XIAO as a sleepy Zigbee end device instead. With the lights off the board itself is estimated at
+        about 12 µA; the rest is the radio polling its parent, which the firmware sets. Commands take up to about a second
+        while it sleeps.
+      </p>
+      <p>
+        The power path follows Seeed's XIAO Expansion Board: a TI BQ24072 charger on the XIAO's 5V pin, a TI TPS61023 boost to
+        4.95 V for the strings, and a Richtek RT9080 LDO into the XIAO's 3V3 pin.
+      </p>
+    </div>
+    <figure class="why-fig">
+      <Image src={top} alt="Top of the board: XIAO sockets on the left, charger and boost in the middle, the 4-way terminal on the right" widths={[500, 900, 1300]} sizes="(max-width: 900px) 100vw, 560px" />
+      <figcaption><span class="mono">TOP</span> XIAO sockets J1/J2 left, BQ24072 and TPS61023 centre, DRV8833 and the A1 A2 B1 B2 terminal right.</figcaption>
     </figure>
+  </section>
 
-    <h2>Why</h2>
-    <p>
-      Battery fairy lights aren't smart. You forget to turn them off, and changing the mode means finding the battery box
-      and pressing its button until you get the one you want. Putting an ESP32 on them makes them smart, and
-      I did that first: a XIAO ESP32-C6 and a DRV8833 breakout on ESPHome. It works, but on Wi-Fi the chip idles at tens of
-      milliamps even with the lights off, so a 2000 mAh cell lasts a few days.
-    </p>
-    <p>
-      So this is a carrier board for the XIAO that runs it as a sleepy Zigbee end device, charges a single-cell LiPo
-      over the XIAO's USB-C, and drives the strings with a DRV8833. With the lights off, the board itself is estimated at
-      about 12 µA; the rest is the radio polling its parent, which the firmware sets.
-    </p>
+  <section class="band reveal">
+    <div class="container">
+      <Image src={bottom} alt="Bottom of the board with a block diagram, pin map, string wiring and labelled test points in the silkscreen" widths={[800, 1200, 1800]} sizes="100vw" class="band-img" />
+      <p class="caption band-cap"><span class="mono">BOTTOM</span> The back carries its own notes: block diagram, wiring for 2-wire and 3-wire strings, and the test points along the bottom edge.</p>
+    </div>
+  </section>
 
-    <h2>What's on the board</h2>
-    <ul>
-      <li>TI <strong>BQ24072</strong> power-path charger from the XIAO's 5V pin: about 0.5 A charge, USB runs the load first, NTC cut-out outside about 0–50 °C.</li>
-      <li>TI <strong>TPS61023</strong> boost to 4.95 V for the strings, so they're the same brightness on USB and on battery.</li>
-      <li>Richtek <strong>RT9080</strong> LDO (2 µA quiescent) feeding the XIAO's 3V3 pin, the way Seeed's XIAO Expansion Board does it.</li>
-      <li>TI <strong>DRV8833</strong> for two 2-wire strings or one 3-wire string, with ESD on all four terminals.</li>
-      <li>Reverse-polarity FET and a slide switch that disconnects the cell (≤ 1 µA off), battery/USB/switch sensing, two LEDs, nine test points on the back.</li>
-    </ul>
-
+  <section class="sec container reveal">
+    <div class="label"><span class="n">02</span>Power</div>
+    <h2>Where the power goes</h2>
+    <p class="one">Pick a state: the amber paths carry power. USB always runs the load first; the cell takes what's left.</p>
     <PowerFlow place="" />
+  </section>
 
-    <figure class="wide">
-      <Image src={bottom} alt="Bottom of the board with a block diagram, pin map, string wiring and labelled test points in the silkscreen" widths={[700, 1040, 1600]} sizes="(max-width: 1080px) 100vw, 1040px" />
-      <figcaption>
-        The back carries its own notes: block diagram, string wiring for 2-wire and 3-wire strings, and the nine test points
-        (BST, LED, SW, GND, VM, 3V3, VBAT, VSYS, VBUS) along the bottom edge.
-      </figcaption>
-    </figure>
-
-    <h2>Status</h2>
-    <p>
-      <strong>v0.2 is designed but not built.</strong> The schematic and layout pass KiCad's DRC with schematic parity, and
-      the JLCPCB files are in the repo, but I haven't ordered it. Before I do, I want to bench-test feeding 3.3 V into a bare
-      XIAO's 3V3 pin with USB plugged and unplugged; if that misbehaves there's a fallback (cut JP1, wire the XIAO's BAT pads
-      to two pads on the carrier).
-    </p>
-    <p>
-      The hand-wired prototype works on both ESPHome and the Zigbee firmware. Its pin map is different from the PCB's, so
-      neither firmware runs on v0.2 yet. Other open items: the J3 latch orientation, current-limit resistors on the
-      DRV8833, a layout with the antenna at the board edge, a string-type setting in the Zigbee firmware, and a case for the
-      PCB. The full list is on the <a href={url('status/')}>status page</a>.
-    </p>
-
-    <h2>Build log</h2>
-    <dl class="log">
-      <dt>1 Dec 2026</dt>
-      <dd>First unit hand-wired: XIAO ESP32-C6, DRV8833 breakout, one 3xAA string, ESPHome over Wi-Fi, powered from USB. Drew a two-layer OpenSCAD case for it with the LiPo on top.</dd>
-      <dt>1 Dec</dt>
-      <dd>Tested the string both ways round: it only lights in one direction. In the anti-parallel ("dual") mode it ran at half brightness with every B phase dark, so the config now has a <code>single</code> string type and uses it by default.</dd>
-      <dt>1 Dec</dt>
-      <dd>Looked at battery life. Wi-Fi means days, not months. ESPHome's Zigbee support on the C6 only exposes sensors (no light, no sleepy mode), so the Zigbee build would have to be ESP-IDF and Espressif's Zigbee SDK.</dd>
-      <dt>2 Dec</dt>
-      <dd>Zigbee firmware v1.0.0 paired in ZHA as a plain dimmable light, with the same 24 effects ported from the ESPHome lambdas. v1.1 added Identify and Zigbee OTA; v1.1.1 releases GPIO3 in light sleep, which stops 330 µA flowing through a pull-up on the XIAO (not yet tested on hardware).</dd>
-      <dt>2 Dec</dt>
-      <dd>Designed the carrier and reviewed its power path against Seeed's XIAO Expansion Board netlist and Adafruit's and SparkFun's battery boards. Changed to a power-path charger and a 3V3 feed: charging goes from about 120 mA (about 17 h for 2000 mAh) to about 0.5 A (about 4.5 h), and the strings get one 4.95 V rail on USB and battery.</dd>
-      <dt>2 Dec</dt>
-      <dd>v0.2 routed. Freerouting dropped 11 nets in its output; <code>route_fix.py</code> finishes them by hand. DRC clean, Greybeard silkscreen on black mask, J3 changed to a vertical JST-PH so the cell can sit under the board. Parts come to about US$3.07 a board at 100, plus about $0.50 in JLCPCB extended-part fees.</dd>
-    </dl>
-
-    <h2>Firmware</h2>
-    <p>
-      Two options. The <a href={url('firmware/#zigbee')}>Zigbee firmware</a> joins ZHA or Zigbee2MQTT as a dimmable light
-      and sleeps between polls, so commands take up to about a second while the lights are off. The
-      <a href={url('firmware/#esphome')}>ESPHome package</a> is easier to change but stays on Wi-Fi. Both have the same 24
-      effects plus an effect speed and an on-device auto-off timer. A few of them, approximated in the browser:
-    </p>
+  <section class="sec container reveal">
+    <div class="label"><span class="n">03</span>Effects</div>
+    <h2>24 effects, on the device</h2>
+    <p class="one">Six of them, drawn in the browser. A one-way string has one brightness, so every bulb moves together; Chasing Flash is a two-way string.</p>
     <EffectsGallery />
+  </section>
 
-    <h2>More</h2>
-    <ul class="more">
-      <li><a href={url('how-it-works/')}>How it works</a>: power path, the 3V3 feed, current limits.</li>
-      <li><a href={url('hardware/')}>Hardware</a>: BOM, ordering from JLCPCB, assembly, pinout, test points.</li>
-      <li><a href={url('viewer/')}>Schematic, board and 3D</a> in the browser, and the <a href={url('explorer/')}>PCB explorer</a> with a description of every part.</li>
-      <li><a href={url('fairy-lights/')}>Which fairy lights work</a>, and how to tell what you've got.</li>
-      <li><a href={url('battery/')}>Battery and safety</a>.</li>
-      <li>Everything is on <a href={repo}>GitHub</a>: KiCad, firmware, the case and this site.</li>
+  <section class="sec container grid reveal">
+    <div class="sec-head">
+      <div class="label"><span class="n">04</span>Pinout</div>
+      <h2>What each XIAO pin does</h2>
+      <p class="one">Hover a row or a pin. None of these are strapping pins or the XIAO's RF-switch pins.</p>
+    </div>
+    <div class="pin-body"><Pinout standalone /></div>
+  </section>
+
+  <section class="sec container reveal">
+    <div class="label"><span class="n">05</span>Inside</div>
+    <h2>The real design files</h2>
+    <p class="one">The KiCad schematic and board from the repo, in KiCanvas: click a part, click a track to follow its net.</p>
+    <KiCad height="600px" start="pcb" />
+    <div class="explorer grid">
+      <div class="ex-text">
+        <h3>PCB explorer</h3>
+        <p class="one">The layout with a note on every part: what it is and why it's there. Click a part or a trace. Still shows the v0.2 layout.</p>
+        <p><a href={url('pcb-explorer/')}>Open full screen</a></p>
+      </div>
+      <iframe class="ex-frame" src={url('pcb-explorer/')} title="PCB explorer" loading="lazy"></iframe>
+    </div>
+  </section>
+
+  <section class="sec container grid reveal">
+    <div class="sec-head">
+      <div class="label"><span class="n">06</span>Status</div>
+      <h2>Designed, not built</h2>
+      <p>
+        v0.3 passes KiCad's DRC with schematic parity and the JLCPCB files are in the repo, but I haven't ordered it. First I
+        want to bench-test feeding 3.3 V into a bare XIAO's 3V3 pin; if that misbehaves there's a fallback on the board.
+      </p>
+      <p>
+        The hand-wired prototype runs both firmwares. Its pin map differs from the PCB's, so neither supports the board yet.{' '}
+        <a href={url('status/')}>Open items</a>.
+      </p>
+    </div>
+    <ol class="log">
+      {log.map(([d, t]) => <li><span class="d mono">{d}</span><span>{t}</span></li>)}
+    </ol>
+  </section>
+
+  <section class="sec container reveal">
+    <div class="label"><span class="n">07</span>Docs</div>
+    <ul class="doc-list">
+      {docs.map(([t, h, d]) => <li><a href={url(h)}><span class="t">{t}</span><span class="d">{d}</span><span class="arr" aria-hidden="true">→</span></a></li>)}
     </ul>
-  </main>
+  </section>
 </Base>
 
 <style>
-  .home h1 { margin-top: 64px; }
-  .home figure.wide img { width: 100%; height: auto; }
-  .log { margin: 0 0 18px; }
-  .log dt { font: 600 14px/1.4 var(--sans); color: var(--muted); margin-top: 18px; }
-  .log dd { margin: 2px 0 0; }
-  .more li { margin: 6px 0; }
+  .hero { padding-top: 64px; padding-bottom: 24px; align-items: center; row-gap: 32px; }
+  .hero-text { grid-column: 1 / span 5; }
+  .hero-visual { grid-column: 6 / span 7; }
+  .live { width: 7px; height: 7px; border-radius: 50%; background: var(--amber); display: inline-block; }
+  .hero h1 { font: 600 clamp(44px, 6vw, 72px)/0.98 var(--sans); letter-spacing: -0.045em; color: var(--fg); margin: 22px 0 22px; }
+  .intro { font-size: 17.5px; color: var(--fg-2); margin: 0 0 28px; max-width: 34em; }
+  .specs { margin: 0; border-top: 1px solid var(--line); }
+  .specs div { display: grid; grid-template-columns: 92px 1fr; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); font: 13px/1.45 var(--mono); }
+  .specs dt { color: var(--muted); text-transform: uppercase; letter-spacing: .08em; font-size: 11px; padding-top: 2px; }
+  .specs dd { margin: 0; color: var(--fg); }
+  .hero-links { display: flex; gap: 24px; margin: 24px 0 0; font-size: 15px; }
+  .sec { padding-top: 120px; }
+  .sec h2 { font: 600 clamp(28px, 3.4vw, 40px)/1.1 var(--sans); letter-spacing: -0.03em; color: var(--fg); margin: 18px 0 14px; }
+  .sec h3 { font: 600 20px/1.3 var(--sans); color: var(--fg); margin: 0 0 8px; letter-spacing: -0.01em; }
+  .one { color: var(--muted); margin: 0 0 28px; max-width: 46em; }
+  .sec-head { grid-column: 1 / span 5; }
+  .why-text { grid-column: 1 / span 6; grid-row: 2; }
+  .why-text p { max-width: 36em; }
+  .why-fig { grid-column: 8 / span 5; grid-row: 1 / span 2; align-self: center; margin: 0; }
+  .why-fig img { width: 100%; height: auto; }
+  figcaption, .caption { font-size: 13px; color: var(--muted); margin-top: 10px; }
+  figcaption .mono, .caption .mono { color: var(--fg-2); font-size: 11px; letter-spacing: .1em; margin-right: 8px; }
+  .band { margin-top: 120px; background: var(--canvas); border-top: 1px solid #1a1a1d; border-bottom: 1px solid #1a1a1d; padding: 56px 0 28px; }
+  .band-img { width: 100%; height: auto; max-width: 1100px; display: block; margin: 0 auto; }
+  .band-cap { color: #7d7c78; max-width: 1100px; margin: 18px auto 0; }
+  .band-cap .mono { color: #b9b8b3; }
+  .pin-body { grid-column: 6 / span 7; }
+  .explorer { margin-top: 56px; padding-top: 28px; border-top: 1px solid var(--line); align-items: start; }
+  .ex-text { grid-column: 1 / span 3; }
+  .ex-frame { grid-column: 4 / span 9; width: 100%; height: 640px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+  .log { grid-column: 7 / span 6; list-style: none; margin: 46px 0 0; padding: 0; border-top: 1px solid var(--line); }
+  .log li { display: grid; grid-template-columns: 64px 1fr; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); font-size: 14.5px; }
+  .log .d { color: var(--muted); font-size: 12px; padding-top: 2px; }
+  .sec-head p { max-width: 34em; }
+  .doc-list { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; border-top: 1px solid var(--line); }
+  .doc-list a { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; padding: 16px 0; border-bottom: 1px solid var(--line); text-decoration: none; }
+  .doc-list .t { color: var(--fg); font-weight: 500; }
+  .doc-list .d { color: var(--muted); font-size: 14px; grid-row: 2; }
+  .doc-list .arr { grid-row: 1 / span 2; align-self: center; color: var(--muted); transition: transform .2s, color .2s; }
+  .doc-list a:hover .arr { transform: translateX(4px); color: var(--amber); }
+  .doc-list a:hover .t { text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
+  @media (prefers-reduced-motion: reduce) { .doc-list .arr { transition: none; } }
+  @media (max-width: 980px) {
+    .hero-text, .hero-visual, .sec-head, .why-text, .why-fig, .pin-body, .ex-text, .ex-frame, .log { grid-column: 1 / -1; grid-row: auto; }
+    .why-fig { margin-top: 24px; }
+    .log { margin-top: 24px; }
+    .ex-frame { height: 520px; margin-top: 12px; }
+  }
+  @media (max-width: 640px) {
+    .hero { padding-top: 32px; }
+    .sec { padding-top: 84px; }
+    .band { margin-top: 84px; padding-top: 28px; }
+    .doc-list { grid-template-columns: 1fr; }
+    .ex-frame { height: 460px; }
+  }
 </style>

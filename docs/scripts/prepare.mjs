@@ -1,5 +1,5 @@
 // Copies build-time assets into public/ (all git-ignored): the KiCad files for the KiCanvas viewer,
-// the model-viewer bundle and three's Draco decoder (pinned in package-lock) and the Source Serif 4 variable font.
+// the model-viewer bundle and three's Draco decoder (pinned in package-lock) and the Geist and Geist Mono variable fonts.
 import { cpSync, mkdirSync } from 'node:fs';
 const hw = new URL('../../hardware/', import.meta.url);
 const pub = new URL('../public/', import.meta.url);
@@ -13,6 +13,6 @@ cpSync(new URL('@google/model-viewer/dist/model-viewer.min.js', nm), new URL('ve
 mkdirSync(new URL('vendor/draco/', pub), { recursive: true });
 for (const f of ['draco_decoder.js', 'draco_decoder.wasm', 'draco_wasm_wrapper.js'])
   cpSync(new URL(`three/examples/jsm/libs/draco/${f}`, nm), new URL(`vendor/draco/${f}`, pub));
-for (const st of ['normal', 'italic'])
-  cpSync(new URL(`@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-${st}.woff2`, nm), new URL(`fonts/source-serif-${st}.woff2`, pub));
-console.log('prepare: copied KiCad files, model-viewer, Source Serif');
+cpSync(new URL('@fontsource-variable/geist/files/geist-latin-wght-normal.woff2', nm), new URL('fonts/geist.woff2', pub));
+cpSync(new URL('@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2', nm), new URL('fonts/geist-mono.woff2', pub));
+console.log('prepare: copied KiCad files, model-viewer, Geist');

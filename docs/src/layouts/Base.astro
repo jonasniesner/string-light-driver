@@ -18,30 +18,41 @@ const ogImage = new URL(url('social-preview.png'), Astro.site).href;
     <meta property="og:image" content={ogImage} />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href={url('favicon.svg')} type="image/svg+xml" />
-    <link rel="preload" href={url('fonts/source-serif-normal.woff2')} as="font" type="font/woff2" crossorigin />
-    <meta name="theme-color" content="#0e0e0f" />
+    <link rel="preload" href={url('fonts/geist.woff2')} as="font" type="font/woff2" crossorigin />
+    <meta name="theme-color" content="#0b0b0c" />
     <script is:inline>
       try { document.documentElement.dataset.theme = localStorage.getItem('fld-theme') || 'dark'; } catch (e) {}
     </script>
   </head>
   <body>
     <header class="site-header">
-      <a class="wordmark" href={url()}>fairy-light driver</a>
-      <nav aria-label="Main">
-        <a href={url('how-it-works/')} aria-current={active === 'docs' ? 'page' : undefined}>Docs</a>
-        <a href={url('hardware/')} aria-current={active === 'hardware' ? 'page' : undefined}>Hardware</a>
-        <a href={url('firmware/')} aria-current={active === 'firmware' ? 'page' : undefined}>Firmware</a>
-        <a href={url('viewer/')} aria-current={active === 'viewer' ? 'page' : undefined}>Viewer</a>
-        <a class="gh" href={repo}>GitHub</a>
-        <button class="theme-toggle" type="button" aria-label="Switch light or dark theme">Light</button>
-      </nav>
+      <div class="container">
+        <a class="wordmark" href={url()}>fairy-light driver</a>
+        <nav class="site-nav" aria-label="Main">
+          <a href={url('how-it-works/')} aria-current={active === 'docs' ? 'page' : undefined}>Docs</a>
+          <a class="opt" href={url('hardware/')} aria-current={active === 'hardware' ? 'page' : undefined}>Hardware</a>
+          <a class="opt" href={url('firmware/')} aria-current={active === 'firmware' ? 'page' : undefined}>Firmware</a>
+          <a href={url('viewer/')} aria-current={active === 'viewer' ? 'page' : undefined}>Viewer</a>
+          <a class="opt" href={repo}>GitHub</a>
+          <button class="theme-toggle" type="button" aria-label="Switch light or dark theme">Light</button>
+        </nav>
+      </div>
     </header>
     <slot />
     <footer class="site-footer">
-      Darren Griffin, 2026. Hardware <a href={`${repo}/blob/main/hardware/LICENSE`}>CERN-OHL-P-2.0</a>,
-      firmware <a href={`${repo}/blob/main/firmware/LICENSE`}>MIT</a>, words and pictures
-      <a href={`${repo}/blob/main/docs/LICENSE`}>CC BY 4.0</a>. Source on <a href={repo}>GitHub</a>.
+      <div class="container">
+        <span>Darren Griffin, 2026. Hardware <a href={`${repo}/blob/main/hardware/LICENSE`}>CERN-OHL-P-2.0</a>, firmware <a href={`${repo}/blob/main/firmware/LICENSE`}>MIT</a>, docs and images <a href={`${repo}/blob/main/docs/LICENSE`}>CC BY 4.0</a>.</span>
+        <span><a href={repo}>Source on GitHub</a></span>
+      </div>
     </footer>
+    <script is:inline>
+      (function () {
+        var els = document.querySelectorAll('.reveal');
+        if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, { rootMargin: '0px 0px -10% 0px' });
+        els.forEach(function (el) { if (el.getBoundingClientRect().top > innerHeight) io.observe(el); });
+      })();
+    </script>
     <script is:inline>
       const tb = document.querySelector('.theme-toggle');
       const label = () => { if (tb) tb.textContent = document.documentElement.dataset.theme === 'light' ? 'Dark' : 'Light'; };

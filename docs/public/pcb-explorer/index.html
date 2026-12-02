@@ -111,14 +111,16 @@ a{color:var(--accent)}
 @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
 </style>
 <style id="site-theme">
+@font-face{font-family:"Geist";src:url("../fonts/geist.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Geist Mono";src:url("../fonts/geist-mono.woff2") format("woff2");font-weight:100 900;font-display:swap}
 /* Site skin: matte black board, white silk, one amber accent. Same tokens as the docs site. */
 :root,:root[data-theme="light"]{
-  --bg:#fafaf7; --panel:#ffffff; --ink:#141415; --muted:#6a6a72; --line:#e4e4de; --accent:#7d6230; --accent-ink:#fff;
+  --bg:#fafaf7; --panel:#ffffff; --ink:#141415; --muted:#6a6a72; --line:#e4e4de; --accent:#c27a0e; --accent-ink:#fff;
   --chip:#f0f0eb; --warn:#c2412f; --warn-bg:#fbe6e1;
   --mask:#0e0e10; --mask-edge:#2c2c31; --silk:#f4f4f2; --sel:#f2b04c; --rats:#ff8a5c;
-  --f-display:system-ui,-apple-system,"Segoe UI",sans-serif; --f-body:system-ui,-apple-system,"Segoe UI",sans-serif; --f-mono:ui-monospace,"SF Mono",Menlo,monospace }
+  --f-display:"Geist",system-ui,sans-serif; --f-body:"Geist",system-ui,sans-serif; --f-mono:"Geist Mono",ui-monospace,Menlo,monospace }
 :root[data-theme="dark"]{
-  --bg:#0e0e0f; --panel:#161617; --ink:#ededee; --muted:#84848c; --line:#26262b; --accent:#c2a878; --accent-ink:#121212;
+  --bg:#0b0b0c; --panel:#121213; --ink:#ededee; --muted:#84848c; --line:#26262b; --accent:#f2a93b; --accent-ink:#1a1205;
   --chip:#1c1c1f; --warn:#ef7b6b; --warn-bg:#3a1d18; color-scheme:dark }
 h1{font-weight:600;font-size:1.6rem}
 .site-back{display:inline-flex;gap:8px;align-items:center;font:500 14px/1 var(--f-body);color:var(--muted);text-decoration:none;margin-bottom:4px}
