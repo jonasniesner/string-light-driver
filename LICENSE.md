@@ -11,5 +11,8 @@ Copyright (c) 2026 Darren Griffin. This repository uses three licences, by folde
 Third-party files keep their own licences:
 - `hardware/fonts/Greybeard-11px*.ttf`: MIT, Andy Walker / Uwe Waldmann ([`hardware/fonts/LICENSE`](hardware/fonts/LICENSE)).
 - `firmware/zigbee/main/ota_file_parser.c/.h`: from Espressif's esp-zigbee-sdk examples (public domain / CC0).
+- `docs/public/fonts/Greybeard-11px*.ttf`: the same Greybeard font, MIT.
+- `docs/public/vendor/kicanvas/kicanvas.js`: KiCanvas, MIT (Alethea Katherine Flowers), see its `LICENSE.md`.
+- Fetched at build time from npm, not committed: Inter (OFL-1.1), Google model-viewer (Apache-2.0), three.js Draco decoder (Apache-2.0 / MIT).
 
 Source location (CERN-OHL-P): <https://github.com/mrdarrengriffin/fairy-light-driver>
