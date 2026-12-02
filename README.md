@@ -36,7 +36,8 @@ neither firmware supports the PCB yet. Open items are on the
 ```
 hardware/    KiCad 9 project (board of record: fairy-light-driver.silk.kicad_pcb), fab files, sims, notes
 firmware/    zigbee/ (ESP-IDF + esp-zigbee-sdk) and esphome/ (ESPHome package)
-case/        OpenSCAD case for the hand-wired prototype
+case/pcb/    3D-printed case for the PCB (OpenSCAD, dimensions read from the KiCad file)
+case/prototype/  OpenSCAD case for the hand-wired prototype
 docs/        the project site (Astro)
 ```
 

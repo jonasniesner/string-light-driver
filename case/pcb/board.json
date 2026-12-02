@@ -1,0 +1,136 @@
+{
+ "_source": "case/pcb/export_board.py from hardware/fairy-light-driver.silk.kicad_pcb + renders/board-noxiao.glb",
+ "board": {
+  "w": 55.0,
+  "h": 30.0,
+  "t": 1.6,
+  "corner_r": 1.0
+ },
+ "holes": [
+  {
+   "ref": "H1",
+   "xy": [
+    51.5,
+    3.5
+   ],
+   "d": 2.2,
+   "clear_r": 5.08
+  },
+  {
+   "ref": "H2",
+   "xy": [
+    51.5,
+    26.5
+   ],
+   "d": 2.2,
+   "clear_r": 5.08
+  },
+  {
+   "ref": "H3",
+   "xy": [
+    2.8,
+    2.8
+   ],
+   "d": 2.2,
+   "clear_r": 3.73
+  },
+  {
+   "ref": "H4",
+   "xy": [
+    2.8,
+    27.2
+   ],
+   "d": 2.2,
+   "clear_r": 3.73
+  }
+ ],
+ "xiao": {
+  "pcb_xy0": [
+   0.075,
+   6.11
+  ],
+  "pcb": [
+   20.95,
+   17.78,
+   1.5
+  ],
+  "z_under": 11.0,
+  "z_top": 15.9
+ },
+ "usb": {
+  "face_x": -1.36,
+  "len": 7.4,
+  "y_c": 15.0,
+  "w": 8.94,
+  "z": [
+   12.74,
+   15.9
+  ]
+ },
+ "switch": {
+  "ref": "SW1",
+  "x_c": 32.0,
+  "act_x": [
+   30.77,
+   32.07
+  ],
+  "act_tip_y": 30.73,
+  "act_z": [
+   0.395,
+   1.195
+  ],
+  "travel": 1.5,
+  "_note": "actuator shown in one end position; MSK12C02 travel 1.5 mm (datasheet), toward +x"
+ },
+ "leds": [
+  {
+   "ref": "D2",
+   "xy": [
+    22.0,
+    26.9
+   ],
+   "name": "STAT"
+  },
+  {
+   "ref": "D3",
+   "xy": [
+    25.2,
+    26.9
+   ],
+   "name": "CHG"
+  }
+ ],
+ "j3": {
+  "xy0": [
+   23.35,
+   0.75
+  ],
+  "xy1": [
+   29.25,
+   5.3
+  ],
+  "z_top": 5.995
+ },
+ "terminals": {
+  "refs": [
+   "J4",
+   "J5"
+  ],
+  "xy0": [
+   46.66,
+   7.43
+  ],
+  "xy1": [
+   54.21,
+   22.0
+  ],
+  "z_top": 9.195,
+  "entry_z": [
+   0.645,
+   5.695
+  ],
+  "entry_face_x": 54.21
+ },
+ "below": 2.905,
+ "tallest_part": 9.195
+}

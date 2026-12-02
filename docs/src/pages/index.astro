@@ -28,6 +28,7 @@ const log = [
   ['2 Dec', "Designed the carrier and checked its power path against Seeed's XIAO Expansion Board netlist and Adafruit's and SparkFun's battery boards. Moved to a power-path charger and a 3V3 feed: charging goes from about 120 mA to about 0.5 A."],
   ['2 Dec', 'v0.2 routed. Freerouting dropped 11 nets; route_fix.py finishes them by hand. DRC clean with schematic parity.'],
   ['2 Dec', 'v0.3: current limit, 4 holes, latch fixed, clean labels. A ~300 mA safety limit per output (0.68 Ω sense resistors on the DRV8833), the boost set to 4.71 V so 100 % matches a fresh 3xAA pack, J3 turned so its latch faces the board edge, a fourth M2 hole, silkscreen labels in KiCad\'s stroke font.'],
+  ['2 Dec', 'A case for the PCB: the board hangs from the lid on four M2 standoffs over a LiPo bay, with windows for the USB-C, the switch and the string leads. Every position comes from the KiCad file. 69 × 43 × 36 mm, prints without supports.'],
 ];
 const docs = [
   ['How it works', 'how-it-works/', 'Power path, the 3V3 feed, current limits'],

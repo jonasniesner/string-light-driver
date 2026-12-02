@@ -1,7 +1,7 @@
 # Fairy-light controller case
 
-> **For the hand-wired prototype** (XIAO ESP32-C6 + DRV8833 breakout + loose wires), not the v0.2 PCB in
-> `hardware/`. A case for the PCB is still to be designed.
+> **For the hand-wired prototype** (XIAO ESP32-C6 + DRV8833 breakout + loose wires), not the PCB in `hardware/`.
+> The PCB's case is in [`../pcb/`](../pcb/).
 
 This is a parametric OpenSCAD case (`case.scad`) with two layers. The top layer holds the LiPo and the bottom layer holds the electronics.
 Outer size: **71.6 x 42.6 x 23.1 mm**. The bottom layer is 10.6 mm tall and the top layer 12.5 mm.

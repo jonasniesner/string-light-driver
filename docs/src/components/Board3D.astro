@@ -2,15 +2,17 @@
 // Lazy 3D board (Google model-viewer, self-hosted). Shows a static render until the viewer loads.
 import { Image } from 'astro:assets';
 import { url } from '../nav';
-import fallback from '../../../hardware/renders/board-iso.png';
-interface Props { height?: string; auto?: boolean; controls?: boolean; }
-const { height = '560px', auto = true, controls = true } = Astro.props;
+import boardIso from '../../../hardware/renders/board-iso.png';
+// glb / glbXiao: paths under public/ (glbXiao null = no XIAO toggle); fallback: the static image shown until it loads
+interface Props { height?: string; auto?: boolean; controls?: boolean; glb?: string; glbXiao?: string | null; fallback?: ImageMetadata; alt?: string; }
+const { height = '560px', auto = true, controls = true, glb = '3d/board.glb', glbXiao = '3d/board-xiao.glb', fallback = boardIso,
+  alt = '3D render of the fairy-light driver board with the XIAO fitted' } = Astro.props;
 ---
-<div class="b3d" style={`--h:${height}`} data-glb={url('3d/board.glb')} data-glb-xiao={url('3d/board-xiao.glb')} data-mv={url('vendor/model-viewer.min.js')} data-draco={url('vendor/draco/')} data-auto={auto ? '1' : ''}>
-  <Image class="b3d-fallback" src={fallback} alt="3D render of the fairy-light driver board with the XIAO fitted" widths={[600, 1000, 1400]} sizes="(max-width: 900px) 100vw, 700px" loading="eager" />
+<div class="b3d" style={`--h:${height}`} data-glb={url(glb)} data-glb-xiao={glbXiao ? url(glbXiao) : ''} data-mv={url('vendor/model-viewer.min.js')} data-draco={url('vendor/draco/')} data-auto={auto ? '1' : ''}>
+  <Image class="b3d-fallback" src={fallback} alt={alt} widths={[600, 1000, 1400]} sizes="(max-width: 900px) 100vw, 700px" loading="eager" />
   {controls && (
     <div class="b3d-bar">
-      <button type="button" data-xiao aria-pressed="false">XIAO</button>
+      {glbXiao && <button type="button" data-xiao aria-pressed="false">XIAO</button>}
       <button type="button" data-cam="35deg 60deg auto">Iso</button>
       <button type="button" data-cam="0deg 0deg auto">Top</button>
       <button type="button" data-cam="180deg 180deg auto">Bottom</button>
@@ -50,8 +52,8 @@ const { height = '560px', auto = true, controls = true } = Astro.props;
       rot.setAttribute('aria-pressed', String(!!mv.autoRotate));
       bar.querySelectorAll<HTMLButtonElement>('[data-cam]').forEach((b) => b.addEventListener('click', () => { mv.cameraOrbit = b.dataset.cam; mv.autoRotate = false; rot.setAttribute('aria-pressed', 'false'); }));
       rot.addEventListener('click', () => { mv.autoRotate = !mv.autoRotate; rot.setAttribute('aria-pressed', String(mv.autoRotate)); });
-      const x = bar.querySelector<HTMLButtonElement>('[data-xiao]')!;
-      x.addEventListener('click', () => { const on = x.getAttribute('aria-pressed') !== 'true'; x.setAttribute('aria-pressed', String(on)); mv.src = on ? box.dataset.glbXiao : box.dataset.glb; });
+      const x = bar.querySelector<HTMLButtonElement>('[data-xiao]');
+      if (x) x.addEventListener('click', () => { const on = x.getAttribute('aria-pressed') !== 'true'; x.setAttribute('aria-pressed', String(on)); mv.src = on ? box.dataset.glbXiao : box.dataset.glb; });
     };
     new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); start(); } }, { rootMargin: '200px' }).observe(box);
   });
