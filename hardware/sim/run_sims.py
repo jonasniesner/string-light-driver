@@ -98,7 +98,7 @@ def idle():
 
 def boost():
     tpl = open(os.path.join(HERE, 'boost.cir.in')).read()
-    print('BOOST (TPS61023 behavioural, VOUT 4.95 V)')
+    print('BOOST (TPS61023 behavioural, VOUT 4.71 V)')
     print(' Vin   Iout(mA)  Vout   Iin(mA)  eta(%)')
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(10, 4))
     res = {}
@@ -111,7 +111,7 @@ def boost():
             effs.append((il, eta)); res[(vin, il)] = iin
             print(' %.1f  %6.0f   %.3f  %6.1f   %.1f' % (vin, il * 1e3, m['vout'], iin * 1e3, eta * 100))
         a1.semilogx([e[0] * 1e3 for e in effs], [e[1] * 100 for e in effs], 'o-', label='Vin %.1f V' % vin)
-    a1.set_xlabel('load mA'); a1.set_ylabel('efficiency %'); a1.grid(alpha=.3); a1.legend(); a1.set_title('TPS61023 model, 4.95 V out')
+    a1.set_xlabel('load mA'); a1.set_ylabel('efficiency %'); a1.grid(alpha=.3); a1.legend(); a1.set_title('TPS61023 model, 4.71 V out')
     vins = (3.0, 3.3, 3.7, 4.2)
     for il, lab in ((0.13, '1 string (130 mA)'), (0.26, '2 strings (260 mA)')):
         a2.plot(vins, [res[(v, il)] * 1e3 for v in vins], 'o-', label=lab)
@@ -142,7 +142,7 @@ def hbridge():
     print('H-BRIDGE: 30 warm-white LEDs in parallel, 4 Ohm wire + 12 Ohm built-in (calibrated ~100 mA at 4.5 V); 4 kHz PWM')
     print(' VM    duty  I_avg(mA)  I_on(mA)  per-LED on(mA)  P_from_VM(mW)  DRV conduction loss(mW)')
     res = []
-    for vm in (3.0, 3.3, 3.7, 4.2, 4.5, 4.65, 4.95):
+    for vm in (3.0, 3.3, 3.7, 4.2, 4.5, 4.71, 4.95):
         for duty in (0.1, 0.5, 1.0):
             net = tpl.replace('{VM}', str(vm)).replace('{DUTY*250u}', '%gu' % (duty * 250 - (0.1 if duty == 1 else 0)))
             for k, v in STRING.items():
@@ -153,7 +153,7 @@ def hbridge():
             print(' %.2f  %.1f   %7.1f   %7.1f      %6.2f        %7.1f         %5.2f' % (
                 vm, duty, m['iavg'] * 1e3, ion * 1e3, ion * 1e3 / 30, -m['ivm'] * vm * 1e3, ion ** 2 * 0.36 * duty * 1e3))
     fig, a = plt.subplots(figsize=(7, 4))
-    for vm in (3.0, 3.3, 3.7, 4.2, 4.5, 4.65, 4.95):
+    for vm in (3.0, 3.3, 3.7, 4.2, 4.5, 4.71, 4.95):
         pts = [(d, m['iavg'] * 1e3) for v, d, m in res if v == vm]
         a.plot(*zip(*pts), 'o-', label='VM %.2f V' % vm)
     a.set_xlabel('PWM duty'); a.set_ylabel('string mA (avg)'); a.grid(alpha=.3); a.legend()
@@ -161,41 +161,100 @@ def hbridge():
     return res
 
 
-def hbridge_ilimit():
-    """v0.3: DRV8833 current chopping with 1R0 xISEN resistors (I_trip = 200 mV / 1R = 200 mA, TI 160-240 mA)."""
+VM = 4.71          # v0.3: boost set for a fresh 3xAA pack under load (R11/R12 = 470k/68k)
+RISEN = '0.68'     # v0.3: R17/R18 0R68 -> I_trip 294 mA (235-353 mA)
+
+
+def hbl(st, vm, risen, vtrip, duty, tag='hbl'):
+    """One run of hbridge_ilimit.cir.in; returns (measurements, waveform file)."""
     tpl = open(os.path.join(HERE, 'hbridge_ilimit.cir.in')).read()
-    strings = [('3xAA string (12R built in), 4.95 V', dict(NLED='30', RWIRE='4', RSTR='12')),
-               ('2xAA-type string, no resistor, 4.95 V', dict(NLED='30', RWIRE='1', RSTR='1e-3'))]
-    print('H-BRIDGE + CURRENT LIMIT: 4 kHz firmware PWM, 50 kHz chopping, 3.75 us blanking, VM 4.95 V')
-    print(' string                                   R_ISEN  Vtrip  duty  I_avg(mA)  I_peak(mA)  P_from_VM(mW)')
+    out = os.path.join(OUT, '%s_%s_%s_%s_%s_%s.txt' % (tag, st['RSTR'], vm, risen, vtrip, duty))
+    net = tpl.replace('{VM}', str(vm)).replace('{VTRIP}', vtrip).replace('{RISEN}', risen)
+    net = net.replace('{TON}', '%gu' % (duty * 250 - (0.1 if duty == 1 else 0))).replace('{OUT}', out)
+    for k, v in st.items():
+        net = net.replace('{%s}' % k, v)
+    return ngspice(net, tag), out
+
+
+def hbridge_ilimit():
+    """v0.3: DRV8833 current chopping with 0R68 xISEN resistors (I_trip = 200 mV / 0.68R = 294 mA, TI 235-353 mA)."""
+    strings = [('3xAA string (12R built in)', dict(NLED='30', RWIRE='4', RSTR='12')),
+               ('2xAA-type string, no resistor', dict(NLED='30', RWIRE='1', RSTR='1e-3'))]
+    print('H-BRIDGE + CURRENT LIMIT: 4 kHz firmware PWM, 50 kHz chopping, 3.75 us blanking, VM %.2f V, R_ISEN %s' % (VM, RISEN))
+    print(' string                          R_ISEN  Vtrip  duty  I_avg(mA)  I_peak(mA)  P_from_VM(mW)')
     waves = {}
     for label, st in strings:
-        for risen, vtrip in (('1e-6', '0.2'), ('1', '0.16'), ('1', '0.2'), ('1', '0.24')):
+        for risen, vtrip in (('1e-6', '0.2'), (RISEN, '0.16'), (RISEN, '0.2'), (RISEN, '0.24')):
             for duty in (0.5, 1.0):
-                out = os.path.join(OUT, 'hbl_%s_%s_%s_%s.txt' % (st['RSTR'], risen, vtrip, duty))
-                net = tpl.replace('{VM}', '4.95').replace('{VTRIP}', vtrip).replace('{RISEN}', risen)
-                net = net.replace('{TON}', '%gu' % (duty * 250 - (0.1 if duty == 1 else 0))).replace('{OUT}', out)
-                for k, v in st.items():
-                    net = net.replace('{%s}' % k, v)
-                m = ngspice(net, 'hbl')
-                print(' %-40s %5s  %5s  %.1f   %7.1f    %7.1f     %7.1f' % (
+                m, out = hbl(st, VM, risen, vtrip, duty)
+                print(' %-31s %5s  %5s  %.1f   %7.1f    %7.1f     %7.1f' % (
                     label, 'GND' if risen == '1e-6' else risen + 'R', vtrip, duty, m['iavg'] * 1e3, m['ipk'] * 1e3,
-                    -m['ivm'] * 4.95 * 1e3))
+                    -m['ivm'] * VM * 1e3))
                 if duty == 1.0 and vtrip == '0.2':
                     waves[(label, risen)] = (np.loadtxt(out), m['iavg'])
     fig, ax = plt.subplots(1, 2, figsize=(11, 4))
     for a, (label, _) in zip(ax, strings):
-        for risen, c, name in (('1e-6', '#c0392b', 'xISEN to GND (v0.2)'), ('1', '#2471a3', 'R_ISEN 1R0 (v0.3)')):
+        for risen, c, name in (('1e-6', '#c0392b', 'no sense resistor'), (RISEN, '#2471a3', 'R_ISEN 0R68 (v0.3)')):
             d, iavg = waves[(label, risen)]
             sel = (d[:, 0] >= 1.05e-3) & (d[:, 0] <= 1.15e-3)   # clear of the 4 kHz PWM edges
             a.plot((d[sel, 0] - 1.05e-3) * 1e6, d[sel, 1] * 1e3, color=c, lw=1.2,
                    label='%s: avg %.0f mA' % (name, iavg * 1e3))
-        a.axhline(200, color='0.4', ls='--', lw=.8); a.text(1, 205, 'I_trip 200 mA', fontsize=8, color='0.3')
-        a.set_title(label, fontsize=10); a.set_xlabel('time (us), 100 % duty'); a.set_ylabel('string current (mA)')
+        a.axhline(294, color='0.4', ls='--', lw=.8); a.text(1, 300, 'I_trip 294 mA', fontsize=8, color='0.3')
+        a.set_title('%s, VM %.2f V' % (label, VM), fontsize=10); a.set_xlabel('time (us), 100 % duty')
+        a.set_ylabel('string current (mA)')
         a.set_ylim(-50, None)   # (ns turn-off spikes from the LED capacitance are clipped)
         a.grid(alpha=.3); a.legend(fontsize=8, loc='upper right')
     fig.tight_layout(); fig.savefig(os.path.join(OUT, 'hbridge_ilimit.png'), dpi=100)
 
 
+STOCK = r"""* Stock: 3xAA in the string's own battery box (on/off switch, no PWM): Voc + internal resistance -> string
+.include ../models.lib
+Vb b 0 {VOC}
+Rint b o {RINT}
+Rw o s1 {RWIRE}
+Rs s1 s2 {RSTR}
+Dled s2 k WWLED m={NLED}
+Vsense k 0 0
+.control
+op
+let istr = i(Vsense)
+print istr
+quit
+.endc
+.end
+"""
+
+
+def stock_vs_board():
+    """Brightness match: a typical 3xAA string on its stock battery box vs the board at 100 % duty."""
+    st = dict(NLED='30', RWIRE='4', RSTR='12')
+    # Fresh alkaline AA: ~1.6 V open circuit, ~1.5-1.55 V at 100 mA; ~0.15 Ohm each + box contacts/switch ~0.15 Ohm
+    stock = [('fresh 3xAA, 4.8 V', 4.8), ('3xAA, 4.65 V', 4.65), ('settled 3xAA, 4.5 V', 4.5)]
+    print('STOCK vs BOARD: typical 3xAA string (30 LEDs, 12R built in + 4R wire), 100 % duty')
+    rows = []
+    for lab, voc in stock:
+        net = STOCK.replace('{VOC}', str(voc)).replace('{RINT}', '0.6')
+        for k, v in st.items():
+            net = net.replace('{%s}' % k, v)
+        i = abs(ngspice(net, 'stock_%s' % voc)['istr'])
+        rows.append(('Stock box: ' + lab + ' + 0.6R', i))
+    for lab, vm in (('Board, VM 4.59 V (VREF min)', 4.59), ('Board, VM 4.71 V (typ)', 4.71), ('Board, VM 4.83 V (VREF max)', 4.83)):
+        m, _ = hbl(st, vm, RISEN, '0.2', 1.0, tag='sb')
+        rows.append((lab, abs(m['iavg'])))
+    ref = rows[0][1]
+    for lab, i in rows:
+        print(' %-42s %6.1f mA  %5.0f %% of fresh stock' % (lab, i * 1e3, i / ref * 100))
+    fig, a = plt.subplots(figsize=(8, 3.6))
+    labs = [r[0] for r in rows][::-1]; vals = [r[1] * 1e3 for r in rows][::-1]
+    cols = ['#2471a3' if l.startswith('Board') else '#7f8c8d' for l in labs]
+    a.barh(labs, vals, color=cols)
+    for y, v in enumerate(vals):
+        a.text(v + 1, y, '%.0f mA' % v, va='center', fontsize=8)
+    a.set_xlabel('string current at 100 % (mA)'); a.set_xlim(0, max(vals) * 1.15); a.grid(axis='x', alpha=.3)
+    a.set_title('Typical 3xAA string: stock battery box vs board (0R68 sense, 100 % duty)', fontsize=10)
+    fig.tight_layout(); fig.savefig(os.path.join(OUT, 'stock_vs_board.png'), dpi=100)
+    return rows
+
+
 if __name__ == '__main__':
-    power_path(); print(); charge(); print(); idle(); print(); boost(); print(); divider(); print(); hbridge(); print(); hbridge_ilimit()
+    power_path(); print(); charge(); print(); idle(); print(); boost(); print(); divider(); print(); hbridge(); print(); hbridge_ilimit(); print(); stock_vs_board()

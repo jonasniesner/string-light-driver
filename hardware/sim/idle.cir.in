@@ -18,7 +18,7 @@ Xldo vsys v3 0 RT9080
 Xbuck p5v v3 0 XBUCK
 Rp5 p5v 0 1G
 Bsgm p5v 0 I=1u*min(max(V(p5v)/2,0),1)
-Xbst vsys 0 vm 0 BOOST VSET=4.95
+Xbst vsys 0 vm 0 BOOST VSET=4.71
 Rvm vm 0 1Meg
 C9 vbat_sw 0 4.7u
 C10 vsys 0 20u

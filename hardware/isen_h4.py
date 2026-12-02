@@ -2,7 +2,10 @@
 """v0.3 changes on the silk copy, in place (run after j3_vertical.py):
 
 1. DRV8833 current limit: AISEN / BISEN (U1 pads 3 and 6) leave GND and get their own 1R0 0603 sense resistors
-   (R17, R18) to GND, just below U1. I_trip = 200 mV / 1R = 200 mA per bridge (TI: 160-240 mV), 50 kHz slow decay.
+   (R17, R18, 0R68 0805 250 mW) to GND, just below U1. I_trip = 200 mV / 0.68R = 294 mA per bridge (TI: 160-240 mV,
+   so 235-353 mA), 50 kHz slow decay: a safety net that never dims a normal 3xAA string (20-150 mA).
+   Also (v0.3 brightness): the boost divider R11/R12 = 470k/68k -> VOUT = 0.595 x (1 + 470/68) = 4.71 V, a fresh
+   3xAA pack under load (fields only: same 0402 footprints).
    U1 moves to a local footprint whose exposed-pad copper is trimmed to the 2.46 mm PowerPAD width (was 3.4 mm), so
    both xISEN tracks run inward between the exposed pad and the right pin row (0.18 mm tracks, >= 0.15 mm gaps).
 2. 4th M2 hole H4 at the bottom-left (USB-C end), mirroring H3 (2.8 mm in): TP1 (VBUS) moves out of that corner,
@@ -17,8 +20,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PCB = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, 'fairy-light-driver.silk.kicad_pcb')
 LIB = os.path.join(HERE, 'lib', 'fairy-light-driver.pretty')
 U1_FP = 'HTSSOP-16-1EP_4.4x5mm_P0.65mm_EP2.46x5mm_Mask2.46x2.31mm'
-R_LIB, R_FP = '/usr/share/kicad/footprints/Resistor_SMD.pretty', 'R_0603_1608Metric'
-SENSE = {'R17': ((140.5, 120.8), '/AISEN'), 'R18': ((138.95, 120.8), '/BISEN')}   # rot -90: pad 1 (xISEN) on top
+R_LIB, R_FP = '/usr/share/kicad/footprints/Resistor_SMD.pretty', 'R_0805_2012Metric'
+R_VAL, R_LCSC, R_MPN = '0R68 1% 0805 250mW', 'C912570', 'RL10FTNR680'
+# boost feedback divider (fields only): ref -> (value, LCSC, MPN)
+FIELDS = {'R11': ('470k', 'C25790', '0402WGF4703TCE'), 'R12': ('68k', 'C36871', '0402WGF6802TCE')}
+SENSE = {'R17': ((140.3, 121.0), '/AISEN'), 'R18': ((138.4, 121.0), '/BISEN')}   # rot -90: pad 1 (xISEN) on top
 TP1 = (101.4, 117.6)          # bottom side, left edge, beside the XIAO's 5V corner
 HOLES = {'H4': (102.8, 127.2)}
 
@@ -36,14 +42,14 @@ rf.RIP = [
 
 ROUTES = [
     # BISEN: pad 6 -> inward -> down between the trimmed EP and the right pin row (inner lane) -> R18 top pad
-    ('/BISEN', 0.18, [(141.262, 115.025, 'F'), (139.88, 115.025, 'F'), (139.88, 118.85, 'F'), (138.95, 119.78, 'F')]),
-    ('/BISEN', 0.25, [(138.95, 119.78, 'F'), (138.95, 120.025, 'F')]),
+    ('/BISEN', 0.18, [(141.262, 115.025, 'F'), (139.88, 115.025, 'F'), (139.88, 118.85, 'F'), (138.9, 119.83, 'F')]),
+    ('/BISEN', 0.25, [(138.9, 119.83, 'F'), (138.4, 120.0875, 'F')]),
     # AISEN: pad 3 -> inward -> down the outer lane past pads 2/1 -> R17 top pad
-    ('/AISEN', 0.18, [(141.262, 116.975, 'F'), (140.225, 116.975, 'F'), (140.225, 118.7, 'F'), (140.5, 118.975, 'F')]),
-    ('/AISEN', 0.25, [(140.5, 118.975, 'F'), (140.5, 120.025, 'F')]),
+    ('/AISEN', 0.18, [(141.262, 116.975, 'F'), (140.225, 116.975, 'F'), (140.225, 118.7, 'F'), (140.3, 118.775, 'F')]),
+    ('/AISEN', 0.25, [(140.3, 118.775, 'F'), (140.3, 120.0875, 'F')]),
     # sense resistors' GND ends: joined, then into the old GND run to U5 (plus the top pour)
-    ('/GND', 0.5, [(138.95, 121.575, 'F'), (140.5, 121.575, 'F')]),
-    ('/GND', 0.4, [(139.793, 121.575, 'F'), (139.793, 122.512, 'F')]),
+    ('/GND', 0.5, [(138.4, 121.9125, 'F'), (140.3, 121.9125, 'F')]),
+    ('/GND', 0.4, [(139.793, 121.9125, 'F'), (139.793, 122.512, 'F')]),
     # TP1 (VBUS) feed: from the 5V via, up the left edge on B
     ('/XIAO_5V', 0.3, [(102.3417, 120.4429, 'B'), (101.4, 119.5013, 'B'), (TP1[0], TP1[1], 'B')]),
 ]
@@ -85,8 +91,8 @@ def main():
         r = pcbnew.FootprintLoad(R_LIB, R_FP)
         r.SetParent(board)
         r.SetFPIDAsString('Resistor_SMD:' + R_FP)
-        r.SetReference(ref); r.SetValue('1R 1% 0603')
-        r.SetField('LCSC', 'C22936'); r.SetField('MPN', '0603WAF100KT5E')
+        r.SetReference(ref); r.SetValue(R_VAL)
+        r.SetField('LCSC', R_LCSC); r.SetField('MPN', R_MPN)
         r.SetPath(sch_path(ref))
         r.SetPosition(pcbnew.VECTOR2I(rf.mm(x), rf.mm(y))); r.SetOrientationDegrees(-90)
         for fld in r.GetFields():
@@ -94,6 +100,9 @@ def main():
         board.Add(r)
         for p in r.Pads():   # 1 = xISEN (top), 2 = GND
             p.SetNet(board.FindNet(net) if p.GetNumber() == '1' else gnd)
+    for ref, (val, lcsc, mpn) in FIELDS.items():
+        f = board.FindFootprintByReference(ref)
+        f.SetValue(val); f.SetField('LCSC', lcsc); f.SetField('MPN', mpn)
     # TP1 out of the corner
     tp = board.FindFootprintByReference('TP1')
     tp.SetPosition(pcbnew.VECTOR2I(rf.mm(TP1[0]), rf.mm(TP1[1])))

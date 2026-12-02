@@ -22,6 +22,7 @@ def uid(*k):
 
 FP = {
     'R0603': 'Resistor_SMD:R_0603_1608Metric',
+    'R0805': 'Resistor_SMD:R_0805_2012Metric',
     'R0402': 'Resistor_SMD:R_0402_1005Metric',
     'C0402': 'Capacitor_SMD:C_0402_1005Metric',
     'C0603': 'Capacitor_SMD:C_0603_1608Metric',
@@ -112,10 +113,11 @@ PARTS = [
      {'3': 'VSYS', '2': 'BOOST_CTL', '5': 'BST_SW', '6': 'VM', '1': 'BST_FB', '4': 'GND'}, 'TPS61023DRLR'),
     ('L1', 'Device:L', '1uH 2.5A', 'L3015', 'C167743', 0.0376, (40.64, 213.36),
      {'1': 'VSYS', '2': 'BST_SW'}, 'FNR3015S1R0MT'),
-    ('R11', 'Device:R', '732k', 'R0402', 'C27016', 0.0008, (86.36, 213.36),
-     {'1': 'VM', '2': 'BST_FB'}, '0402WGF7323TCE'),
-    ('R12', 'Device:R', '100k', 'R0402', 'C25741', 0.004, (86.36, 233.68),
-     {'1': 'BST_FB', '2': 'GND'}, '0402WGF1003TCE'),
+    # VM = 0.595 x (1 + 470k/68k) = 4.71 V (TI VREF 580-610 mV: 4.59-4.83 V; ~4.75 V in light-load PFM): a fresh 3xAA pack
+    ('R11', 'Device:R', '470k', 'R0402', 'C25790', 0.0012, (86.36, 213.36),
+     {'1': 'VM', '2': 'BST_FB'}, '0402WGF4703TCE'),
+    ('R12', 'Device:R', '68k', 'R0402', 'C36871', 0.0012, (86.36, 233.68),
+     {'1': 'BST_FB', '2': 'GND'}, '0402WGF6802TCE'),
     ('R10', 'Device:R', '100k', 'R0402', 'C25741', 0.004, (40.64, 241.3),
      {'1': 'BOOST_CTL', '2': 'GND'}, '0402WGF1003TCE'),
     ('C7', 'Device:C', '10uF 25V', 'C0805', 'C15850', 0.0773, (104.14, 220.98),
@@ -131,11 +133,11 @@ PARTS = [
      {'1': 'nSLEEP', '11': 'VCP', '3': 'AISEN', '6': 'BISEN', '16': 'AIN1', '15': 'AIN2', '9': 'BIN1',
       '10': 'BIN2', '13': 'GND', '17': 'GND', '14': 'VINT', '12': 'VM', '8': 'nFAULT',
       '2': 'AOUT1', '4': 'AOUT2', '7': 'BOUT1', '5': 'BOUT2'}, 'DRV8833PWPR'),
-    # current chopping: I_trip = 200 mV (160-240) / R_ISEN = 200 mA per bridge with 1R0 (1/10 W, ~40 mW worst case)
-    ('R17', 'Device:R', '1R 1% 0603', 'R0603', 'C22936', 0.0031, (198.12, 170.18),
-     {'1': 'AISEN', '2': 'GND'}, '0603WAF100KT5E'),
-    ('R18', 'Device:R', '1R 1% 0603', 'R0603', 'C22936', 0.0031, (210.82, 170.18),
-     {'1': 'BISEN', '2': 'GND'}, '0603WAF100KT5E'),
+    # current chopping (safety net): I_trip = 200 mV (160-240) / 0.68R = 294 mA (235-353) per bridge; 0805 250 mW (~85 mW worst case)
+    ('R17', 'Device:R', '0R68 1% 0805 250mW', 'R0805', 'C912570', 0.0101, (198.12, 170.18),
+     {'1': 'AISEN', '2': 'GND'}, 'RL10FTNR680'),
+    ('R18', 'Device:R', '0R68 1% 0805 250mW', 'R0805', 'C912570', 0.0101, (210.82, 170.18),
+     {'1': 'BISEN', '2': 'GND'}, 'RL10FTNR680'),
     ('C4', 'Device:C', '10nF 50V', 'C0402', 'C15195', 0.0035, (172.72, 134.62),
      {'1': 'VCP', '2': 'VM'}, 'CL05B103KB5NNNC'),
     ('C5', 'Device:C', '2.2uF', 'C0402', 'C12530', 0.0078, (172.72, 157.48),
@@ -201,11 +203,11 @@ TEXTS = [
      'Thermal pad to GND with vias (up to ~0.65 W at 500 mA from 5 V).'),
     ((124.46, 162.56), '3V3 FOR THE XIAO. U4 RT9080-33 (2 uA Iq, 600 mA),\nVSYS -> 3V3_LDO -> JP1 -> XIAO pin 12. C13 10 uF at the pin.\n'
      'The XIAO buck back-feeds through its body diode (benign:\nREVIEW.md); its D1 keeps VBUS dead.'),
-    ((20.32, 185.42), 'VM = 5 V BOOST FROM VSYS, ON WHENEVER LIT (USB or battery). U2 TPS61023: VOUT = 0.595 x (1 + 732k/100k) = 4.95 V,\n'
+    ((20.32, 185.42), 'VM = 4.7 V BOOST FROM VSYS, ON WHENEVER LIT (USB or battery). U2 TPS61023: VOUT = 0.595 x (1 + 470k/68k) = 4.71 V (fresh 3xAA),\n'
      'true output disconnect when off (0.1 uA). BOOST_EN = BOOST_CTL (D7) + R10 pull-down. One VM in every mode: one max_power.\n'
      'D4 SMF5.0A TVS on VM. VM = 0 V when off, so the TVS and string ESD (U5) draw nothing at idle.'),
-    ((165.1, 101.6), 'DRV8833: VM 10 uF + 100 nF (C2/C3), VCP 10 nF to VM, VINT 2.2 uF. xISEN -> R17/R18 1R0 to GND: current chopping\n'
-     'at 200 mV / 1R = 200 mA per bridge (160-240 mA), 50 kHz slow decay; internal OCP/TSD still apply. nSLEEP pulled down (R3) so the bridge stays off through boot.\n'
+    ((165.1, 101.6), 'DRV8833: VM 10 uF + 100 nF (C2/C3), VCP 10 nF to VM, VINT 2.2 uF. xISEN -> R17/R18 0R68 to GND: current chopping\n'
+     'at 200 mV / 0.68R = 294 mA per bridge (235-353 mA, a safety net), 50 kHz slow decay; internal OCP/TSD still apply. nSLEEP pulled down (R3) so the bridge stays off through boot.\n'
      'nFAULT (open drain) uses the C6 internal pull-up on GPIO19. U5 SRV05-4: ESD on A1 A2 B1 B2 (rail diodes to VM + clamp).\n'
      'J4 + J5 butt into one 4-way 3.5 mm strip A1 A2 B1 B2 (= AOUT1 AOUT2 BOUT1 BOUT2). 2-wire strings: 1 on A1/A2, 2 on B1/B2.\n'
      '3-wire string: COM = A1, G1 = B1, G2 = B2 (common-anode fully independent; see DESIGN.md for common-cathode).'),

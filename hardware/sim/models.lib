@@ -24,7 +24,7 @@ Dbody s d DBODYN
 * TPS61023 boost, behavioural: regulates VOUT to VSET while EN > 1.2 V and VIN > 1.8 V, true disconnect when off.
 * Losses fitted to datasheet Fig 6-1 (VOUT 5 V): P_loss = 0.14 mW + c(Vin) * P_out + 0.043 Ohm * I_in^2,
 * c = 0.045 at 3.6 V, +0.04/V below, -0.008/V above (eta ~92.5 % @ 3.0 V / 95 % @ 3.6 V / 95.5 % @ 4.2 V at 0.1-0.3 A).
-.subckt BOOST vin en vout gnd params: VSET=4.95
+.subckt BOOST vin en vout gnd params: VSET=4.71
 Bout gnd vout I=V(on)*min(max((VSET-V(vout,gnd))*20,0),3)
 Bon on gnd V=0.25*(1+tanh((V(en,gnd)-1.2)/0.05))*(1+tanh((V(vin,gnd)-1.8)/0.05))
 Bpo po gnd V=V(on)*min(max((VSET-V(vout,gnd))*20,0),3)*V(vout,gnd)

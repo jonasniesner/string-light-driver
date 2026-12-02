@@ -2,7 +2,7 @@
 .include ../models.lib
 Vb vin 0 {VIN}
 Ven en 0 3.3
-Xbst vin en vm 0 BOOST VSET=4.95
+Xbst vin en vm 0 BOOST VSET=4.71
 C7 vm 0 20u
 Iload vm 0 {ILOAD}
 .control

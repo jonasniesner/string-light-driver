@@ -55,7 +55,7 @@ Rjp1 v3l v3 0.01
 C13 v3 0 10u
 * --- boost from VSYS, EN = BOOST_CTL (GPIO drives V(3V3) while the C6 is alive, > 2.5 V) ---
 Bctl ben 0 V=V(v3)*0.5*(1+tanh((V(v3)-2.5)/0.05))
-Xbst vsys ben vm 0 BOOST VSET=4.95
+Xbst vsys ben vm 0 BOOST VSET=4.71
 C7 vm 0 10u
 C2 vm 0 10u
 C3 vm 0 100n

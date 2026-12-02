@@ -7,7 +7,7 @@ On the board:
 - A **BQ24072 power-path charger** fed from the XIAO's 5V pin (USB VBUS), charging a 1S LiPo at up to ~0.5 A.
 - A **TPS61023 5 V boost** from the charger's system rail (VSYS) for the strings, on whenever they are lit (USB or battery).
 - An **RT9080 3.3 V LDO** from VSYS into the XIAO's 3V3 pin (the Seeed Expansion Board pattern), with a fallback.
-- A DRV8833 driving two 2-wire strings or one 3-wire string, **current-limited to 200 mA per output** (1R sense
+- A DRV8833 driving two 2-wire strings or one 3-wire string, **current-limited to about 300 mA per output** (0R68 sense
   resistors), with ESD on all four terminals and a TVS on VM.
 - Reverse-polarity protection and a soft power switch on the cell, an NTC by the cell, battery/USB/switch sensing,
   a status LED and a charge LED.
@@ -22,14 +22,14 @@ The decision and its evidence (Seeed netlists, reference designs, the comparison
 | `route_fix.py` | **Hand-finish of the routing** after the SES import: rips 18 segments, adds 15 explicit track/via paths (hard-coded waypoints), 29 GND stitching vias, refills the pours. |
 | `silk_pcb.py` | Copies the routed board to **`fairy-light-driver.silk.kicad_pcb`** with the silkscreen redesign (black mask, KiCad stroke-font labels, the product name as Greybeard polygons). `--minimal` = no bottom block diagram. |
 | `j3_vertical.py` | On the silk copy: J3 → vertical top-entry JST-PH (B2B-PH-SM4-TB, LCSC C160352, latch to the top edge), its re-routes, and M2 hole H3 at the USB-C end. |
-| `isen_h4.py` | On the silk copy (v0.3): DRV8833 sense resistors R17/R18 + their routes (U1 on a trimmed-exposed-pad footprint), TP1 moved, M2 hole H4 in the bottom-left corner. |
+| `isen_h4.py` | On the silk copy (v0.3): DRV8833 sense resistors R17/R18 (0R68 0805) + their routes, R11/R12 boost-divider fields (470k/68k) (U1 on a trimmed-exposed-pad footprint), TP1 moved, M2 hole H4 in the bottom-left corner. |
 | `export.sh` | Works on the **silk copy = board of record**: DRC (with schematic parity), Gerbers + drill + JLC BOM/CPL to `fab/`, renders (`board-top`, `-top-noxiao`, `-bottom`, `-iso`.png, transparent) + GLBs (`board.glb`, `board-noxiao.glb`) to `renders/`, `schematic.pdf`. |
 | `silk_render.sh` | Silk-copy renders to `renders/` (`silk-*.png`). |
 | `lib/` | Local symbols (`TPS61023`, `XIAO_Model`) and footprints (the 3D-only XIAO, the stackable KF350 terminal, HTSSOP-16 with the exposed pad trimmed to 2.46 mm). `lib/3d/XIAO_ESP32C6_Seeed_v1.0.stpZ` = Seeed's own XIAO C6 PCB as STEP (not in this repo, see `lib/3d/README.md`). |
 | `schematic.pdf`, `bom.csv`, `erc.rpt`, `drc.rpt` | Exported outputs and reports. |
 | `sim/` | ngspice sims; results in `sim/SIM.md`, plots in `sim/plots/`. |
 | `fonts/` | Greybeard 11px (MIT): only to regenerate the product-name polygons with `silk_pcb.py`. Opening, plotting and exporting the board need no font. |
-| `renders/` | `board-*.png` + `board*.glb` (`export.sh`), `silk-*.png` (`silk_render.sh`), `sim-hbridge-ilimit.png`. |
+| `renders/` | `board-*.png` + `board*.glb` (`export.sh`), `silk-*.png` (`silk_render.sh`), `sim-hbridge-ilimit.png`, `sim-stock-vs-board.png`. |
 
 Rebuild everything:
 ```
@@ -50,10 +50,10 @@ python3 sim/run_sims.py
            polarity)    SW1 ON or USB)             │ ISET 1.8k  │      ▼              ▼                 ▼
  TH1 NTC 10k (by J3) ── TS ────────────────────────│ TMR open   │  U2 TPS61023    U4 RT9080-33     TP10 VSYS_BAT_ALT+
           PGOOD ─► D10 USB_SENSE (low = USB)       │ CHG ─► LED │  boost → VM     → 3V3_LDO ─JP1─► XIAO pin 12 "3V3"
-                                                   └────────────┘  4.95 V, EN=D7   (JP1 closed by default; C13 10 µF)
+                                                   └────────────┘  4.71 V, EN=D7   (JP1 closed by default; C13 10 µF)
                                                                      │
                                                     D4 SMF5.0A ── VM ─► U1 DRV8833 ─► A1 A2 B1 B2 (U5 SRV05-4 ESD)
-                                                              xISEN ─ R17/R18 1R ─ GND (200 mA chopping)
+                                                              xISEN ─ R17/R18 0R68 ─ GND (294 mA chopping)
 ```
 
 - **Battery → protection → switch → charger.**
@@ -86,25 +86,34 @@ python3 sim/run_sims.py
   3. The XIAO then runs from VSYS through its own buck (VSYS ≤ 4.47 V is a valid "battery"; its own charger sees a
      full cell and stays idle). The carrier charger, boost and sensing are unchanged. Cost: the XIAO's
      LP0404/charger leakage, about the same idle current.
-- **VM:** U2 TPS61023 from VSYS to **4.95 V** (R11/R12 = 732 kΩ/100 kΩ), L1 1 µH FNR3015S. EN = `BOOST_CTL` (D7)
+- **VM:** U2 TPS61023 from VSYS to **4.71 V** (R11/R12 = 470 kΩ/68 kΩ, both 1 % 0402, JLC preferred; TI VREF 580-610 mV
+  → 4.59-4.83 V, ~1 % higher in light-load PFM): a **fresh 3xAA pack under load**, so 100 % duty is stock new-battery
+  brightness without overdriving resistorless strings (v0.2 was 4.95 V). VSYS ≤ 4.47 V, so it always boosts. L1 1 µH FNR3015S. EN = `BOOST_CTL` (D7)
   with R10 100 kΩ pull-down. **One VM in every mode**: on whenever the strings are lit, on USB and on battery, no
   blink on plug/unplug (sim). True output disconnect when off, so VM = 0 V and the TVS/ESD draw nothing at idle.
   D4 SMF5.0A TVS on VM. C7/C2 10 µF + C3 100 nF.
 - **DRV8833 (U1):** VCP 10 nF to VM, VINT 2.2 µF, R3 pulls nSLEEP down, nFAULT uses the C6's internal pull-up.
   Exposed pad: 6 GND vias; the footprint's exposed-pad copper is trimmed to the 2.46 mm PowerPAD width so the xISEN
-  tracks pass inside the right pin row.
-- **Hardware current limit (v0.3):** AISEN/BISEN → **R17/R18 1 Ω 1 % 0603** (0603WAF100KT5E, LCSC C22936, JLC basic)
-  → GND, just below U1. TI (SLVSAR1): I_chop = V_TRIP / R_ISEN, V_TRIP 200 mV (160-240) → **200 mA per bridge
-  (160-240 mA)**; fixed 50 kHz cycle, 3.75 µs blanking (= minimum on-time), then slow decay to the next cycle.
-  xISEN abs max 0.5 V; R loss ≤ 58 mW at 240 mA (0603: 100 mW). Internal OCP (2 A min, 4 µs deglitch) stays as the
-  short-circuit backstop.
+  tracks pass inside the right pin row. Signal pads are the stock KiCad/IPC ones (1.575 x 0.4 mm, toe at 3.65 mm;
+  TI PWP0016C: 1.5 x 0.45, toe 3.65): only the exposed-pad copper is narrower than TI's 3.4 x 5.0 land (2.46 x 5.0,
+  = the package's maximum PowerPAD width, so the whole pad still solders; mask/paste 2.46 x 2.31 as TI). The lost
+  copper is ~28 % of the land area, recovered by 6 x 0.3 mm vias to the bottom pour; bridge loss is < 30 mW.
+- **Hardware current limit (v0.3), a safety net only:** AISEN/BISEN → **R17/R18 0.68 Ω 1 % 0805 250 mW** (TA-I
+  RL10FTNR680, LCSC C912570) → GND, just below U1. TI (SLVSAR1): I_chop = V_TRIP / R_ISEN, V_TRIP 200 mV (160-240) →
+  **294 mA per bridge (235-353 mA)**; fixed 50 kHz cycle, 3.75 µs blanking (= minimum on-time), then slow decay.
+  xISEN abs max 0.5 V; R loss ≤ 85 mW at 353 mA (250 mW part). Internal OCP (2 A min, 4 µs deglitch) stays as the
+  short-circuit backstop. It never dims a normal string: typical 3xAA strings draw 20-150 mA.
   - With a resistive string the trip is reached inside the blanking time, so the limit acts by duty: on for 3.75 µs
     of each 20 µs. Sim (`sim/run_sims.py`, `sim/plots/hbridge_ilimit.png`): a **resistorless 2xAA-type string at
-    4.95 V** drops from **1.24 A (v0.2) to 143 mA average** (760 mA pulses, 1.3 A spike); a normal 3xAA string with
-    its 12 Ω (126 mA) never trips and loses ~7 % to the 1 Ω (117 mA). The average depends on the blanking, not
+    4.71 V** drops from **1.09 A to 143 mA average** (~1.3 A for 3.75 µs per cycle); a normal 3xAA string with
+    its 12 Ω (112 mA) never trips and loses ~5 % to the 0.68 Ω (106 mA). The average depends on the blanking, not
     V_TRIP, for such strings.
-  - **Firmware (planned):** a per-output `string type` profile (3xAA / 2xAA-no-resistor / 5 V USB) that sets the PWM
-    ceiling, so the hardware limit is the backstop, not the dimmer.
+  - **Brightness vs stock** (`sim/SIM.md` section 6, `sim/plots/stock_vs_board.png`): the typical 3xAA string at
+    100 % draws 106 mA (100-113 mA over the VREF tolerance) against 116 mA on a brand-new pack (4.8 V) and 99 mA on a
+    settled one (4.5 V), and the board holds it there as the LiPo drains.
+  - **Firmware (planned):** a per-output `string type` profile. **"3xAA" defaults to 100 %** (= stock brightness);
+    **"2xAA" (no resistor) caps the duty** so the string runs at its stock current; "5 V USB" 100 %. The hardware
+    limit is the backstop, not the dimmer.
 - **Outputs:** J4 + J5 (two KF350-3.5-2P butted into one 4-way 3.5 mm strip, right edge): **A1 A2 B1 B2** bottom to top
   = AOUT1 AOUT2 BOUT1 BOUT2. **U5 SRV05-4** clamps all four lines (rail diodes to VM, 5 V clamp to GND).
 - **Sensing:** `VBAT_SENSE` = VBAT_SW/2 (2 × 1 MΩ, 0 µA when OFF); `USB_SENSE` = PGOOD; `SW_SENSE` (switch position).
@@ -147,7 +156,7 @@ None of these are strapping pins (GPIO4/5/8/9/15) or the RF-switch pins (GPIO3/1
 
 **Firmware rules (v0.2):**
 - Boost on (D7 high) at least a few ms before nSLEEP, whenever any string is lit, **in any power mode**.
-- One `max_power`: about 0.79 for 4.5 V (3xAA) strings, 1.0 for 5 V strings (VM = 4.95 V always).
+- Per-output string profile (VM = 4.71 V always): "3xAA" `max_power` 1.0 (stock brightness), "2xAA" (no resistor) capped duty, "5 V USB" 1.0.
 - Lights off when SW_SENSE is low. `USB_SENSE` is now active-low (PGOOD).
 - Derate brightness below a 3.4 V cell (3V3 is in LDO dropout at 3.0 V with both strings at 100 %).
 - RF-switch bias: the XIAO's R21 (10 kΩ to 3V3) burns **330 µA while GPIO3 is held LOW**, sleep included (R22 is
@@ -163,6 +172,12 @@ boost, LDO and divider.
 - **Placement:**
   - XIAO on the left, USB-C flush with the left edge, sockets at rows y = 7.38 / 22.62 mm (pin 1 = D0 bottom-left,
     pin 14 = 5V top-left, as Seeed's pinout with USB to the left). Pin names printed beside both socket rows.
+  - **Stack height:** J1/J2 are female 1x7 2.54 mm sockets (PM2.54-1x7PZZ-H8.5, 8.5 mm body; KiCad PinSocket model).
+    The XIAO's own male headers (2.5 mm plastic) sit on top, so the XIAO PCB underside is **11.0 mm** above the
+    carrier. From Seeed's model (measured in `renders/board.glb`): XIAO PCB 11.0-12.5 mm, USB-C shell 12.74-15.9 mm
+    above the carrier top (centre **14.3 mm**, 8.94 mm wide, centred on the board's y = 15 mm line), its face 1.36 mm
+    proud of the carrier's left edge. In 3D, MOD1 carries the XIAO (Seeed STEP, not in the repo: `lib/3d/README.md`) and its two male headers at
+    that height; the `-noxiao` renders/GLB drop MOD1 and show only the sockets.
   - Under the XIAO: F1, the RT9080 + JP1 + C13 (next to the 3V3 pin), Q4/R8, sensing, R15.
   - Right of the XIAO: TP10/TP11 (ALT+/ALT−), then the boost (the v0.1 pre-routed loop, moved), the DRV8833.
   - Top edge: J3 (vertical JST-PH at 0°: latch + hold-downs toward the edge, − / + printed under the hold-downs), TH1
@@ -218,8 +233,8 @@ GND pad connected). Fab files are in `fab/`: `fairy-light-driver-gerbers.zip` (G
   the best run (`route/fairy-light-driver.ses`) lost 11, now finished by `route_fix.py`.
 
 ## Cost (JLC, qty 100, LCSC prices 2026-12-02)
-- 47 BOM parts on 32 lines: **US$3.09 per board** in parts (`bom.csv`). Biggest: BQ24072 $0.67, DRV8833 $0.65, TPS61023 $0.22.
-- R17/R18 (C22936, 1 Ω 0603) are a JLC basic part; LCSC showed 0 own stock on 2026-12-02 (JLC keeps its own basic stock: check at order time; any 1 Ω 1 % 0603 ≥ 1/10 W fits).
+- 47 BOM parts on 33 lines: **US$3.10 per board** in parts (`bom.csv`). Biggest: BQ24072 $0.67, DRV8833 $0.65, TPS61023 $0.22.
+- R17/R18 (C912570, 0.68 Ω 0805 250 mW) are extended: JLC has no basic 0.68 Ω. 1,850 in stock on LCSC 2026-12-02; fallback with the same footprint: Uniroyal 0805W8F680LT5E C47389 (125 mW, ~40k stock; 85 mW worst case). R11/R12 (C25790/C36871) are JLC preferred (no feeder fee).
 - 16 extended part types add about $3 each per order in feeder fees: about **$0.50 per board at 100**, so about $3.55.
 - The THT parts (2 sockets, 2 terminals) need JLC THT assembly or hand soldering.
 - Stock checked on LCSC 2026-12-02: BQ24072RGTR C140288 2,749; RT9080-33GJ5 C841192 19,895; SRV05-4 C2972082 4,960;
