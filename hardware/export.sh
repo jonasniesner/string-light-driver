@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Fab + review outputs for fairy-light-driver: Gerbers/drill/BOM/CPL for JLCPCB in fab/, renders + GLB in renders/.
-# Board of record = the silk copy fairy-light-driver.silk.kicad_pcb (silk_pcb.py + j3_vertical.py; needs the
-# Greybeard 11px font installed, see DESIGN.md and fonts/). The plain fairy-light-driver.kicad_pcb is only its routing source.
+# Board of record = the silk copy fairy-light-driver.silk.kicad_pcb (silk_pcb.py + j3_vertical.py + isen_h4.py; no font
+# needed: labels use KiCad's stroke font, the product name is polygons). The plain fairy-light-driver.kicad_pcb is only
+# its routing source.
 # Usage: ./export.sh            (DRC report goes to drc.rpt)
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -54,18 +55,22 @@ EOF
 rm fab/bom-raw.csv
 fi
 
-# 3D: renders + GLB (all 3D models, incl. the XIAO seated on its headers)
-R="--width 1600 --height 1100 --quality high --background opaque --floor"
-kicad-cli pcb render $R --side top -o renders/render-top.png $B >/dev/null
-# same board without the XIAO model, to check the sockets and the parts underneath
+# 3D: renders (transparent, trimmed: board-*.png) + GLBs, with and without the XIAO model
+R="--width 2400 --height 1500 --quality high --background transparent"
 T=$(mktemp -d); cp $P.silk.kicad_pro $T/$P.kicad_pro; ln -s "$PWD/lib" $T/lib
 python3 -c "import pcbnew,sys; b=pcbnew.LoadBoard(sys.argv[1]); b.FindFootprintByReference('MOD1').Models().clear(); pcbnew.SaveBoard(sys.argv[2], b)" \
   $B $T/$P.kicad_pcb 2>/dev/null
-kicad-cli pcb render $R --side top -o renders/render-top-noxiao.png $T/$P.kicad_pcb >/dev/null; rm -rf $T
-kicad-cli pcb render $R --side bottom -o renders/render-bottom.png $B >/dev/null
-kicad-cli pcb render $R --side top --rotate '310,0,330' --perspective --zoom 0.8 -o renders/render-iso.png $B >/dev/null
-kicad-cli pcb export glb -f -o renders/board.glb --include-tracks --include-pads --include-zones --include-silkscreen \
-  --include-soldermask --subst-models $B >/dev/null
+NX=$T/$P.kicad_pcb
+kicad-cli pcb render $R --side top --zoom 1.25 -o renders/board-top.png $B >/dev/null
+kicad-cli pcb render $R --side top --zoom 1.25 -o renders/board-top-noxiao.png $NX >/dev/null
+kicad-cli pcb render $R --side bottom --zoom 1.25 -o renders/board-bottom.png $B >/dev/null
+kicad-cli pcb render $R --side top --rotate '320,0,330' --perspective --zoom 0.9 -o renders/board-iso.png $B >/dev/null
+for f in renders/board-top.png renders/board-top-noxiao.png renders/board-bottom.png renders/board-iso.png; do
+  convert "$f" -trim +repage "$f"; done
+G="-f --include-tracks --include-pads --include-zones --include-silkscreen --include-soldermask --subst-models"
+kicad-cli pcb export glb $G -o renders/board.glb $B >/dev/null
+kicad-cli pcb export glb $G -o renders/board-noxiao.glb $NX >/dev/null
+rm -rf $T
 kicad-cli sch export pdf -o schematic.pdf $P.kicad_sch >/dev/null
 
 ls -la renders
