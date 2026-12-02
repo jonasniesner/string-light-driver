@@ -28,14 +28,14 @@ Wire **COM = A1, G1 = B1, G2 = B2** (printed on both sides of the board).
 3-wire support is in the hardware; the firmware for it is still to be written.
 
 ## 2xAA vs 3xAA strings
-The board always drives the strings from **4.95 V** (the boost) and sets brightness with PWM.
-- **3xAA (4.5 V) strings** are the design target: cap the duty at about **0.79** (`max_power`) for about the same
-  brightness as on fresh batteries.
-- **5 V (USB) strings:** `max_power` 1.0.
-- **2xAA (3 V) strings** often have no series resistor and rely on the cells' internal resistance. PWM limits the
-  *average* current but not the *peak*, so at 4.95 V each pulse can be well above what the LEDs expect. Start with a
-  low `max_power` (about 0.5), feel the LEDs and measure the current, or add a small series resistor (10-22 Ω) in the
-  string's lead. Untested on this board: report your results.
+The board always drives the strings from **4.71 V** (the boost, what a fresh 3xAA pack gives under load) and sets
+brightness with PWM. Each output has a 294 mA hardware current limit as a safety net.
+- **3xAA (4.5 V) strings** are the design target: the "3xAA" profile runs them at **100 %** for the same brightness as
+  fresh batteries (simulated 106 mA against 116 mA on a brand-new pack), and it doesn't fade as the cell drains.
+- **5 V (USB) strings:** 100 %.
+- **2xAA (3 V) strings** often have no series resistor and rely on the cells' internal resistance. The current limit
+  stops them drawing over 1 A, but chops them hard, so the "2xAA" profile caps the duty instead (start around 0.5),
+  or add a small series resistor (10-22 Ω) in the string's lead. Untested on this board: report your results.
 
 ## How to tell which you have
 1. **One-way or anti-parallel:** run the string from its battery box, then reverse the two wires (or the cells).

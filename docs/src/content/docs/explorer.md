@@ -1,6 +1,6 @@
 ---
 title: PCB explorer
-description: The v0.2 layout with a note on every part.
+description: The v0.3 layout with a note on every part.
 toc: false
 ---
 

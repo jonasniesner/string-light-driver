@@ -4,15 +4,15 @@ description: BOM, ordering from JLCPCB, assembly, pinout and test points.
 ---
 
 The KiCad 9 project is in [`hardware/`](https://github.com/mrdarrengriffin/fairy-light-driver/tree/main/hardware).
-The **board of record is `fairy-light-driver.silk.kicad_pcb`**. Install the Greybeard font from `hardware/fonts/`
-before opening it, or KiCad substitutes a fallback font and the silkscreen changes. Design notes:
+The **board of record is `fairy-light-driver.silk.kicad_pcb`**. It opens, plots and exports with no extra font: the
+labels use KiCad's stroke font and the product name is polygons. Design notes:
 [`DESIGN.md`](https://github.com/mrdarrengriffin/fairy-light-driver/blob/main/hardware/DESIGN.md).
 
-**Board:** 55 x 30 mm, 2 layers, 1.6 mm, 1 mm corner radius, 3x M2 holes. Matte black solder mask, white silkscreen.
+**Board:** 55 x 30 mm, 2 layers, 1.6 mm, 1 mm corner radius, 4x M2 holes (one per corner). Matte black solder mask, white silkscreen.
 JLCPCB standard 2-layer rules (0.2 mm tracks, 0.15 mm clearance, 0.3 mm vias).
 
 ## Bill of materials
-45 parts on 31 lines, about **US$3.07 per board** in parts at quantity 100 (LCSC prices, December 2026), plus about
+47 parts on 33 lines, about **US$3.10 per board** in parts at quantity 100 (LCSC prices, December 2026), plus about
 $0.50 per board in JLCPCB extended-part fees. Plus the parts you add yourself:
 
 - **Seeed XIAO ESP32-C6** (on the sockets).
@@ -41,14 +41,16 @@ $0.50 per board in JLCPCB extended-part fees. Plus the parts you add yourself:
 | Q1, Q2 | AO3401A | SOT-23 | [C15127](https://www.lcsc.com/product-detail/C15127.html) | AO3401A | 2 |
 | Q4 | 2N7002 | SOT-23 | [C8545](https://www.lcsc.com/product-detail/C8545.html) | 2N7002 | 1 |
 | R1, R2, R8 | 1M | R_0402_1005Metric | [C26083](https://www.lcsc.com/product-detail/C26083.html) | 0402WGF1004TCE | 3 |
-| R3, R10, R12, R15 | 100k | R_0402_1005Metric | [C25741](https://www.lcsc.com/product-detail/C25741.html) | 0402WGF1003TCE | 4 |
+| R3, R10, R15 | 100k | R_0402_1005Metric | [C25741](https://www.lcsc.com/product-detail/C25741.html) | 0402WGF1003TCE | 3 |
 | R7, R16 | 1k | R_0402_1005Metric | [C11702](https://www.lcsc.com/product-detail/C11702.html) | 0402WGF1001TCE | 2 |
-| R11 | 732k | R_0402_1005Metric | [C27016](https://www.lcsc.com/product-detail/C27016.html) | 0402WGF7323TCE | 1 |
+| R11 | 470k | R_0402_1005Metric | [C25790](https://www.lcsc.com/product-detail/C25790.html) | 0402WGF4703TCE | 1 |
+| R12 | 68k | R_0402_1005Metric | [C36871](https://www.lcsc.com/product-detail/C36871.html) | 0402WGF6802TCE | 1 |
 | R13 | 1.8k | R_0402_1005Metric | [C25871](https://www.lcsc.com/product-detail/C25871.html) | 0402WGF1801TCE | 1 |
 | R14 | 1.5k | R_0402_1005Metric | [C25867](https://www.lcsc.com/product-detail/C25867.html) | 0402WGF1501TCE | 1 |
+| R17, R18 | 0R68 1% 0805 250mW | R_0805_2012Metric | [C912570](https://www.lcsc.com/product-detail/C912570.html) | RL10FTNR680 | 2 |
 | SW1 | POWER | SW_SPDT_PCM12 | [C431540](https://www.lcsc.com/product-detail/C431540.html) | MSK12C02 | 1 |
 | TH1 | 10k B3380 | R_0402_1005Metric | [C77131](https://www.lcsc.com/product-detail/C77131.html) | NCP15XH103F03RC | 1 |
-| U1 | DRV8833PWPR | HTSSOP-16-1EP_4.4x5mm_P0.65mm_EP3.4x5mm_Mask2.46x2.31mm | [C50506](https://www.lcsc.com/product-detail/C50506.html) | DRV8833PWPR | 1 |
+| U1 | DRV8833PWPR | HTSSOP-16-1EP_4.4x5mm_P0.65mm_EP2.46x5mm_Mask2.46x2.31mm | [C50506](https://www.lcsc.com/product-detail/C50506.html) | DRV8833PWPR | 1 |
 | U2 | TPS61023DRLR | SOT-563 | [C919459](https://www.lcsc.com/product-detail/C919459.html) | TPS61023DRLR | 1 |
 | U3 | BQ24072RGTR | VQFN-16-1EP_3x3mm_P0.5mm_EP1.6x1.6mm | [C140288](https://www.lcsc.com/product-detail/C140288.html) | BQ24072RGTR | 1 |
 | U4 | RT9080-33GJ5 | TSOT-23-5 | [C841192](https://www.lcsc.com/product-detail/C841192.html) | RT9080-33GJ5 | 1 |
@@ -125,7 +127,7 @@ Nine labelled pads in a row along the bottom edge, on the **bottom** side:
 | VSYS | charger output | VBAT + 0.225 V, min 3.6 V on USB; about VBAT on battery |
 | VBAT | cell after the switch | 3.0-4.2 V |
 | 3V3 | XIAO supply | 3.3 V |
-| VM | boost output | 4.95 V when lit, 0 V when off |
+| VM | boost output | 4.71 V when lit, 0 V when off |
 | GND | ground | |
 | SW | boost switch node | for a scope only |
 | TX / RX | XIAO D6 / D7 | serial log / boost enable |

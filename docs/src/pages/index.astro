@@ -16,8 +16,8 @@ const specs = [
   ['Radio', 'Zigbee sleepy end device, or Wi-Fi'],
   ['Battery', '1S LiPo, JST-PH 2.0'],
   ['Charging', 'USB-C, ~0.5 A, ~4.5 h for 2000 mAh'],
-  ['Outputs', '2 × 2-wire or 1 × 3-wire, 4.95 V'],
-  ['Limit', '200 mA per output'],
+  ['Outputs', '2 × 2-wire or 1 × 3-wire, 4.71 V'],
+  ['Limit', '~300 mA per output (safety net)'],
   ['Off', '≤ 1 µA with the switch off'],
 ];
 const log = [
@@ -27,7 +27,7 @@ const log = [
   ['2 Dec', 'Zigbee firmware v1.0.0 paired in ZHA as a dimmable light with the 24 effects ported over. v1.1 added Identify and Zigbee OTA; v1.1.1 releases GPIO3 in light sleep to save 330 µA (not yet tested on hardware).'],
   ['2 Dec', "Designed the carrier and checked its power path against Seeed's XIAO Expansion Board netlist and Adafruit's and SparkFun's battery boards. Moved to a power-path charger and a 3V3 feed: charging goes from about 120 mA to about 0.5 A."],
   ['2 Dec', 'v0.2 routed. Freerouting dropped 11 nets; route_fix.py finishes them by hand. DRC clean with schematic parity.'],
-  ['2 Dec', 'v0.3: J3 turned so its latch faces the board edge, a 200 mA current limit per output (1 Ω sense resistors on the DRV8833), a fourth M2 hole, silkscreen labels in KiCad\'s stroke font.'],
+  ['2 Dec', 'v0.3: current limit, 4 holes, latch fixed, clean labels. A ~300 mA safety limit per output (0.68 Ω sense resistors on the DRV8833), the boost set to 4.71 V so 100 % matches a fresh 3xAA pack, J3 turned so its latch faces the board edge, a fourth M2 hole, silkscreen labels in KiCad\'s stroke font.'],
 ];
 const docs = [
   ['How it works', 'how-it-works/', 'Power path, the 3V3 feed, current limits'],
@@ -35,6 +35,7 @@ const docs = [
   ['Supported fairy lights', 'fairy-lights/', 'Which strings work and how to tell'],
   ['Firmware', 'firmware/', 'Zigbee and ESPHome: flash, pair, effects'],
   ['Battery & safety', 'battery/', 'Cells, charging, storage, protection'],
+  ['Case', 'case/', '3D-printed case: LiPo bay under the board'],
   ['Status & roadmap', 'status/', "What's done and what's open"],
 ];
 ---
@@ -73,7 +74,7 @@ const docs = [
       </p>
       <p>
         The power path follows Seeed's XIAO Expansion Board: a TI BQ24072 charger on the XIAO's 5V pin, a TI TPS61023 boost to
-        4.95 V for the strings, and a Richtek RT9080 LDO into the XIAO's 3V3 pin.
+        4.71 V for the strings (a fresh 3xAA pack), and a Richtek RT9080 LDO into the XIAO's 3V3 pin.
       </p>
     </div>
     <figure class="why-fig">
@@ -120,7 +121,7 @@ const docs = [
     <div class="explorer grid">
       <div class="ex-text">
         <h3>PCB explorer</h3>
-        <p class="one">The layout with a note on every part: what it is and why it's there. Click a part or a trace. Still shows the v0.2 layout.</p>
+        <p class="one">The layout with a note on every part: what it is and why it's there. Click a part or a trace.</p>
         <p><a href={url('pcb-explorer/')}>Open full screen</a></p>
       </div>
       <iframe class="ex-frame" src={url('pcb-explorer/')} title="PCB explorer" loading="lazy"></iframe>

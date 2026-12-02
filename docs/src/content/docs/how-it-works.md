@@ -17,7 +17,8 @@ sockets and can be swapped.
    the firmware keeps the lights off (`SW_SENSE`).
 3. **Charger.** The **BQ24072** takes USB 5 V from the XIAO's 5V pin. Its output, **VSYS**, powers everything; the cell
    charges with whatever is left (DPPM). On battery, VSYS follows the cell through the charger's internal ideal diode.
-4. **Lights.** The **TPS61023** boosts VSYS to **4.95 V (VM)** for the DRV8833. It runs whenever a string is lit, on USB
+4. **Lights.** The **TPS61023** boosts VSYS to **4.71 V (VM)** for the DRV8833: what a fresh 3xAA pack gives under load,
+   so 100 % is stock new-battery brightness. It runs whenever a string is lit, on USB
    and on battery, so brightness doesn't change when you plug in or unplug. When it's off the output is truly
    disconnected (VM = 0 V), so the driver, TVS and ESD parts draw nothing.
 5. **The XIAO.** The **RT9080** LDO (2 µA quiescent) makes 3.3 V from VSYS and feeds it into the XIAO's **3V3 pin**.
@@ -40,11 +41,25 @@ pads to **TP10/TP11** (ALT+/ALT−); the XIAO then runs from VSYS through its ow
 | USB input, fault | 0.75 A hold | F1 PTC |
 | Charge current | about 494 mA (1.8 kΩ ISET); in practice 430-465 mA with the radio on | R13 (use 3.6 kΩ for cells under 1000 mAh) |
 | Charge temperature | no charging below about 0 °C or above about 50 °C | TH1 10 k NTC by the cell |
-| Strings | DRV8833 internal overcurrent and thermal shutdown; no current-sense chopping (xISEN to GND) | U1 |
-| Brightness | PWM `max_power`: about 0.79 for 4.5 V (3xAA) strings, 1.0 for 5 V strings | firmware |
+| Strings | about 294 mA per output (235-353 mA): current chopping, a safety net that never touches a normal string | R17/R18 0.68 Ω on the DRV8833 xISEN pins |
+| Strings, fault | DRV8833 internal overcurrent (2 A) and thermal shutdown | U1 |
+| Brightness | PWM, per-output string profile: "3xAA" 100 % (stock brightness), "2xAA" (no resistor) capped duty, "5 V USB" 100 % | firmware |
 
-With both strings at 100 % on USB, the lights take most of the 475 mA and only 50-95 mA is left for charging. The
-DRV8833 has no external current limit yet: adding sense resistors is an [open item](../status/).
+With both strings at 100 % on USB, the lights take most of the 475 mA and only about 120-150 mA is left for charging.
+
+### The string current limit
+Typical 3xAA strings draw 20-150 mA, so the 294 mA limit only acts on faults and on 2xAA-type strings with no series
+resistor. Those cross the trip inside the DRV8833's 3.75 µs blanking time, so the limit works by duty (on for 3.75 µs of
+each 20 µs): about 143 mA average instead of over 1 A. That makes such a string safe, not well dimmed, which is why the
+firmware's "2xAA" profile caps the duty as well.
+
+![Simulated string current with and without the 0.68 Ω sense resistors: the 3xAA string is untouched, the resistorless 2xAA-type string is chopped](../../../../hardware/renders/sim-hbridge-ilimit.png)
+
+### Brightness against the stock battery box
+The same 3xAA string at 100 %: 106 mA from the board (100-113 mA over the boost's tolerance), against 116 mA on a
+brand-new pack and 99 mA on a settled one. Unlike the AAs, the board holds that level until the LiPo is flat.
+
+![Simulated string current: stock 3xAA box at 4.8, 4.65 and 4.5 V against the board at its 4.59, 4.71 and 4.83 V corners](../../../../hardware/renders/sim-stock-vs-board.png)
 
 ## Signals to the XIAO
 `VBAT_SENSE` (cell voltage / 2, 0 µA when off), `USB_SENSE` (charger PGOOD, low = USB), `SW_SENSE` (switch position),

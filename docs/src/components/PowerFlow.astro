@@ -9,7 +9,7 @@ const blocks: B[] = [
   { id: 'charger', label: 'Charger', sub: 'BQ24072 power path', tip: "Runs the board from USB first and charges the cell with what's left (about 0.5 A); on battery it passes the cell through." },
   { id: 'ldo', label: '3V3 regulator', sub: 'RT9080 · 2 µA idle', tip: "Makes 3.3 V from the system rail and feeds the XIAO's 3V3 pin, the same trick as Seeed's XIAO Expansion Board." },
   { id: 'xiao', label: 'XIAO ESP32-C6', sub: 'Zigbee / Wi-Fi', tip: 'Runs the firmware: PWM for the strings, the boost enable, and battery, USB and switch sensing.' },
-  { id: 'boost', label: '5 V boost', sub: 'TPS61023 · 4.95 V', tip: 'A steady 4.95 V for the lights on USB and on battery, so brightness never changes. Fully off when the lights are.' },
+  { id: 'boost', label: 'Boost', sub: 'TPS61023 · 4.71 V', tip: 'A steady 4.71 V for the lights (a fresh 3xAA pack) on USB and on battery, so brightness never changes. Fully off when the lights are.' },
   { id: 'drv', label: 'DRV8833', sub: 'dual H-bridge', tip: 'Two H-bridges: PWM dimming, polarity flips for two-way strings, built-in overcurrent and thermal shutdown.' },
   { id: 'strA', label: 'String A', sub: 'A1 · A2', tip: 'First 2-wire string (or the common wire of a 3-wire string). ESD-clamped by U5.' },
   { id: 'strB', label: 'String B', sub: 'B1 · B2', tip: 'Second 2-wire string (or the two group wires of a 3-wire string).' },
