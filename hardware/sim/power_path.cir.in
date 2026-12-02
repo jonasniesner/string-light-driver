@@ -1,0 +1,92 @@
+* Power path v0.2 (architecture C): XIAO 5V pin -> F1 -> BQ24072 -> VSYS -> boost (VM) + RT9080 -> JP1 -> XIAO 3V3.
+* Lights requested ON throughout (BOOST_CTL high while the XIAO's 3V3 is up). USB per PWL {USBPWL};
+* 1k dead host on the USB connector while unplugged (worst case for back-feed).
+.include ../models.lib
+.param vocv={VBAT}
+* --- USB host + cable -> XIAO VBUS (= XIAO 5V pin = XIAO_5V) ---
+Vusb usbsrc 0 5.0
+Splug usbsrc usbc ctl 0 SW1
+Rcable usbc xiao_5v 0.2
+Sdead xiao_5v dead ctl 0 SWINV
+Vdead dead dd 0
+Rdead dd 0 {RDEAD}
+Vctl ctl 0 PWL({USBPWL})
+.model SW1 SW(VT=0.5 VH=0.01 RON=0.01 ROFF=1e9)
+.model SWINV SW(VT=0.5 VH=0.01 RON=1e9 ROFF=0.01)
+* --- XIAO ESP32-C6 power path (Seeed v1.0, sheet 03): VBUS -> D1 -> +5V -> buck -> 3V3; BAT pad empty ---
+Cx2 xiao_5v 0 100n
+Cx8 xiao_5v 0 1u
+Rx9 xiao_5v 0 100k
+Dx1 xiao_5v p5v LMBR
+Rx20 xiao_5v xg 100
+Xq1x vbatx xg p5v PFET
+Cx1 p5v 0 10u
+Cx9 vbatx 0 1u
+Bchgx xiao_5v vbatx I=0.12*0.5*(1+tanh((V(xiao_5v)-4.3)/0.02))*min(max((4.2-V(vbatx))/0.03,0),1)
+Xbuck p5v v3 0 XBUCK
+Cx3 v3 0 10u
+* ESP32-C6 with Zigbee radio active: ~100 mA (constant current, collapses below 2 V)
+Besp v3 0 I=0.1*min(max(V(v3)/2,0),1)
+* --- Carrier: battery, reverse guard Q1, soft switch Q2/R8/SW1/Q4 ---
+Vb bocv 0 {vocv}
+Rint bocv bat_in 0.15
+Xq1 bat_in 0 bat_p PFET
+Bq1v q1v 0 V=V(bat_p)-V(bat_in)
+Rq1v q1v 0 1G
+Xq2 vbat_sw pwr_g bat_p PFET
+R8 bat_p pwr_g 1Meg
+Rsw pwr_g 0 {RSW}
+Xq4 pwr_g xiao_5v 0 NFET
+C9 vbat_sw 0 4.7u
+R1 vbat_sw sense 1Meg
+R2 sense 0 1Meg
+C6 sense 0 100n
+* --- F1 PTC + BQ24072 ---
+Rf1 xiao_5v vbus_f 0.15
+C8 vbus_f 0 1u
+Xbq vbus_f vsys vbat_sw 0 BQ24072 ICHG=0.494 ILIM=0.475
+C10 vsys 0 10u
+C1 vsys 0 10u
+* --- RT9080 -> JP1 -> XIAO 3V3 ---
+C11 vsys 0 1u
+Xldo vsys v3l 0 RT9080
+C12 v3l 0 1u
+Rjp1 v3l v3 0.01
+C13 v3 0 10u
+* --- boost from VSYS, EN = BOOST_CTL (GPIO drives V(3V3) while the C6 is alive, > 2.5 V) ---
+Bctl ben 0 V=V(v3)*0.5*(1+tanh((V(v3)-2.5)/0.05))
+Xbst vsys ben vm 0 BOOST VSET=4.95
+C7 vm 0 10u
+C2 vm 0 10u
+C3 vm 0 100n
+* two strings at 100 % (DRV8833 on, 0.36 Ohm per bridge)
+Rbr1 vm sa 0.36
+Xs1 sa 0 STRING
+Rbr2 vm sb 0.36
+Xs2 sb 0 STRING
+.ic V(sense)={vocv/2}
+.control
+option method=gear rshunt=1e10
+tran 20u 600m uic
+meas tran vm_usb    AVG v(vm)      from=80m  to=99m
+meas tran vsys_usb  AVG v(vsys)    from=80m  to=99m
+meas tran ibat_usb  AVG i(Vb)      from=80m  to=99m
+meas tran iusb_usb  AVG i(Vusb)    from=80m  to=99m
+meas tran vm_bat    AVG v(vm)      from=300m to=399m
+meas tran v3_bat    AVG v(v3)      from=300m to=399m
+meas tran vsys_bat  AVG v(vsys)    from=300m to=399m
+meas tran ibat_bat  AVG i(Vb)      from=300m to=399m
+meas tran idead     AVG i(Vdead)   from=300m to=399m
+meas tran vbusd     AVG v(xiao_5v) from=300m to=399m
+meas tran vm_min    MIN v(vm)      from=100m to=399m
+meas tran v3_min    MIN v(v3)      from=100m to=599m
+meas tran v3_max    MAX v(v3)      from=100m to=599m
+meas tran iusb_sink MAX i(Vusb)    from=420m to=600m
+meas tran ibat_late AVG i(Vb)      from=550m to=599m
+meas tran vm_late   AVG v(vm)      from=550m to=599m
+meas tran vq1_late  AVG v(q1v) from=550m to=599m
+meas tran vbsw_late AVG v(vbat_sw) from=550m to=599m
+wrdata out/pp_TAG.dat v(vm) v(xiao_5v) v(vsys) v(v3) i(Vb) v(vbat_sw) i(Vusb)
+quit
+.endc
+.end

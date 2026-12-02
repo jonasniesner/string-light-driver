@@ -1,0 +1,27 @@
+* Battery divider R1/R2 = 1M/1M + C6 100 nF into ESP32-C6 ADC (GPIO2).
+* ADC: worst-case pin leakage 50 nA (assumed, see SIM.md) + sample-and-hold ~10 pF via 1 kOhm, 1 kHz bursts.
+.param vb=4.2
+Vb vbat 0 PWL(0 0 1m {vb})
+R1 vbat sense 1Meg
+R2 sense 0 1Meg
+C6 sense 0 100n
+Ileak sense 0 50n
+Sadc sense sh smp 0 SWS
+Rsh sh shc 1k
+Csh shc 0 10p
+Rdis shc 0 1G
+Vsmp smp 0 PULSE(0 1 300m 1u 1u 20u 1m)
+.model SWS SW(VT=0.5 VH=0.01 RON=10 ROFF=1e12)
+.control
+tran 10u 400m
+meas tran t90 WHEN v(sense)=1.89 RISE=1
+meas tran vs_end AVG v(sense) from=350m to=400m
+meas tran vs_ripple PP v(sense) from=350m to=400m
+wrdata out/divider_tran.dat v(sense)
+* DC transfer 2.8..4.3 V, with and without leakage
+op
+dc Vb 2.8 4.3 0.1
+wrdata out/divider_dc.dat v(sense)
+quit
+.endc
+.end

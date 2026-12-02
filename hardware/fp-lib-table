@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "fairy-light-driver")(type "KiCad")(uri "${KIPRJMOD}/lib/fairy-light-driver.pretty")(options "")(descr "Fairy-light driver custom footprints"))
+)

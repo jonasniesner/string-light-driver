@@ -1,0 +1,35 @@
+* Idle budget, v0.2: battery only, lights off (BOOST_CTL low, VM = 0), ESP32-C6 load excluded (firmware-dependent).
+* Switch ON (Rsw 1k) and OFF (1e12): transient to steady state, current out of the cell.
+* Estimated fixed leaks beyond the models: XIAO SGM40567 BAT leakage with VIN = 0 (~1 uA, unspecified).
+.include ../models.lib
+.param rsw={RSW}
+Vb bocv 0 PWL(0 0 1m 3.8)
+Rint bocv bat_in 0.15
+Xq1 bat_in 0 bat_p PFET
+Xq2 vbat_sw pwr_g bat_p PFET
+R8 bat_p pwr_g 1Meg
+Rsw pwr_g 0 {rsw}
+Rq4 pwr_g 0 1e10
+R1 vbat_sw sense 1Meg
+R2 sense 0 1Meg
+Xbq vbus_f vsys vbat_sw 0 BQ24072
+Rvbus vbus_f 0 100k
+Xldo vsys v3 0 RT9080
+Xbuck p5v v3 0 XBUCK
+Rp5 p5v 0 1G
+Bsgm p5v 0 I=1u*min(max(V(p5v)/2,0),1)
+Xbst vsys 0 vm 0 BOOST VSET=4.95
+Rvm vm 0 1Meg
+C9 vbat_sw 0 4.7u
+C10 vsys 0 20u
+C12 v3 0 11u
+Cx1 p5v 0 10u
+C6 sense 0 100n
+Cvm vm 0 20u
+.control
+option method=gear rshunt=1e12
+tran 10u 300m
+meas tran i_idle AVG i(Vb) from=250m to=300m
+quit
+.endc
+.end
