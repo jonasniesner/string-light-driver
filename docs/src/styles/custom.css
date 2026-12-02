@@ -1,0 +1,12 @@
+/* Warm fairy-light accent on Starlight's default theme */
+:root {
+  --sl-color-accent-low: #3a2a0c;
+  --sl-color-accent: #d99a1e;
+  --sl-color-accent-high: #f6dca0;
+}
+:root[data-theme='light'] {
+  --sl-color-accent-low: #f8e7c2;
+  --sl-color-accent: #a4690a;
+  --sl-color-accent-high: #4a2f05;
+}
+.sl-markdown-content img { border-radius: 0.5rem; }
