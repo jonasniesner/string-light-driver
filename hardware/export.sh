@@ -55,12 +55,20 @@ EOF
 rm fab/bom-raw.csv
 fi
 
-# 3D: renders (transparent, trimmed: board-*.png) + GLBs, with and without the XIAO model
+# 3D: renders (transparent, trimmed: board-*.png; these use Seeed's XIAO model if lib/3d has it) + GLBs: board.glb with
+# a generic XIAO stand-in, board-noxiao.glb with the bare sockets
 R="--width 2400 --height 1500 --quality high --background transparent"
 T=$(mktemp -d); cp $P.silk.kicad_pro $T/$P.kicad_pro; ln -s "$PWD/lib" $T/lib
 python3 -c "import pcbnew,sys; b=pcbnew.LoadBoard(sys.argv[1]); b.FindFootprintByReference('MOD1').Models().clear(); pcbnew.SaveBoard(sys.argv[2], b)" \
   $B $T/$P.kicad_pcb 2>/dev/null
 NX=$T/$P.kicad_pcb
+# for the GLB: MOD1 keeps only the XIAO's male headers (KiCad models); Seeed's XIAO (no stated licence) never goes in a
+# published GLB: xiao_standin.py adds a generic stand-in at the same place instead
+mkdir -p $T/h; cp $P.silk.kicad_pro $T/h/$P.kicad_pro; ln -s "$PWD/lib" $T/h/lib
+python3 -c "
+import pcbnew,sys; b=pcbnew.LoadBoard(sys.argv[1]); ms=b.FindFootprintByReference('MOD1').Models()
+keep=[m for m in ms if 'XIAO' not in m.m_Filename]; ms.clear(); [ms.append(m) for m in keep]; pcbnew.SaveBoard(sys.argv[2], b)" \
+  $B $T/h/$P.kicad_pcb 2>/dev/null
 kicad-cli pcb render $R --side top --zoom 1.25 -o renders/board-top.png $B >/dev/null
 kicad-cli pcb render $R --side top --zoom 1.25 -o renders/board-top-noxiao.png $NX >/dev/null
 kicad-cli pcb render $R --side bottom --zoom 1.25 -o renders/board-bottom.png $B >/dev/null
@@ -68,7 +76,8 @@ kicad-cli pcb render $R --side top --rotate '320,0,330' --perspective --zoom 0.9
 for f in renders/board-top.png renders/board-top-noxiao.png renders/board-bottom.png renders/board-iso.png; do
   convert "$f" -trim +repage "$f"; done
 G="-f --include-tracks --include-pads --include-zones --include-silkscreen --include-soldermask --subst-models"
-kicad-cli pcb export glb $G -o renders/board.glb $B >/dev/null
+kicad-cli pcb export glb $G -o $T/hdr.glb $T/h/$P.kicad_pcb >/dev/null
+python3 xiao_standin.py $T/hdr.glb renders/board.glb
 kicad-cli pcb export glb $G -o renders/board-noxiao.glb $NX >/dev/null
 rm -rf $T
 kicad-cli sch export pdf -o schematic.pdf $P.kicad_sch >/dev/null
