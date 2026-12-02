@@ -112,17 +112,15 @@ a{color:var(--accent)}
 </style>
 <style id="site-theme">
 /* Site skin: matte black board, white silk, one amber accent. Same tokens as the docs site. */
-@font-face{font-family:"Inter";src:url("../fonts/inter-var.woff2") format("woff2");font-weight:100 900;font-display:swap}
-@font-face{font-family:"Greybeard";src:url("../fonts/Greybeard-11px.ttf") format("truetype");font-display:swap}
 :root,:root[data-theme="light"]{
-  --bg:#fafaf7; --panel:#ffffff; --ink:#141415; --muted:#6a6a72; --line:#e4e4de; --accent:#b46c08; --accent-ink:#fff;
+  --bg:#fafaf7; --panel:#ffffff; --ink:#141415; --muted:#6a6a72; --line:#e4e4de; --accent:#7d6230; --accent-ink:#fff;
   --chip:#f0f0eb; --warn:#c2412f; --warn-bg:#fbe6e1;
   --mask:#0e0e10; --mask-edge:#2c2c31; --silk:#f4f4f2; --sel:#f2b04c; --rats:#ff8a5c;
-  --f-display:"Greybeard",ui-monospace,monospace; --f-body:"Inter",system-ui,sans-serif; --f-mono:ui-monospace,"SF Mono",Menlo,monospace }
+  --f-display:system-ui,-apple-system,"Segoe UI",sans-serif; --f-body:system-ui,-apple-system,"Segoe UI",sans-serif; --f-mono:ui-monospace,"SF Mono",Menlo,monospace }
 :root[data-theme="dark"]{
-  --bg:#0a0a0b; --panel:#151517; --ink:#ededee; --muted:#84848c; --line:#26262b; --accent:#f2b04c; --accent-ink:#1a1206;
+  --bg:#0e0e0f; --panel:#161617; --ink:#ededee; --muted:#84848c; --line:#26262b; --accent:#c2a878; --accent-ink:#121212;
   --chip:#1c1c1f; --warn:#ef7b6b; --warn-bg:#3a1d18; color-scheme:dark }
-h1{font-weight:400;font-size:2rem;-webkit-font-smoothing:none}
+h1{font-weight:600;font-size:1.6rem}
 .site-back{display:inline-flex;gap:8px;align-items:center;font:500 14px/1 var(--f-body);color:var(--muted);text-decoration:none;margin-bottom:4px}
 .site-back:hover{color:var(--ink)}
 </style>

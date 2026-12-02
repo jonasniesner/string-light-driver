@@ -39,12 +39,12 @@ const states = [
   { id: 'off', label: 'Switch off' },
 ];
 ---
-<figure class="pflow" data-place={place} data-state="usb" data-lights="on">
+<figure class="pflow wide" data-place={place} data-state="usb" data-lights="on">
   <div class="pf-controls" role="group" aria-label="Power state">
     <div class="pf-seg">
       {states.map((s, i) => <button type="button" data-set={s.id} aria-pressed={i === 0 ? 'true' : 'false'}>{s.label}</button>)}
     </div>
-    <button type="button" class="pf-lights" aria-pressed="true"><span class="pf-sw" aria-hidden="true"></span>Lights</button>
+    <button type="button" class="pf-lights" aria-pressed="true">Lights</button>
   </div>
   {[{ L: wide, cls: 'pf-wide' }, { L: tall, cls: 'pf-tall' }].map(({ L, cls }) => (
     <svg class={`pf-svg ${cls}`} viewBox={`0 0 ${L.w} ${L.h}`} role="img" aria-label="Power flow between the board's blocks">
@@ -70,7 +70,7 @@ const states = [
         return (
           <g class="pf-block" data-block={b.id} tabindex="0" role="button" aria-label={`${b.label}: ${b.tip}`}>
             <title>{b.tip}</title>
-            <rect x={p[0]} y={p[1]} width={w} height={h} rx="12" />
+            <rect x={p[0]} y={p[1]} width={w} height={h} rx="4" />
             <text class="pf-name" x={cx} y={p[1] + h / 2 - 3} font-size={L.fs} text-anchor="middle">{b.label}</text>
             <text class="pf-sub" x={cx} y={p[1] + h / 2 + L.ss + 3} font-size={L.ss} text-anchor="middle">{b.sub}</text>
           </g>
@@ -80,7 +80,7 @@ const states = [
   ))}
   <figcaption>
     <p class="pf-status" aria-live="polite"></p>
-    <p class="pf-tip"><strong>Tap a block</strong> to see what it does.</p>
+    <p class="pf-tip">Figure: power flow on the v0.2 board. Pick a state above; tap or hover a block for a one-line description.</p>
   </figcaption>
 </figure>
 
@@ -149,43 +149,44 @@ const states = [
 </script>
 
 <style is:global>
-  .pflow { margin: 28px 0 40px; padding: 20px; border: 1px solid var(--line); border-radius: 18px; background: var(--bg-2); }
-  .pf-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
-  .pf-seg { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 11px; }
-  .pf-seg button, .pf-lights { font: 550 14px/1 var(--sans); color: var(--fg-2); background: transparent; border: 0; padding: 9px 13px; border-radius: 8px; cursor: pointer; }
-  .pf-seg button[aria-pressed='true'] { background: var(--accent); color: var(--accent-ink); }
-  .pf-lights { display: inline-flex; align-items: center; gap: 9px; border: 1px solid var(--line); background: var(--surface); }
+  .pflow { margin: 28px 0 36px; }
+  .pflow .pf-controls, .pflow figcaption { max-width: var(--col); margin-left: auto; margin-right: auto; }
+  .pf-controls { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: baseline; margin-bottom: 10px; font: 15px/1.4 var(--sans); }
+  .pf-controls::before { content: 'State:'; color: var(--muted); }
+  .pf-seg { display: inline-flex; flex-wrap: wrap; gap: 4px 14px; }
+  .pf-seg button, .pf-lights { font: inherit; color: var(--muted); background: none; border: 0; padding: 2px 0; cursor: pointer; border-bottom: 1px solid transparent; }
+  .pf-seg button:hover, .pf-lights:hover { color: var(--fg); }
+  .pf-seg button[aria-pressed='true'] { color: var(--fg); border-bottom-color: var(--accent); }
+  .pf-lights { margin-left: auto; }
+  .pf-lights::after { content: ': on'; }
+  .pf-lights[aria-pressed='false']::after { content: ': off'; }
   .pf-lights:disabled { opacity: .45; cursor: not-allowed; }
-  .pf-sw { width: 30px; height: 18px; border-radius: 99px; background: var(--line-2); position: relative; transition: background .2s; }
-  .pf-sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--fg); transition: transform .2s; }
-  .pf-lights[aria-pressed='true'] .pf-sw { background: var(--accent); box-shadow: 0 0 10px var(--glow); }
-  .pf-lights[aria-pressed='true'] .pf-sw::after { transform: translateX(12px); background: var(--accent-ink); }
-  .pf-svg { width: 100%; display: block; font-family: var(--sans); overflow: visible; }
+  .pf-sw { display: none; }
+  .pf-svg { width: 100%; display: block; font-family: var(--sans); overflow: visible; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 14px 0; }
   .pf-tall { display: none; max-width: 420px; margin: 0 auto; }
-  @media (max-width: 640px) { .pf-wide { display: none; } .pf-tall { display: block; } .pflow { padding: 14px; } }
-  .pf-base { fill: none; stroke: var(--line-2); stroke-width: 2.5; }
-  .pf-flow { fill: none; stroke: var(--accent); stroke-width: 3.5; stroke-linecap: round; stroke-dasharray: 2 12; opacity: 0; transition: opacity .25s; }
-  .pf-arrow { fill: var(--accent); }
+  @media (max-width: 640px) { .pf-wide { display: none; } .pf-tall { display: block; } .pf-lights { margin-left: 0; } }
+  .pf-base { fill: none; stroke: var(--line-2); stroke-width: 2; }
+  .pf-flow { fill: none; stroke: var(--fg); stroke-width: 2.5; stroke-dasharray: 6 8; opacity: 0; }
+  .pf-arrow { fill: var(--fg); }
   .pf-edge:not(.on) .pf-flow { marker-end: none; }
-  .pf-edge.on .pf-flow { opacity: 1; animation: pf-run 0.9s linear infinite; }
+  .pf-edge.on .pf-flow { opacity: 1; animation: pf-run 1.2s linear infinite; }
   .pf-edge.on.rev .pf-flow { animation-direction: reverse; }
-  .pf-edge.ctl .pf-base { stroke-dasharray: 5 6; }
-  .pf-edge.ctl .pf-flow { stroke: var(--fg-2); stroke-width: 2; stroke-dasharray: 5 6; }
+  .pf-edge.ctl .pf-base { stroke-dasharray: 4 5; }
+  .pf-edge.ctl .pf-flow { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 4 5; }
   @keyframes pf-run { to { stroke-dashoffset: -28; } }
   @media (prefers-reduced-motion: reduce) { .pf-edge.on .pf-flow { animation: none; stroke-dasharray: none; } }
-  .pf-lbl { font: 600 12.5px var(--mono); fill: var(--muted); }
-  .pf-lbl.on { fill: var(--accent); }
+  .pf-lbl { font: 12px var(--mono); fill: var(--muted); }
+  .pf-lbl.on { fill: var(--fg); }
   .pf-block { cursor: pointer; outline: none; }
-  .pf-block rect { fill: var(--surface); stroke: var(--line-2); stroke-width: 1.5; transition: stroke .2s, opacity .2s; }
-  .pf-block text { transition: opacity .2s; }
-  .pf-name { fill: var(--fg); font-weight: 650; }
+  .pf-block rect { fill: var(--bg); stroke: var(--line-2); stroke-width: 1.2; }
+  .pf-name { fill: var(--fg); font-weight: 600; }
   .pf-sub { fill: var(--muted); }
-  .pf-block:not(.on) rect, .pf-block:not(.on) text { opacity: .4; }
-  .pf-block.on rect { stroke: color-mix(in srgb, var(--accent) 55%, var(--line-2)); }
-  .pf-block.lit rect { fill: color-mix(in srgb, var(--accent) 16%, var(--surface)); stroke: var(--accent); filter: drop-shadow(0 0 10px var(--glow)); }
-  .pf-block.sel rect, .pf-block:focus-visible rect { stroke: var(--fg); stroke-width: 2.5; }
-  .pflow figcaption { margin-top: 12px; display: grid; gap: 6px; font-size: 15px; }
-  .pf-status { margin: 0; color: var(--fg); }
-  .pf-tip { margin: 0; color: var(--muted); min-height: 3em; }
-  .pf-tip strong { color: var(--fg); }
+  .pf-block:not(.on) rect, .pf-block:not(.on) text { opacity: .38; }
+  .pf-block.on rect { stroke: var(--fg-2); }
+  .pf-block.lit rect { stroke: var(--accent); stroke-width: 2; }
+  .pf-block.sel rect, .pf-block:focus-visible rect { stroke: var(--fg); stroke-width: 2; }
+  .pflow figcaption { margin-top: 10px; padding: 0 4px; font: 14.5px/1.5 var(--sans); color: var(--muted); }
+  .pf-status { margin: 0 0 4px; color: var(--fg-2); }
+  .pf-tip { margin: 0; min-height: 3em; }
+  .pf-tip strong { color: var(--fg); font-weight: 600; }
 </style>

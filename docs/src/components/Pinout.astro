@@ -59,11 +59,11 @@ const y0 = 92, dy = 28;
 </script>
 
 <style is:global>
-  .pinout-wrap { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; align-items: start; margin: 18px 0 26px; }
+  .pinout-wrap { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 24px; align-items: start; margin: 18px 0 26px; }
   .pinout-wrap > table, .pinout-wrap > .table-wrap { margin: 0; }
   .pinout-fig { position: sticky; top: 90px; margin: 0; }
   .pinout-fig svg { width: 100%; display: block; }
-  .pinout-fig p { margin: 4px 0 0; font-size: 13px; color: var(--muted); text-align: center; }
+  .pinout-fig p { margin: 4px 0 0; font: 13px var(--sans); color: var(--muted); text-align: center; }
   .px-board { fill: #111113; stroke: #2e2e33; }
   .px-usb { fill: #8d8d94; }
   .px-chip { fill: #1d1d21; stroke: #3a3a40; }
@@ -72,10 +72,9 @@ const y0 = 92, dy = 28;
   .px-pin circle { fill: #c9a24a; stroke: #111113; stroke-width: 2; transition: fill .15s, filter .15s; }
   .px-num { font: 700 8.5px var(--sans); fill: #111113; pointer-events: none; }
   .px-name { font: 600 12px var(--mono); fill: var(--muted); }
-  .px-pin.on circle { fill: var(--accent); filter: drop-shadow(0 0 6px var(--glow)); }
+  .px-pin.on circle { fill: #f4f2ec; }
   .px-pin.on .px-name { fill: var(--fg); }
-  :root[data-theme='light'] .px-pin.on circle { fill: #f2b04c; }
-  tr.px-on td { background: var(--accent-soft); }
+  tr.px-on td { background: var(--bg-2); }
   .pinout-wrap tbody tr { cursor: default; }
   @media (max-width: 760px) { .pinout-wrap { grid-template-columns: 1fr; } .pinout-fig { position: static; max-width: 240px; margin: 0 auto; } }
 </style>

@@ -66,7 +66,7 @@ Files are in [`hardware/fab/`](https://github.com/mrdarrengriffin/fairy-light-dr
 3. Turn on **PCB Assembly**, **top side** only (every SMD part is on the top; the bottom has test pads only).
 4. **Upload BOM and CPL** (`-bom.csv`, `-cpl.csv`). Check every line matched an LCSC part and is in stock. The
    sockets J1/J2 and the terminal blocks J4/J5 are through-hole: either select JLC's THT assembly, or tick them out and
-   solder them yourself (easy).
+   solder them yourself.
 5. **Check rotations in the placement preview.** The CPL carries KiCad's rotations, and JLC's library sometimes uses a
    different zero. For each part, compare the pin-1 marker on the part image with the dot on the footprint:
    - **U1 DRV8833** (HTSSOP-16), **U3 BQ24072** (QFN-16), **U2 TPS61023** (SOT-563), **U4 RT9080** (TSOT-23-5),

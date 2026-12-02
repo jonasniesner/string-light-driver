@@ -5,7 +5,7 @@ export const docsNav: { slug: string; label: string }[] = [
   { slug: 'how-it-works', label: 'How it works' },
   { slug: 'hardware', label: 'Hardware' },
   { slug: 'viewer', label: 'Schematic, board & 3D' },
-  { slug: 'explorer', label: 'PCB explorer (guided)' },
+  { slug: 'explorer', label: 'PCB explorer' },
   { slug: 'fairy-lights', label: 'Supported fairy lights' },
   { slug: 'firmware', label: 'Firmware' },
   { slug: 'battery', label: 'Battery & safety' },

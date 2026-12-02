@@ -1,11 +1,10 @@
 ---
 title: How it works
-description: Block diagram, power path, the 3V3 feed into the XIAO, and the current limits.
+description: The power path, why the XIAO is fed on its 3V3 pin, and where the current limits are.
 ---
 
 ## Power flow
-Pick a state to see which paths carry power, and tap a block to see what it does. The full schematic is in the
-[viewer](../viewer/).
+The figure shows which paths carry power in each state. The full schematic is in the [viewer](../viewer/).
 
 Every connection to the XIAO goes through its 14 header pins. Nothing touches its underside, so it pushes into
 sockets and can be swapped.

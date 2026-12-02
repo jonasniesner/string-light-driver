@@ -1,11 +1,13 @@
 ---
-title: PCB explorer (guided)
-description: Interactive view of the v0.2 board.
+title: PCB explorer
+description: The v0.2 layout with a note on every part.
 toc: false
 ---
 
-The guided view: every part with a plain-English description, net highlighting and layer toggles. For the raw KiCad files (pan, zoom, click any track) use the [schematic, board & 3D viewer](../viewer/).
+A board drawing I made while reviewing the layout: click a part to see what it is and why it's there, click a track
+to light up its net, toggle the copper layers. It is a single HTML file, so it also works offline. For the raw KiCad
+files use the [schematic, board and 3D viewer](../viewer/).
 
-**[Open the PCB explorer full screen](/fairy-light-driver/pcb-explorer/)**
+[Open it full screen](/fairy-light-driver/pcb-explorer/)
 
-<iframe src="/fairy-light-driver/pcb-explorer/" title="PCB explorer" style="width:100%;height:80vh;border:1px solid var(--line);border-radius:16px;background:var(--bg-2);" loading="lazy"></iframe>
+<iframe class="wide" src="/fairy-light-driver/pcb-explorer/" title="PCB explorer" style="height:80vh;border:1px solid var(--line);border-radius:4px;background:var(--bg);" loading="lazy"></iframe>

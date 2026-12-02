@@ -27,7 +27,7 @@ const fx = [
     const a = root.dataset.anchor && document.querySelector(root.dataset.anchor);
     if (a) a.after(root);
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const N = 11;
+    const N = 9;
     type St = { v: number; tgt: number; dip: number; spark: number[] };
     const level = (id: string, t: number, s: St, i: number): number => {
       switch (id) {
@@ -47,7 +47,7 @@ const fx = [
       const spread = Array.from({ length: N }, () => 0.85 + Math.random() * 0.15);
       const st: St = { v: 0.8, tgt: 0.8, dip: 0, spark: Array(N).fill(0) };
       const xs = Array.from({ length: N }, (_, i) => 18 + (i * (W - 36)) / (N - 1));
-      const ys = xs.map((x) => 34 + 22 * Math.sin(((x - 18) / (W - 36)) * Math.PI));
+      const ys = xs.map((x) => 40 + 22 * Math.sin(((x - 18) / (W - 36)) * Math.PI));
       let t0 = performance.now(); let running = false; let raf = 0;
       const draw = (now: number) => {
         const t = (now - t0) / 1000;
@@ -64,10 +64,10 @@ const fx = [
           const v = Math.max(0, Math.min(1, level(id, t, st, i) * spread[i]));
           const x = xs[i], y = ys[i];
           const g = ctx.createRadialGradient(x, y, 0, x, y, 22);
-          g.addColorStop(0, `rgba(255,196,110,${0.55 * v})`); g.addColorStop(1, 'rgba(255,170,60,0)');
+          g.addColorStop(0, `rgba(255,200,120,${0.45 * v})`); g.addColorStop(1, 'rgba(255,170,60,0)');
           ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 22, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = `rgba(${Math.round(90 + 165 * v)},${Math.round(80 + 135 * v)},${Math.round(60 + 70 * v)},1)`;
-          ctx.beginPath(); ctx.arc(x, y, 3.6, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill();
         }
         if (running) raf = requestAnimationFrame(draw);
       };
@@ -81,10 +81,11 @@ const fx = [
 </script>
 
 <style is:global>
-  .fxg { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; margin: 20px 0 28px; }
-  .fx-card { margin: 0; border-radius: 14px; background: #0c0c0e; border: 1px solid #222226; overflow: hidden; transition: border-color .2s, transform .2s; }
-  .fx-card:hover { border-color: color-mix(in srgb, var(--accent) 50%, #222226); transform: translateY(-2px); }
-  .fx-card canvas { display: block; width: 100%; height: auto; aspect-ratio: 320 / 92; }
-  .fx-card figcaption { display: flex; justify-content: space-between; gap: 8px; padding: 8px 14px 12px; font-size: 13.5px; color: #8a8a92; }
-  .fx-card figcaption strong { color: #ececec; font-weight: 600; }
+  .fxg { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin: 18px 0 8px; }
+  .fx-card { margin: 0; }
+  .fx-card canvas { display: block; width: 100%; height: auto; aspect-ratio: 320 / 92; background: #0b0b0c; border-radius: 3px; }
+  .fx-card figcaption { margin-top: 4px; font: 13px/1.35 var(--sans); color: var(--muted); }
+  .fx-card figcaption strong { color: var(--fg-2); font-weight: 600; display: block; }
+  .fx-card figcaption span { display: none; }
+  @media (max-width: 760px) { .fxg { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 </style>

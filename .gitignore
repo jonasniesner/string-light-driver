@@ -30,5 +30,5 @@ docs/.astro/
 .DS_Store
 docs/public/kicad/
 docs/public/vendor/model-viewer.min.js
-docs/public/fonts/inter-var.woff2
+docs/public/fonts/source-serif-*.woff2
 docs/public/vendor/draco/
