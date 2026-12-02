@@ -12,7 +12,7 @@
   --line-2: #323236;
   --fg: #f2f1ee;
   --fg-2: #b9b8b3;
-  --muted: #7d7c78;
+  --muted: #8b8a85;
   --amber: #f2a93b;
   --amber-ink: #1a1205;
   --tint: rgba(255, 255, 255, 0.04);
@@ -31,7 +31,7 @@
   --line-2: #cfcfcb;
   --fg: #111112;
   --fg-2: #46464a;
-  --muted: #76767a;
+  --muted: #69696d;
   --amber: #c27a0e;
   --amber-ink: #ffffff;
   --tint: rgba(0, 0, 0, 0.035);
@@ -120,3 +120,6 @@ a:hover { text-decoration-color: var(--fg); }
 .pre-wrap:hover .copy, .pre-wrap .copy:focus { opacity: 1; }
 .pre-wrap .copy:hover { color: var(--fg); }
 @media (hover: none) { .pre-wrap .copy { opacity: 1; } }
+
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; border-radius: 3px; }
+figcaption, .caption { font-size: 13px; line-height: 1.5; color: var(--muted); }

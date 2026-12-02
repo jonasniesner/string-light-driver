@@ -28,9 +28,11 @@ const { height = '560px', auto = true, controls = true } = Astro.props;
   document.querySelectorAll<HTMLElement>('.b3d').forEach((box) => {
     const start = async () => {
       if (box.dataset.loaded) return; box.dataset.loaded = '1';
-      await loadScript(box.dataset.mv!);
-      await customElements.whenDefined('model-viewer');
-      (customElements.get('model-viewer') as any).dracoDecoderLocation = box.dataset.draco;
+      // No WebGL: keep the static render.
+      try { const c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) return; } catch { return; }
+      // Must be set before model-viewer loads, or it fetches the Draco decoder from gstatic (blocked by some browsers).
+      (window as any).ModelViewerElement = Object.assign((window as any).ModelViewerElement || {}, { dracoDecoderLocation: box.dataset.draco });
+      try { await loadScript(box.dataset.mv!); await customElements.whenDefined('model-viewer'); } catch { return; }
       const mv = document.createElement('model-viewer') as any;
       const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
       mv.setAttribute('camera-controls', ''); mv.setAttribute('touch-action', 'pan-y'); mv.setAttribute('interaction-prompt', 'none');
@@ -39,9 +41,11 @@ const { height = '560px', auto = true, controls = true } = Astro.props;
       mv.setAttribute('alt', '3D model of the fairy-light driver board');
       mv.setAttribute('src', box.dataset.glb);
       mv.addEventListener('load', () => box.classList.add('ready'), { once: true });
+      mv.addEventListener('error', () => { mv.remove(); box.classList.add('failed'); }, { once: true });
       box.prepend(mv);
       const bar = box.querySelector('.b3d-bar');
       if (!bar) return;
+      bar.classList.add('on');
       const rot = bar.querySelector<HTMLButtonElement>('[data-rotate]')!;
       rot.setAttribute('aria-pressed', String(!!mv.autoRotate));
       bar.querySelectorAll<HTMLButtonElement>('[data-cam]').forEach((b) => b.addEventListener('click', () => { mv.cameraOrbit = b.dataset.cam; mv.autoRotate = false; rot.setAttribute('aria-pressed', 'false'); }));
@@ -59,10 +63,12 @@ const { height = '560px', auto = true, controls = true } = Astro.props;
   .b3d.ready model-viewer { opacity: 1; }
   .b3d-fallback { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 8%; transition: opacity .6s; border-radius: 0 !important; margin: 0 !important; }
   .b3d.ready .b3d-fallback { opacity: 0; }
-  .b3d-bar { position: absolute; left: 12px; bottom: 12px; display: flex; flex-wrap: wrap; gap: 6px; z-index: 2; }
+  .b3d-bar { position: absolute; left: 12px; bottom: 12px; display: none; flex-wrap: wrap; gap: 6px; z-index: 2; }
+  .b3d-bar.on { display: flex; }
+  .b3d.failed .b3d-bar { display: none; }
   .b3d-bar button { font: 500 11px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; padding: 7px 9px; border-radius: 4px; border: 1px solid #2c2c30; background: rgba(8,8,9,.75); color: #a9a8a3; cursor: pointer; transition: color .15s, border-color .15s; }
-  .b3d-bar button:hover { color: #f2f1ee; border-color: #55555a; }
+  .b3d-bar button:hover, .b3d-bar button:focus-visible { color: #f2f1ee; border-color: #6a6a70; outline: none; }
   .b3d-bar button[aria-pressed='true'] { color: #f2a93b; border-color: rgba(242,169,59,.45); }
-  .b3d-hint { position: absolute; right: 14px; bottom: 14px; font: 500 10.5px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: #5f5e5a; pointer-events: none; }
+  .b3d-hint { position: absolute; right: 14px; bottom: 14px; font: 500 10.5px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: #7a7975; pointer-events: none; }
   @media (max-width: 720px) { .b3d { height: min(var(--h), 380px); } .b3d-hint { display: none; } }
 </style>

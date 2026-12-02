@@ -60,7 +60,7 @@ const docs = [
   </section>
 
   <section class="sec container grid reveal">
-    <div class="sec-head"><div class="label"><span class="n">01</span>Why</div></div>
+    <div class="sec-head"><div class="label">Why</div></div>
     <div class="why-text">
       <h2>Smart lights that last on a battery</h2>
       <p>
@@ -91,14 +91,14 @@ const docs = [
   </section>
 
   <section class="sec container reveal">
-    <div class="label"><span class="n">02</span>Power</div>
+    <div class="label">Power</div>
     <h2>Where the power goes</h2>
     <p class="one">Pick a state: the amber paths carry power. USB always runs the load first; the cell takes what's left.</p>
     <PowerFlow place="" />
   </section>
 
   <section class="sec container reveal">
-    <div class="label"><span class="n">03</span>Effects</div>
+    <div class="label">Effects</div>
     <h2>24 effects, on the device</h2>
     <p class="one">Six of them, drawn in the browser. A one-way string has one brightness, so every bulb moves together; Chasing Flash is a two-way string.</p>
     <EffectsGallery />
@@ -106,7 +106,7 @@ const docs = [
 
   <section class="sec container grid reveal">
     <div class="sec-head">
-      <div class="label"><span class="n">04</span>Pinout</div>
+      <div class="label">Pinout</div>
       <h2>What each XIAO pin does</h2>
       <p class="one">Hover a row or a pin. None of these are strapping pins or the XIAO's RF-switch pins.</p>
     </div>
@@ -114,7 +114,7 @@ const docs = [
   </section>
 
   <section class="sec container reveal">
-    <div class="label"><span class="n">05</span>Inside</div>
+    <div class="label">Inside</div>
     <h2>The real design files</h2>
     <p class="one">The KiCad schematic and board from the repo, in KiCanvas: click a part, click a track to follow its net.</p>
     <KiCad height="600px" start="pcb" />
@@ -130,7 +130,7 @@ const docs = [
 
   <section class="sec container grid reveal">
     <div class="sec-head">
-      <div class="label"><span class="n">06</span>Status</div>
+      <div class="label">Status</div>
       <h2>Designed, not built</h2>
       <p>
         v0.3 passes KiCad's DRC with schematic parity and the JLCPCB files are in the repo, but I haven't ordered it. First I
@@ -147,7 +147,7 @@ const docs = [
   </section>
 
   <section class="sec container reveal">
-    <div class="label"><span class="n">07</span>Docs</div>
+    <div class="label">Docs</div>
     <ul class="doc-list">
       {docs.map(([t, h, d]) => <li><a href={url(h)}><span class="t">{t}</span><span class="d">{d}</span><span class="arr" aria-hidden="true">→</span></a></li>)}
     </ul>
@@ -166,7 +166,7 @@ const docs = [
   .specs dt { color: var(--muted); text-transform: uppercase; letter-spacing: .08em; font-size: 11px; padding-top: 2px; }
   .specs dd { margin: 0; color: var(--fg); }
   .hero-links { display: flex; gap: 24px; margin: 24px 0 0; font-size: 15px; }
-  .sec { padding-top: 120px; }
+  .sec { padding-top: 112px; }
   .sec h2 { font: 600 clamp(28px, 3.4vw, 40px)/1.1 var(--sans); letter-spacing: -0.03em; color: var(--fg); margin: 18px 0 14px; }
   .sec h3 { font: 600 20px/1.3 var(--sans); color: var(--fg); margin: 0 0 8px; letter-spacing: -0.01em; }
   .one { color: var(--muted); margin: 0 0 28px; max-width: 46em; }
@@ -177,11 +177,11 @@ const docs = [
   .why-fig img { width: 100%; height: auto; }
   figcaption, .caption { font-size: 13px; color: var(--muted); margin-top: 10px; }
   figcaption .mono, .caption .mono { color: var(--fg-2); font-size: 11px; letter-spacing: .1em; margin-right: 8px; }
-  .band { margin-top: 120px; background: var(--canvas); border-top: 1px solid #1a1a1d; border-bottom: 1px solid #1a1a1d; padding: 56px 0 28px; }
+  .band { margin-top: 112px; background: var(--canvas); border-top: 1px solid #1a1a1d; border-bottom: 1px solid #1a1a1d; padding: 56px 0 28px; }
   .band-img { width: 100%; height: auto; max-width: 1100px; display: block; margin: 0 auto; }
   .band-cap { color: #7d7c78; max-width: 1100px; margin: 18px auto 0; }
   .band-cap .mono { color: #b9b8b3; }
-  .pin-body { grid-column: 6 / span 7; }
+  .pin-body { grid-column: 5 / span 8; }
   .explorer { margin-top: 56px; padding-top: 28px; border-top: 1px solid var(--line); align-items: start; }
   .ex-text { grid-column: 1 / span 3; }
   .ex-frame { grid-column: 4 / span 9; width: 100%; height: 640px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }

@@ -1,14 +1,9 @@
 ---
-// XIAO ESP32-C6 graphic linked to a pinout table: hover a row to light its pin, or a pin to light its row.
+// The real board (docs/scripts/board_svg.py, from the KiCad file) linked to a pinout table: hover a row to light its pin, or a pin to light its row.
 // standalone: renders its own compact table (landing page). Otherwise it attaches to the table after #pinout (Hardware page).
 interface Props { standalone?: boolean; }
 const { standalone = false } = Astro.props;
-const left = [
-  { n: 1, t: 'D0' }, { n: 2, t: 'D1' }, { n: 3, t: 'D2' }, { n: 4, t: 'D3' }, { n: 5, t: 'D4' }, { n: 6, t: 'D5' }, { n: 7, t: 'D6' },
-];
-const right = [
-  { n: 14, t: '5V' }, { n: 13, t: 'GND' }, { n: 12, t: '3V3' }, { n: 11, t: 'D10' }, { n: 10, t: 'D9' }, { n: 9, t: 'D8' }, { n: 8, t: 'D7' },
-];
+import boardSvg from '../data/board-top.svg?raw';
 const rows = [
   ['1 D0', 'AIN1', 'string A PWM'], ['2 D1', 'AIN2', 'string A PWM'], ['3 D2', 'VBAT_SENSE', 'cell voltage / 2'],
   ['4 D3', 'nSLEEP', 'driver enable'], ['5 D4', 'BIN1', 'string B PWM'], ['6 D5', 'BIN2', 'string B PWM'],
@@ -16,33 +11,12 @@ const rows = [
   ['10 D9', 'SW_SENSE', 'low = switch off'], ['11 D10', 'USB_SENSE', 'low = on USB'], ['12 3V3', '3V3', 'fed from the carrier'],
   ['13 GND', 'GND', ''], ['14 5V', 'XIAO_5V', 'USB VBUS to the charger'],
 ];
-const y0 = 92, dy = 28;
 ---
 <div class={`pinout-wrap${standalone ? ' standalone' : ''}`} hidden={!standalone}>
-  <div class="pinout-fig">
-    <svg viewBox="0 0 240 330" role="img" aria-label="XIAO ESP32-C6 pin positions, top view, USB-C at the top">
-      <rect class="px-board" x="50" y="40" width="140" height="270" rx="12" />
-      <rect class="px-usb" x="92" y="26" width="56" height="34" rx="7" />
-      <text class="px-cap" x="120" y="82" text-anchor="middle">USB-C</text>
-      <rect class="px-chip" x="88" y="160" width="64" height="64" rx="5" />
-      <text class="px-cap" x="120" y="196" text-anchor="middle">C6</text>
-      <text class="px-cap" x="120" y="296" text-anchor="middle">top view</text>
-      {left.map((p, i) => (
-        <g class="px-pin" data-pin={p.n} tabindex="0">
-          <circle cx="62" cy={y0 + i * dy} r="7.5" />
-          <text class="px-name" x="40" y={y0 + i * dy + 4} text-anchor="end">{p.t}</text>
-          <text class="px-num" x="62" y={y0 + i * dy + 3.5} text-anchor="middle">{p.n}</text>
-        </g>
-      ))}
-      {right.map((p, i) => (
-        <g class="px-pin" data-pin={p.n} tabindex="0">
-          <circle cx="178" cy={y0 + i * dy} r="7.5" />
-          <text class="px-name" x="200" y={y0 + i * dy + 4}>{p.t}</text>
-          <text class="px-num" x="178" y={y0 + i * dy + 3.5} text-anchor="middle">{p.n}</text>
-        </g>
-      ))}
-    </svg>
-  </div>
+  <figure class="pinout-fig">
+    <Fragment set:html={boardSvg} />
+    <figcaption>Top of the board, drawn from the KiCad file: J1 (bottom row) carries XIAO pins 1–7, J2 (top row) pins 8–14. The dashed outline is where the XIAO sits.</figcaption>
+  </figure>
   {standalone && (
     <table class="px-table">
       <thead><tr><th>Pin</th><th>Net</th><th>Use</th></tr></thead>
@@ -68,11 +42,11 @@ const y0 = 92, dy = 28;
     const rows = [...table.querySelectorAll('tbody tr')] as HTMLTableRowElement[];
     const pinsOf = (r: HTMLTableRowElement) => (r.cells[0]?.textContent?.match(/\b\d+\b/g) ?? []).map(Number);
     const light = (pins: number[], row?: HTMLTableRowElement | null) => {
-      fig.querySelectorAll('.px-pin').forEach((g) => g.classList.toggle('on', pins.includes(Number((g as HTMLElement).dataset.pin))));
+      fig.querySelectorAll('.pin').forEach((g) => g.classList.toggle('on', pins.includes(Number((g as SVGElement).dataset.pin))));
       rows.forEach((r) => r.classList.toggle('px-on', r === row));
     };
     rows.forEach((r) => { r.addEventListener('mouseenter', () => light(pinsOf(r), r)); r.addEventListener('click', () => light(pinsOf(r), r)); });
-    fig.querySelectorAll<SVGGElement>('.px-pin').forEach((g) => {
+    fig.querySelectorAll<SVGCircleElement>('.pin').forEach((g) => {
       const go = () => { const n = Number(g.dataset.pin); light([n], rows.find((r) => pinsOf(r).includes(n))); };
       g.addEventListener('mouseenter', go); g.addEventListener('focus', go); g.addEventListener('click', go);
     });
@@ -81,25 +55,26 @@ const y0 = 92, dy = 28;
 </script>
 
 <style is:global>
-  .pinout-wrap { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 32px; align-items: start; margin: 18px 0 26px; }
+  .pinout-wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; margin: 18px 0 26px; }
   .pinout-wrap > table, .pinout-wrap > .table-wrap { margin: 0; }
-  .pinout-fig { position: sticky; top: 84px; }
-  .pinout-fig svg { width: 100%; display: block; }
-  .px-board { fill: #111113; stroke: #2e2e33; }
-  .px-usb { fill: #8d8d94; }
-  .px-chip { fill: #1d1d21; stroke: #3a3a40; }
-  .px-cap { font: 500 10.5px var(--mono); fill: #85858c; }
-  .px-pin { cursor: pointer; outline: none; }
-  .px-pin circle { fill: #b9a576; stroke: #111113; stroke-width: 2; transition: fill .15s; }
-  .px-num { font: 700 8.5px var(--sans); fill: #111113; pointer-events: none; }
-  .px-name { font: 500 11.5px var(--mono); fill: var(--muted); transition: fill .15s; }
-  .px-pin.on circle { fill: var(--amber); }
-  .px-pin.on .px-name { fill: var(--fg); }
+  .pinout-fig { margin: 0; }
+  .board-svg { display: block; width: 100%; height: auto; background: var(--canvas); border-radius: 10px; padding: 14px; box-sizing: border-box; }
+  .board-svg .pcb { fill: #0f0f11; }
+  .board-svg .l-edge path { fill: none; stroke: #4a4a4f; stroke-width: 0.15; }
+  .board-svg .l-mask path, .board-svg .l-mask circle, .board-svg .l-mask rect { fill: #6f6650; stroke: none; }
+  .board-svg .l-silk path, .board-svg .l-silk circle, .board-svg .l-silk rect, .board-svg .l-silk polyline { fill: #d9d7d1; stroke: #d9d7d1; }
+  .board-svg .l-silk [fill='none'] { fill: none; }
+  .board-svg .xiao { fill: none; stroke: #8a8a90; stroke-width: 0.15; stroke-dasharray: 0.6 0.5; }
+  .board-svg .pin { fill: transparent; stroke: transparent; stroke-width: 0.25; cursor: pointer; outline: none; transition: fill .15s, stroke .15s; }
+  .board-svg .pin:hover { stroke: #f2f1ee; }
+  .board-svg .pin.on { fill: #f2a93b; stroke: #f2a93b; }
+  .board-svg .pin:focus-visible { stroke: #f2f1ee; }
+  .pinout-fig figcaption { font-size: 13px; color: var(--muted); margin-top: 10px; }
   tr.px-on td { background: var(--tint); }
   tr.px-on td:first-child { color: var(--amber); }
   .px-table { border-collapse: collapse; width: 100%; font-size: 14px; }
   .px-table th { text-align: left; font: 500 11px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 0 12px 8px 10px; border-bottom: 1px solid var(--line-2); }
   .px-table td { padding: 6px 12px 6px 10px; border-bottom: 1px solid var(--line); color: var(--fg-2); cursor: default; }
   .px-table td:first-child, .px-table td:nth-child(2) { font-family: var(--mono); font-size: 13px; color: var(--fg); white-space: nowrap; }
-  @media (max-width: 760px) { .pinout-wrap { grid-template-columns: 1fr; } .pinout-fig { position: static; max-width: 220px; margin: 0 auto; } }
+  @media (min-width: 900px) { .pinout-wrap.standalone .px-table tbody { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(7, auto); grid-auto-flow: column; column-gap: 28px; } .pinout-wrap.standalone .px-table thead { display: none; } .pinout-wrap.standalone .px-table tr { display: grid; grid-template-columns: 70px 110px 1fr; } }
 </style>
