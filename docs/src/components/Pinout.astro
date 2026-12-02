@@ -1,0 +1,81 @@
+---
+// Small XIAO ESP32-C6 graphic next to the pinout table: hover a row to light its pin, or a pin to light its row.
+const left = [
+  { n: 1, t: 'D0' }, { n: 2, t: 'D1' }, { n: 3, t: 'D2' }, { n: 4, t: 'D3' }, { n: 5, t: 'D4' }, { n: 6, t: 'D5' }, { n: 7, t: 'D6' },
+];
+const right = [
+  { n: 14, t: '5V' }, { n: 13, t: 'GND' }, { n: 12, t: '3V3' }, { n: 11, t: 'D10' }, { n: 10, t: 'D9' }, { n: 9, t: 'D8' }, { n: 8, t: 'D7' },
+];
+const y0 = 92, dy = 28;
+---
+<div class="pinout-fig" hidden>
+  <svg viewBox="0 0 240 330" role="img" aria-label="XIAO ESP32-C6 pin positions, top view, USB-C at the top">
+    <rect class="px-board" x="50" y="40" width="140" height="270" rx="12" />
+    <rect class="px-usb" x="92" y="26" width="56" height="34" rx="7" />
+    <text class="px-cap" x="120" y="82" text-anchor="middle">USB-C</text>
+    <rect class="px-chip" x="88" y="160" width="64" height="64" rx="5" />
+    <text class="px-cap" x="120" y="196" text-anchor="middle">C6</text>
+    <text class="px-cap" x="120" y="296" text-anchor="middle">top view</text>
+    {left.map((p, i) => (
+      <g class="px-pin" data-pin={p.n} tabindex="0">
+        <circle cx="62" cy={y0 + i * dy} r="7.5" />
+        <text class="px-name" x="40" y={y0 + i * dy + 4} text-anchor="end">{p.t}</text>
+        <text class="px-num" x="62" y={y0 + i * dy + 3.5} text-anchor="middle">{p.n}</text>
+      </g>
+    ))}
+    {right.map((p, i) => (
+      <g class="px-pin" data-pin={p.n} tabindex="0">
+        <circle cx="178" cy={y0 + i * dy} r="7.5" />
+        <text class="px-name" x="200" y={y0 + i * dy + 4}>{p.t}</text>
+        <text class="px-num" x="178" y={y0 + i * dy + 3.5} text-anchor="middle">{p.n}</text>
+      </g>
+    ))}
+  </svg>
+  <p>Hover a row or a pin.</p>
+</div>
+
+<script>
+  const fig = document.querySelector<HTMLElement>('.pinout-fig');
+  const h = document.getElementById('pinout');
+  if (fig && h) {
+    let el = h.nextElementSibling;
+    while (el && !(el.matches('table') || el.matches('.table-wrap'))) el = el.nextElementSibling;
+    if (el) {
+      const wrap = document.createElement('div'); wrap.className = 'pinout-wrap';
+      el.before(wrap); wrap.append(fig, el); fig.hidden = false;
+      const rows = [...el.querySelectorAll('tbody tr')] as HTMLTableRowElement[];
+      const pinsOf = (r: HTMLTableRowElement) => (r.cells[0]?.textContent?.match(/\b\d+\b/g) ?? []).map(Number);
+      const light = (pins: number[], row?: HTMLTableRowElement | null) => {
+        fig.querySelectorAll('.px-pin').forEach((g) => g.classList.toggle('on', pins.includes(Number((g as HTMLElement).dataset.pin))));
+        rows.forEach((r) => r.classList.toggle('px-on', r === row));
+      };
+      rows.forEach((r) => { r.addEventListener('mouseenter', () => light(pinsOf(r), r)); r.addEventListener('click', () => light(pinsOf(r), r)); });
+      fig.querySelectorAll<SVGGElement>('.px-pin').forEach((g) => {
+        const go = () => { const n = Number(g.dataset.pin); light([n], rows.find((r) => pinsOf(r).includes(n))); };
+        g.addEventListener('mouseenter', go); g.addEventListener('focus', go); g.addEventListener('click', go);
+      });
+    }
+  }
+</script>
+
+<style is:global>
+  .pinout-wrap { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; align-items: start; margin: 18px 0 26px; }
+  .pinout-wrap > table, .pinout-wrap > .table-wrap { margin: 0; }
+  .pinout-fig { position: sticky; top: 90px; margin: 0; }
+  .pinout-fig svg { width: 100%; display: block; }
+  .pinout-fig p { margin: 4px 0 0; font-size: 13px; color: var(--muted); text-align: center; }
+  .px-board { fill: #111113; stroke: #2e2e33; }
+  .px-usb { fill: #8d8d94; }
+  .px-chip { fill: #1d1d21; stroke: #3a3a40; }
+  .px-cap { font: 500 11px var(--sans); fill: #8a8a92; }
+  .px-pin { cursor: pointer; outline: none; }
+  .px-pin circle { fill: #c9a24a; stroke: #111113; stroke-width: 2; transition: fill .15s, filter .15s; }
+  .px-num { font: 700 8.5px var(--sans); fill: #111113; pointer-events: none; }
+  .px-name { font: 600 12px var(--mono); fill: var(--muted); }
+  .px-pin.on circle { fill: var(--accent); filter: drop-shadow(0 0 6px var(--glow)); }
+  .px-pin.on .px-name { fill: var(--fg); }
+  :root[data-theme='light'] .px-pin.on circle { fill: #f2b04c; }
+  tr.px-on td { background: var(--accent-soft); }
+  .pinout-wrap tbody tr { cursor: default; }
+  @media (max-width: 760px) { .pinout-wrap { grid-template-columns: 1fr; } .pinout-fig { position: static; max-width: 240px; margin: 0 auto; } }
+</style>

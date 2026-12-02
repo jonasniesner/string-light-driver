@@ -53,6 +53,7 @@ $0.50 per board in JLCPCB extended-part fees. Plus the parts you add yourself:
 | U3 | BQ24072RGTR | VQFN-16-1EP_3x3mm_P0.5mm_EP1.6x1.6mm | [C140288](https://www.lcsc.com/product-detail/C140288.html) | BQ24072RGTR | 1 |
 | U4 | RT9080-33GJ5 | TSOT-23-5 | [C841192](https://www.lcsc.com/product-detail/C841192.html) | RT9080-33GJ5 | 1 |
 | U5 | SRV05-4 | SOT-23-6 | [C2972082](https://www.lcsc.com/product-detail/C2972082.html) | SRV05-4 | 1 |
+
 Same-footprint fallback for the charger if the BQ24072 is out of stock: BQ24073RGTR (C15220).
 
 ## Ordering from JLCPCB
@@ -74,6 +75,7 @@ Files are in [`hardware/fab/`](https://github.com/mrdarrengriffin/fairy-light-dr
    - **D2, D3** (LEDs) and **D4** (TVS): cathode marks on the cathode pad.
    - **J3** (vertical JST-PH): solder tails toward the top edge (see the open latch-orientation item on [Status](../status/)).
    - **SW1**: lever pointing out over the bottom edge.
+
    If a part is wrong, rotate it in the preview (90° steps) or add the offset to the CPL's Rotation column.
 6. Order. The minimum is 2 assembled boards (5 bare PCBs).
 

@@ -6,6 +6,8 @@ on:
     paths:
       - 'docs/**'
       - 'hardware/renders/**'
+      - 'hardware/*.kicad_sch'
+      - 'hardware/*.kicad_pcb'
       - 'case/assembly.png'
       - '.github/workflows/docs.yml'
   workflow_dispatch:

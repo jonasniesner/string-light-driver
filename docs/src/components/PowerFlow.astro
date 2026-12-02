@@ -1,0 +1,191 @@
+---
+// Interactive power-flow diagram. Two layouts (wide + phone) drawn from the same block/edge data.
+interface Props { place?: string; }
+const { place = '#power-flow' } = Astro.props;
+type B = { id: string; label: string; sub: string; tip: string };
+const blocks: B[] = [
+  { id: 'usb', label: 'USB-C', sub: '5 V in, on the XIAO', tip: "The XIAO's USB-C. Its 5V pin feeds the charger through a 0.75 A PTC fuse; nothing ever drives power back out of it." },
+  { id: 'lipo', label: 'LiPo', sub: '1S cell · JST-PH', tip: 'A single-cell LiPo. Q1 blocks a reversed cell, and the slide switch (Q2) disconnects it completely (≤ 1 µA).' },
+  { id: 'charger', label: 'Charger', sub: 'BQ24072 power path', tip: "Runs the board from USB first and charges the cell with what's left (about 0.5 A); on battery it passes the cell through." },
+  { id: 'ldo', label: '3V3 regulator', sub: 'RT9080 · 2 µA idle', tip: "Makes 3.3 V from the system rail and feeds the XIAO's 3V3 pin, the same trick as Seeed's XIAO Expansion Board." },
+  { id: 'xiao', label: 'XIAO ESP32-C6', sub: 'Zigbee / Wi-Fi', tip: 'Runs the firmware: PWM for the strings, the boost enable, and battery, USB and switch sensing.' },
+  { id: 'boost', label: '5 V boost', sub: 'TPS61023 · 4.95 V', tip: 'A steady 4.95 V for the lights on USB and on battery, so brightness never changes. Fully off when the lights are.' },
+  { id: 'drv', label: 'DRV8833', sub: 'dual H-bridge', tip: 'Two H-bridges: PWM dimming, polarity flips for two-way strings, built-in overcurrent and thermal shutdown.' },
+  { id: 'strA', label: 'String A', sub: 'A1 · A2', tip: 'First 2-wire string (or the common wire of a 3-wire string). ESD-clamped by U5.' },
+  { id: 'strB', label: 'String B', sub: 'B1 · B2', tip: 'Second 2-wire string (or the two group wires of a 3-wire string).' },
+];
+type L = { w: number; h: number; bw: number; bh: number; fs: number; ss: number; pos: Record<string, [number, number, number?, number?]>; edges: Record<string, string> };
+const wide: L = {
+  w: 1100, h: 400, bw: 160, bh: 72, fs: 19, ss: 13.5,
+  pos: { usb: [20, 40], lipo: [20, 300], charger: [250, 170, 160, 108], boost: [480, 40], ldo: [480, 300], drv: [710, 40], xiao: [710, 300], strA: [920, 8, 160, 64], strB: [920, 96, 160, 64] },
+  edges: {
+    e_usb: 'M180 76 H215 V206 H250', e_bat: 'M180 336 H215 V242 H250', e_sys_boost: 'M410 206 H445 V76 H480', e_sys_ldo: 'M410 242 H445 V336 H480',
+    e_vm: 'M640 76 H710', e_3v3: 'M640 336 H710', e_ctl: 'M790 300 V112', e_a: 'M870 60 H895 V40 H920', e_b: 'M870 92 H895 V128 H920',
+  },
+};
+const tall: L = {
+  w: 360, h: 640, bw: 150, bh: 72, fs: 17, ss: 12.5,
+  pos: { usb: [15, 10], lipo: [195, 10], charger: [75, 140, 210, 80], ldo: [15, 290], boost: [195, 290], xiao: [15, 420], drv: [195, 420], strA: [15, 560], strB: [195, 560] },
+  edges: {
+    e_usb: 'M90 82 V111 H150 V140', e_bat: 'M270 82 V111 H210 V140', e_sys_ldo: 'M150 220 V255 H90 V290', e_sys_boost: 'M210 220 V255 H270 V290',
+    e_3v3: 'M90 362 V420', e_vm: 'M270 362 V420', e_ctl: 'M165 456 H195', e_a: 'M240 492 V526 H90 V560', e_b: 'M300 492 V560',
+  },
+};
+const labels: Record<string, string> = { e_usb: 'VBUS', e_bat: 'VBAT', e_sys_boost: 'VSYS', e_sys_ldo: 'VSYS', e_vm: 'VM', e_3v3: '3V3', e_ctl: 'PWM' };
+const states = [
+  { id: 'usb', label: 'On USB' },
+  { id: 'battery', label: 'On battery' },
+  { id: 'charging', label: 'Charging' },
+  { id: 'off', label: 'Switch off' },
+];
+---
+<figure class="pflow" data-place={place} data-state="usb" data-lights="on">
+  <div class="pf-controls" role="group" aria-label="Power state">
+    <div class="pf-seg">
+      {states.map((s, i) => <button type="button" data-set={s.id} aria-pressed={i === 0 ? 'true' : 'false'}>{s.label}</button>)}
+    </div>
+    <button type="button" class="pf-lights" aria-pressed="true"><span class="pf-sw" aria-hidden="true"></span>Lights</button>
+  </div>
+  {[{ L: wide, cls: 'pf-wide' }, { L: tall, cls: 'pf-tall' }].map(({ L, cls }) => (
+    <svg class={`pf-svg ${cls}`} viewBox={`0 0 ${L.w} ${L.h}`} role="img" aria-label="Power flow between the board's blocks">
+      <defs>
+        <marker id={`arr-${cls}`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" class="pf-arrow" /></marker>
+      </defs>
+      {Object.entries(L.edges).map(([id, d]) => (
+        <g class="pf-edge" data-edge={id}>
+          <path class="pf-base" d={d} />
+          <path class="pf-flow" d={d} marker-end={id === 'e_ctl' ? undefined : `url(#arr-${cls})`} />
+        </g>
+      ))}
+      {Object.entries(L.edges).map(([id, d]) => {
+        if (!labels[id]) return null;
+        const m = d.match(/M(\d+) (\d+)/)!; const x = +m[1], y = +m[2];
+        const vertical = /^M\d+ \d+ V/.test(d);
+        const tx = id === 'e_ctl' ? (cls === 'pf-wide' ? x + 8 : x + 1) : vertical ? x + 6 : x + 4;
+        const ty = id === 'e_ctl' ? (cls === 'pf-wide' ? y - 90 : y - 6) : vertical ? y + 18 : y - 7;
+        return <text class="pf-lbl" x={tx} y={ty} data-edge-label={id}>{labels[id]}</text>;
+      })}
+      {blocks.map((b) => {
+        const p = L.pos[b.id]; const w = p[2] ?? L.bw, h = p[3] ?? L.bh; const cx = p[0] + w / 2;
+        return (
+          <g class="pf-block" data-block={b.id} tabindex="0" role="button" aria-label={`${b.label}: ${b.tip}`}>
+            <title>{b.tip}</title>
+            <rect x={p[0]} y={p[1]} width={w} height={h} rx="12" />
+            <text class="pf-name" x={cx} y={p[1] + h / 2 - 3} font-size={L.fs} text-anchor="middle">{b.label}</text>
+            <text class="pf-sub" x={cx} y={p[1] + h / 2 + L.ss + 3} font-size={L.ss} text-anchor="middle">{b.sub}</text>
+          </g>
+        );
+      })}
+    </svg>
+  ))}
+  <figcaption>
+    <p class="pf-status" aria-live="polite"></p>
+    <p class="pf-tip"><strong>Tap a block</strong> to see what it does.</p>
+  </figcaption>
+</figure>
+
+<script>
+  type S = { usb: boolean; sw: boolean };
+  const presets: Record<string, S & { lights?: boolean }> = {
+    usb: { usb: true, sw: true, lights: true },
+    battery: { usb: false, sw: true, lights: true },
+    charging: { usb: true, sw: true, lights: false },
+    off: { usb: false, sw: false },
+  };
+  const tips: Record<string, string> = {};
+  document.querySelectorAll<HTMLElement>('.pflow').forEach((fig) => {
+    // move next to its heading in the docs
+    const anchor = fig.dataset.place && document.querySelector(fig.dataset.place);
+    if (anchor && anchor.parentElement?.classList.contains('prose')) anchor.after(fig);
+    let state = 'usb'; let lights = true;
+    const status = fig.querySelector('.pf-status')!; const tip = fig.querySelector('.pf-tip')!;
+    const lightBtn = fig.querySelector<HTMLButtonElement>('.pf-lights')!;
+    const render = () => {
+      const p = presets[state]; const usb = p.usb; const sw = p.sw;
+      const powered = usb || sw; const lit = lights && sw && powered;
+      const on = new Set<string>(); const blocksOn = new Set<string>();
+      if (usb) { on.add('e_usb'); blocksOn.add('usb'); }
+      if (powered) { ['e_sys_ldo', 'e_3v3', 'e_ctl'].forEach((e) => on.add(e)); ['charger', 'ldo', 'xiao', 'lipo'].forEach((b) => blocksOn.add(b)); on.add('e_bat'); }
+      if (lit) { ['e_sys_boost', 'e_vm', 'e_a', 'e_b'].forEach((e) => on.add(e)); ['boost', 'drv', 'strA', 'strB'].forEach((b) => blocksOn.add(b)); }
+      fig.querySelectorAll<SVGGElement>('.pf-edge').forEach((g) => {
+        const id = g.dataset.edge!;
+        g.classList.toggle('on', on.has(id));
+        g.classList.toggle('rev', id === 'e_bat' && usb); // charging: charger -> cell
+        g.classList.toggle('ctl', id === 'e_ctl');
+      });
+      fig.querySelectorAll<SVGTextElement>('[data-edge-label]').forEach((t) => t.classList.toggle('on', on.has(t.dataset.edgeLabel!)));
+      fig.querySelectorAll<SVGGElement>('.pf-block').forEach((g) => {
+        const id = g.dataset.block!;
+        g.classList.toggle('on', blocksOn.has(id));
+        g.classList.toggle('lit', lit && (id === 'strA' || id === 'strB'));
+      });
+      lightBtn.setAttribute('aria-pressed', String(lights));
+      lightBtn.disabled = !sw;
+      fig.querySelectorAll<HTMLButtonElement>('[data-set]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.set === state)));
+      status.textContent =
+        !powered ? 'Switch off on battery: the cell is disconnected (≤ 1 µA). Everything is dark until you switch on or plug in USB.'
+        : usb && !sw ? 'Switch off on USB: the cell still charges, the firmware keeps the lights off.'
+        : usb && lit ? "On USB with the lights on: USB powers the XIAO and the boost first, the cell charges with what's left."
+        : usb ? 'Charging: USB powers the XIAO and charges the cell at about 0.5 A. The boost and driver are off.'
+        : lit ? 'On battery with the lights on: the cell powers the XIAO through the 3V3 regulator and the strings through the boost.'
+        : 'On battery, lights off: only the regulator and the sleeping radio draw current (tens to hundreds of µA).';
+    };
+    fig.querySelectorAll<HTMLButtonElement>('[data-set]').forEach((b) => b.addEventListener('click', () => {
+      state = b.dataset.set!; const l = presets[state].lights; if (l !== undefined) lights = l; render();
+    }));
+    lightBtn.addEventListener('click', () => { lights = !lights; render(); });
+    const show = (g: SVGGElement) => {
+      const name = g.querySelector('.pf-name')?.textContent; const t = g.querySelector('title')?.textContent;
+      tip.innerHTML = ''; const s = document.createElement('strong'); s.textContent = name + ' '; tip.append(s, t ?? '');
+      fig.querySelectorAll('.pf-block.sel').forEach((x) => x.classList.remove('sel'));
+      fig.querySelectorAll(`.pf-block[data-block="${g.dataset.block}"]`).forEach((x) => x.classList.add('sel'));
+    };
+    fig.querySelectorAll<SVGGElement>('.pf-block').forEach((g) => {
+      g.addEventListener('mouseenter', () => show(g)); g.addEventListener('focus', () => show(g)); g.addEventListener('click', () => show(g));
+      g.addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter') show(g); });
+    });
+    render();
+  });
+</script>
+
+<style is:global>
+  .pflow { margin: 28px 0 40px; padding: 20px; border: 1px solid var(--line); border-radius: 18px; background: var(--bg-2); }
+  .pf-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .pf-seg { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 11px; }
+  .pf-seg button, .pf-lights { font: 550 14px/1 var(--sans); color: var(--fg-2); background: transparent; border: 0; padding: 9px 13px; border-radius: 8px; cursor: pointer; }
+  .pf-seg button[aria-pressed='true'] { background: var(--accent); color: var(--accent-ink); }
+  .pf-lights { display: inline-flex; align-items: center; gap: 9px; border: 1px solid var(--line); background: var(--surface); }
+  .pf-lights:disabled { opacity: .45; cursor: not-allowed; }
+  .pf-sw { width: 30px; height: 18px; border-radius: 99px; background: var(--line-2); position: relative; transition: background .2s; }
+  .pf-sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--fg); transition: transform .2s; }
+  .pf-lights[aria-pressed='true'] .pf-sw { background: var(--accent); box-shadow: 0 0 10px var(--glow); }
+  .pf-lights[aria-pressed='true'] .pf-sw::after { transform: translateX(12px); background: var(--accent-ink); }
+  .pf-svg { width: 100%; display: block; font-family: var(--sans); overflow: visible; }
+  .pf-tall { display: none; max-width: 420px; margin: 0 auto; }
+  @media (max-width: 640px) { .pf-wide { display: none; } .pf-tall { display: block; } .pflow { padding: 14px; } }
+  .pf-base { fill: none; stroke: var(--line-2); stroke-width: 2.5; }
+  .pf-flow { fill: none; stroke: var(--accent); stroke-width: 3.5; stroke-linecap: round; stroke-dasharray: 2 12; opacity: 0; transition: opacity .25s; }
+  .pf-arrow { fill: var(--accent); }
+  .pf-edge:not(.on) .pf-flow { marker-end: none; }
+  .pf-edge.on .pf-flow { opacity: 1; animation: pf-run 0.9s linear infinite; }
+  .pf-edge.on.rev .pf-flow { animation-direction: reverse; }
+  .pf-edge.ctl .pf-base { stroke-dasharray: 5 6; }
+  .pf-edge.ctl .pf-flow { stroke: var(--fg-2); stroke-width: 2; stroke-dasharray: 5 6; }
+  @keyframes pf-run { to { stroke-dashoffset: -28; } }
+  @media (prefers-reduced-motion: reduce) { .pf-edge.on .pf-flow { animation: none; stroke-dasharray: none; } }
+  .pf-lbl { font: 600 12.5px var(--mono); fill: var(--muted); }
+  .pf-lbl.on { fill: var(--accent); }
+  .pf-block { cursor: pointer; outline: none; }
+  .pf-block rect { fill: var(--surface); stroke: var(--line-2); stroke-width: 1.5; transition: stroke .2s, opacity .2s; }
+  .pf-block text { transition: opacity .2s; }
+  .pf-name { fill: var(--fg); font-weight: 650; }
+  .pf-sub { fill: var(--muted); }
+  .pf-block:not(.on) rect, .pf-block:not(.on) text { opacity: .4; }
+  .pf-block.on rect { stroke: color-mix(in srgb, var(--accent) 55%, var(--line-2)); }
+  .pf-block.lit rect { fill: color-mix(in srgb, var(--accent) 16%, var(--surface)); stroke: var(--accent); filter: drop-shadow(0 0 10px var(--glow)); }
+  .pf-block.sel rect, .pf-block:focus-visible rect { stroke: var(--fg); stroke-width: 2.5; }
+  .pflow figcaption { margin-top: 12px; display: grid; gap: 6px; font-size: 15px; }
+  .pf-status { margin: 0; color: var(--fg); }
+  .pf-tip { margin: 0; color: var(--muted); min-height: 3em; }
+  .pf-tip strong { color: var(--fg); }
+</style>

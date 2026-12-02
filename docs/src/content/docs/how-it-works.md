@@ -3,19 +3,9 @@ title: How it works
 description: Block diagram, power path, the 3V3 feed into the XIAO, and the current limits.
 ---
 
-## Block diagram
-```
- XIAO USB-C ─VBUS─ XIAO pin 14 "5V" ─F1 PTC 0.75 A─ VBUS_F ─────────────────┐ (also Q4 gate: USB forces Q2 on)
-                                                        ▼ IN  (USB500: ~475 mA input limit)
- JST-PH ─► Q1 AO3401A ─► Q2 AO3401A ─VBAT_SW─► BAT ┌────────────┐ OUT = VSYS (VBAT + 225 mV, 3.6 V min)
- (1S LiPo) (reverse     (soft switch:              │ U3 BQ24072 │──────┬──────────────┬─────────────────┐
-           polarity)    SW1 ON or USB)             │ ISET 1.8k  │      ▼              ▼                 ▼
- TH1 NTC 10k (by J3) ── TS ────────────────────────│ TMR open   │  U2 TPS61023    U4 RT9080-33     TP10 ALT+
-          PGOOD ─► D10 USB_SENSE (low = USB)       │ CHG ─► LED │  boost → VM     → 3V3_LDO ─JP1─► XIAO pin 12 "3V3"
-                                                   └────────────┘  4.95 V, EN=D7   (JP1 closed by default)
-                                                                     │
-                                                    D4 SMF5.0A ── VM ─► U1 DRV8833 ─► A1 A2 B1 B2 (U5 SRV05-4 ESD)
-```
+## Power flow
+Pick a state to see which paths carry power, and tap a block to see what it does. The full schematic is in the
+[viewer](../viewer/).
 
 Every connection to the XIAO goes through its 14 header pins. Nothing touches its underside, so it pushes into
 sockets and can be swapped.

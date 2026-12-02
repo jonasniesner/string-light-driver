@@ -3,12 +3,14 @@ title: Firmware
 description: Zigbee (ZHA / Zigbee2MQTT) or ESPHome firmware for the XIAO ESP32-C6.
 ---
 
-:::caution[Pin map]
-Both firmwares currently use the **hand-wired prototype** pin map: XIAO D0 → DRV8833 AIN1, D1 → AIN2,
+<div class="callout caution">
+
+<strong>Pin map</strong> Both firmwares currently use the **hand-wired prototype** pin map: XIAO D0 → DRV8833 AIN1, D1 → AIN2,
 D2 → EEP/nSLEEP, driver powered from 5V or BAT+. The v0.2 PCB uses a different map (see
 [Hardware → Pinout](../hardware/#pinout)) and adds the boost enable, sensing and the second string. PCB support is on
 the [roadmap](../status/).
-:::
+
+</div>
 
 | | Zigbee | ESPHome |
 |---|---|---|
@@ -68,7 +70,7 @@ frequency, fade time, external antenna.
 | 7 | Slow Fade | 16 | Fireplace | 24 | Morse (`MERRY XMAS`) |
 | 8 | Twinkle Flash | | | | |
 
-1-8 are the classic 8-mode controller patterns. For a named dropdown in Home Assistant, map names to numbers with a
+Previews above are approximations drawn in your browser. 1-8 are the classic 8-mode controller patterns. For a named dropdown in Home Assistant, map names to numbers with a
 template select or a script.
 
 ### Identify

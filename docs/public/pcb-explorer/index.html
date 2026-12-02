@@ -1,7 +1,5 @@
 <title>PCB Explorer</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
 <style>
 /* Layout: a bench view. Board drawing (solder-mask stage) left, inspector right; stacks below 900px. */
 :root{
@@ -112,12 +110,30 @@ a{color:var(--accent)}
 .status3d{position:absolute;inset:0;display:grid;place-items:center;color:#c9d8ce;font:13px var(--f-mono);pointer-events:none}
 @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
 </style>
+<style id="site-theme">
+/* Site skin: matte black board, white silk, one amber accent. Same tokens as the docs site. */
+@font-face{font-family:"Inter";src:url("../fonts/inter-var.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Greybeard";src:url("../fonts/Greybeard-11px.ttf") format("truetype");font-display:swap}
+:root,:root[data-theme="light"]{
+  --bg:#fafaf7; --panel:#ffffff; --ink:#141415; --muted:#6a6a72; --line:#e4e4de; --accent:#b46c08; --accent-ink:#fff;
+  --chip:#f0f0eb; --warn:#c2412f; --warn-bg:#fbe6e1;
+  --mask:#0e0e10; --mask-edge:#2c2c31; --silk:#f4f4f2; --sel:#f2b04c; --rats:#ff8a5c;
+  --f-display:"Greybeard",ui-monospace,monospace; --f-body:"Inter",system-ui,sans-serif; --f-mono:ui-monospace,"SF Mono",Menlo,monospace }
+:root[data-theme="dark"]{
+  --bg:#0a0a0b; --panel:#151517; --ink:#ededee; --muted:#84848c; --line:#26262b; --accent:#f2b04c; --accent-ink:#1a1206;
+  --chip:#1c1c1f; --warn:#ef7b6b; --warn-bg:#3a1d18; color-scheme:dark }
+h1{font-weight:400;font-size:2rem;-webkit-font-smoothing:none}
+.site-back{display:inline-flex;gap:8px;align-items:center;font:500 14px/1 var(--f-body);color:var(--muted);text-decoration:none;margin-bottom:4px}
+.site-back:hover{color:var(--ink)}
+</style>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("fld-theme")||"dark"}catch(e){document.documentElement.dataset.theme="dark"}</script>
+
 
 <div class="wrap">
 <header>
   <div>
     <div class="eyebrow">Fairy-light driver · carrier for XIAO ESP32-C6</div>
-    <h1 id="h1">PCB Explorer</h1>
+    <a class="site-back" href="../explorer/">&larr; Fairy-light driver docs</a><h1 id="h1">PCB Explorer</h1>
   </div>
   <div class="meta">
     <span id="pills" style="display:contents"></span>

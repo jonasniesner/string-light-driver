@@ -3,10 +3,12 @@ title: Case
 description: The OpenSCAD case for the hand-wired prototype; a PCB case is still to be designed.
 ---
 
-:::note
+<div class="callout note">
+
 This case is for the **hand-wired prototype** (XIAO ESP32-C6 + DRV8833 breakout + loose wires). A case for the v0.2
 PCB is **still to be designed**.
-:::
+
+</div>
 
 ![The two-layer case assembled: electronics bay below, LiPo layer above, sliding lid](../../../../case/assembly.png)
 

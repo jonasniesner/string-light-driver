@@ -1,0 +1,102 @@
+---
+import Doc from '../layouts/Doc.astro';
+import { url } from '../nav';
+const sch = url('kicad/fairy-light-driver.kicad_sch');
+const pcb = url('kicad/fairy-light-driver.kicad_pcb');
+---
+<Doc title="Schematic, board & 3D" description="The real KiCad files, in your browser: pan, zoom, click parts, follow nets. Nothing to install." slug="viewer" toc={false}>
+  <h2 id="3d">3D board</h2>
+  <p>Drag to orbit, pinch or scroll to zoom. The XIAO itself isn't modelled (Seeed's model has no open licence): you see its two sockets and header strips.</p>
+  <div class="viewer-box v3d" data-glb={url('3d/board.glb')} data-mv={url('vendor/model-viewer.min.js')} data-draco={url('vendor/draco/')}>
+    <div class="v-placeholder"><button type="button" class="btn primary v-load">Load the 3D board</button><span>about 1.2 MB with the viewer</span></div>
+    <div class="v-bar" hidden>
+      <button type="button" data-cam="35deg 60deg auto">Iso</button>
+      <button type="button" data-cam="0deg 0deg auto">Top</button>
+      <button type="button" data-cam="180deg 180deg auto">Bottom</button>
+      <button type="button" data-rotate aria-pressed="true">Auto-rotate</button>
+    </div>
+  </div>
+
+  <h2 id="schematic">Schematic and PCB</h2>
+  <p>
+    Rendered by <a href="https://kicanvas.org">KiCanvas</a> straight from <code>hardware/fairy-light-driver.kicad_sch</code> and the board of record.
+    Click a part to see its properties, click a track or pad to highlight its net. Silkscreen text may fall back to KiCanvas's own font.
+  </p>
+  <div class="v-tabs" role="tablist">
+    <button type="button" role="tab" aria-selected="true" data-tab="sch">Schematic</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="pcb">PCB</button>
+  </div>
+  <div class="viewer-box vkc" data-kc={url('vendor/kicanvas/kicanvas.js')} data-sch={sch} data-pcb={pcb}>
+    <div class="v-placeholder"><button type="button" class="btn primary v-load">Load the KiCad viewer</button><span>about 1.2 MB with the viewer + the design files</span></div>
+  </div>
+  <p class="v-files">Files: <a href={sch} download>.kicad_sch</a> · <a href={pcb} download>.kicad_pcb</a> · <a href={url('3d/board.glb')} download>board.glb</a> · <a href={url('pcb-explorer/')}>guided PCB explorer</a></p>
+
+  <script>
+    const loadScript = (src: string, module = false) => new Promise<void>((res, rej) => {
+      if (document.querySelector(`script[src="${src}"]`)) return res();
+      const s = document.createElement('script'); s.src = src; if (module) s.type = 'module';
+      s.onload = () => res(); s.onerror = rej; document.head.append(s);
+    });
+
+    // 3D
+    const v3 = document.querySelector<HTMLElement>('.v3d')!;
+    const load3d = async () => {
+      if (v3.dataset.loaded) return; v3.dataset.loaded = '1';
+      await loadScript(v3.dataset.mv!, true);
+      await customElements.whenDefined('model-viewer');
+      const MV = customElements.get('model-viewer') as any;
+      MV.dracoDecoderLocation = v3.dataset.draco;
+      const mv = document.createElement('model-viewer') as any;
+      mv.setAttribute('camera-controls', ''); mv.setAttribute('auto-rotate', ''); mv.setAttribute('touch-action', 'pan-y');
+      mv.setAttribute('shadow-intensity', '0.9'); mv.setAttribute('exposure', '1.05'); mv.setAttribute('interaction-prompt', 'none');
+      mv.setAttribute('camera-orbit', '35deg 60deg auto'); mv.setAttribute('alt', '3D model of the fairy-light driver board');
+      mv.setAttribute('src', v3.dataset.glb);
+      v3.querySelector('.v-placeholder')?.remove(); v3.prepend(mv);
+      const bar = v3.querySelector<HTMLElement>('.v-bar')!; bar.hidden = false;
+      bar.querySelectorAll<HTMLButtonElement>('[data-cam]').forEach((b) => b.addEventListener('click', () => { mv.cameraOrbit = b.dataset.cam; mv.autoRotate = false; rot.setAttribute('aria-pressed', 'false'); }));
+      const rot = bar.querySelector<HTMLButtonElement>('[data-rotate]')!;
+      rot.addEventListener('click', () => { mv.autoRotate = !mv.autoRotate; rot.setAttribute('aria-pressed', String(mv.autoRotate)); });
+    };
+    v3.querySelector('.v-load')!.addEventListener('click', load3d);
+    new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); load3d(); } }, { rootMargin: '200px' }).observe(v3);
+
+    // KiCanvas
+    const kc = document.querySelector<HTMLElement>('.vkc')!;
+    let tab = 'sch';
+    const show = async () => {
+      await loadScript(kc.dataset.kc!, true);
+      kc.querySelector('.v-placeholder')?.remove();
+      kc.querySelectorAll('kicanvas-embed').forEach((e) => ((e as HTMLElement).hidden = (e as HTMLElement).dataset.tab !== tab));
+      if (!kc.querySelector(`kicanvas-embed[data-tab="${tab}"]`)) {
+        const e = document.createElement('kicanvas-embed');
+        e.dataset.tab = tab; e.setAttribute('controls', 'full'); e.setAttribute('controlslist', 'nodownload'); if (tab === 'pcb') e.setAttribute('zoom', 'objects');
+        e.setAttribute('src', tab === 'sch' ? kc.dataset.sch! : kc.dataset.pcb!);
+        kc.append(e);
+      }
+    };
+    kc.querySelector('.v-load')!.addEventListener('click', show);
+    document.querySelectorAll<HTMLButtonElement>('.v-tabs [data-tab]').forEach((b) => b.addEventListener('click', () => {
+      tab = b.dataset.tab!;
+      document.querySelectorAll('.v-tabs [data-tab]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+      if (kc.dataset.started || kc.querySelector('kicanvas-embed')) show();
+    }));
+    kc.querySelector('.v-load')!.addEventListener('click', () => (kc.dataset.started = '1'));
+  </script>
+
+  <style>
+    .viewer-box { position: relative; border: 1px solid var(--line); border-radius: 16px; background: #0c0c0e; overflow: hidden; margin: 16px 0 12px; }
+    .v3d { height: min(70vh, 560px); }
+    .v3d :global(model-viewer) { width: 100%; height: 100%; --poster-color: transparent; background: radial-gradient(ellipse at 50% 45%, #1b1712 0%, #0c0c0e 65%); }
+    .vkc { height: min(78vh, 680px); background: var(--surface); }
+    .vkc :global(kicanvas-embed) { display: block; width: 100%; height: 100%; }
+    .vkc :global(kicanvas-embed[hidden]) { display: none; }
+    .v-placeholder { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px; align-items: center; justify-content: center; color: var(--muted); font-size: 13.5px; }
+    .v-bar { position: absolute; left: 12px; bottom: 12px; display: flex; flex-wrap: wrap; gap: 6px; }
+    .v-bar button, .v-tabs button { font: 550 13.5px/1 var(--sans); padding: 8px 12px; border-radius: 8px; border: 1px solid #2c2c31; background: rgba(20,20,22,.85); color: #d8d8dc; cursor: pointer; }
+    .v-bar button[aria-pressed='true'] { border-color: var(--accent); color: #f2b04c; }
+    .v-tabs { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface); }
+    .v-tabs button { border: 0; background: transparent; color: var(--fg-2); }
+    .v-tabs button[aria-selected='true'] { background: var(--accent); color: var(--accent-ink); }
+    .v-files { font-size: 14px; color: var(--muted); }
+  </style>
+</Doc>

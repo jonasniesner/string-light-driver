@@ -3,10 +3,12 @@ title: Battery & safety
 description: Choosing and storing a LiPo, charging time, standby current and the protection on the board.
 ---
 
-:::danger
+<div class="callout danger">
+
 Lithium-polymer cells store a lot of energy. A damaged, punctured, swollen or reverse-charged cell can catch fire.
 This is an unbuilt prototype: test it on the bench, supervised, before leaving it running or charging unattended.
-:::
+
+</div>
 
 ## Choosing a cell
 - **1S LiPo / Li-ion, 3.7 V nominal (4.2 V full)**, with a **JST-PH 2.0 mm** plug.

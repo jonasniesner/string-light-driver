@@ -1,0 +1,90 @@
+---
+// Tiny animated previews of a few effects. A one-way string has one brightness for every LED, so the single-string
+// previews light all bulbs together (with a little LED-to-LED spread); "Chasing Flash" shows a two-way string's A/B groups.
+interface Props { anchor?: string; }
+const { anchor } = Astro.props;
+const fx = [
+  { id: 'breathe', name: 'Breathe', note: 'slow sine, never fully dark' },
+  { id: 'candle', name: 'Candle', note: 'smoothed random flicker' },
+  { id: 'twinkle', name: 'Twinkle', note: 'random dips from full' },
+  { id: 'heartbeat', name: 'Heartbeat', note: 'lub-dub, then rest' },
+  { id: 'sparkle', name: 'Sparkle', note: 'bright sparks on a glow' },
+  { id: 'chase', name: 'Chasing Flash', note: 'two-way string: A / B' },
+];
+---
+<div class="fxg" data-anchor={anchor ? `#${anchor}` : undefined}>
+  {fx.map((f) => (
+    <figure class="fx-card">
+      <canvas data-fx={f.id} width="320" height="92" aria-label={`${f.name} preview`}></canvas>
+      <figcaption><strong>{f.name}</strong><span>{f.note}</span></figcaption>
+    </figure>
+  ))}
+</div>
+
+<script>
+  const root = document.querySelector<HTMLElement>('.fxg');
+  if (root) {
+    const a = root.dataset.anchor && document.querySelector(root.dataset.anchor);
+    if (a) a.after(root);
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const N = 11;
+    type St = { v: number; tgt: number; dip: number; spark: number[] };
+    const level = (id: string, t: number, s: St, i: number): number => {
+      switch (id) {
+        case 'breathe': return 0.1 + 0.9 * (0.5 - 0.5 * Math.cos((t / 4) * Math.PI * 2));
+        case 'candle': return s.v;
+        case 'twinkle': return 1 - s.dip;
+        case 'heartbeat': { const p = (t % 1.3) / 1.3; const b = (c: number) => Math.exp(-((p - c) ** 2) / 0.0018); return 0.12 + 0.88 * Math.max(b(0.1), 0.75 * b(0.28)); }
+        case 'sparkle': return Math.min(1, 0.32 + s.spark[i]);
+        case 'chase': { const ph = Math.floor(t * 2.5) % 2; return (i % 2) === ph ? 1 : 0.04; }
+      }
+      return 1;
+    };
+    root.querySelectorAll<HTMLCanvasElement>('canvas').forEach((cv) => {
+      const id = cv.dataset.fx!; const ctx = cv.getContext('2d')!;
+      const dpr = Math.min(2, devicePixelRatio || 1); const W = 320, H = 92;
+      cv.width = W * dpr; cv.height = H * dpr; ctx.scale(dpr, dpr);
+      const spread = Array.from({ length: N }, () => 0.85 + Math.random() * 0.15);
+      const st: St = { v: 0.8, tgt: 0.8, dip: 0, spark: Array(N).fill(0) };
+      const xs = Array.from({ length: N }, (_, i) => 18 + (i * (W - 36)) / (N - 1));
+      const ys = xs.map((x) => 34 + 22 * Math.sin(((x - 18) / (W - 36)) * Math.PI));
+      let t0 = performance.now(); let running = false; let raf = 0;
+      const draw = (now: number) => {
+        const t = (now - t0) / 1000;
+        // state updates (per frame, ~60 fps)
+        if (Math.random() < 0.12) st.tgt = 0.55 + Math.random() * 0.45; st.v += (st.tgt - st.v) * 0.25;
+        st.dip = Math.max(0, st.dip - 0.04); if (Math.random() < 0.02) st.dip = 0.4 + Math.random() * 0.4;
+        for (let i = 0; i < N; i++) { st.spark[i] = Math.max(0, st.spark[i] - 0.06); if (Math.random() < 0.004) st.spark[i] = 0.68; }
+        // the single-string sparkle lights the whole string, so use the max spark for everyone
+        if (id === 'sparkle') { const m = Math.max(...st.spark); st.spark.fill(m); }
+        ctx.clearRect(0, 0, W, H);
+        ctx.strokeStyle = 'rgba(140,130,110,0.55)'; ctx.lineWidth = 1.4; ctx.beginPath();
+        xs.forEach((x, i) => (i ? ctx.lineTo(x, ys[i] - 6) : ctx.moveTo(x, ys[i] - 6))); ctx.stroke();
+        for (let i = 0; i < N; i++) {
+          const v = Math.max(0, Math.min(1, level(id, t, st, i) * spread[i]));
+          const x = xs[i], y = ys[i];
+          const g = ctx.createRadialGradient(x, y, 0, x, y, 22);
+          g.addColorStop(0, `rgba(255,196,110,${0.55 * v})`); g.addColorStop(1, 'rgba(255,170,60,0)');
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 22, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = `rgba(${Math.round(90 + 165 * v)},${Math.round(80 + 135 * v)},${Math.round(60 + 70 * v)},1)`;
+          ctx.beginPath(); ctx.arc(x, y, 3.6, 0, Math.PI * 2); ctx.fill();
+        }
+        if (running) raf = requestAnimationFrame(draw);
+      };
+      if (reduce) { draw(t0 + 1200); return; }
+      new IntersectionObserver(([e]) => {
+        if (e.isIntersecting && !running) { running = true; t0 = performance.now(); raf = requestAnimationFrame(draw); }
+        else if (!e.isIntersecting) { running = false; cancelAnimationFrame(raf); }
+      }).observe(cv);
+    });
+  }
+</script>
+
+<style is:global>
+  .fxg { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; margin: 20px 0 28px; }
+  .fx-card { margin: 0; border-radius: 14px; background: #0c0c0e; border: 1px solid #222226; overflow: hidden; transition: border-color .2s, transform .2s; }
+  .fx-card:hover { border-color: color-mix(in srgb, var(--accent) 50%, #222226); transform: translateY(-2px); }
+  .fx-card canvas { display: block; width: 100%; height: auto; aspect-ratio: 320 / 92; }
+  .fx-card figcaption { display: flex; justify-content: space-between; gap: 8px; padding: 8px 14px 12px; font-size: 13.5px; color: #8a8a92; }
+  .fx-card figcaption strong { color: #ececec; font-weight: 600; }
+</style>

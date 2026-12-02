@@ -1,0 +1,186 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import PowerFlow from '../components/PowerFlow.astro';
+import EffectsGallery from '../components/EffectsGallery.astro';
+import { url, repo } from '../nav';
+import iso from '../../../hardware/renders/board-iso.png';
+import top from '../../../hardware/renders/board-top.png';
+import bottom from '../../../hardware/renders/board-bottom.png';
+
+const features = [
+  { t: 'Zigbee sleepy device', d: 'Joins ZHA or Zigbee2MQTT as a plain dimmable light, then sleeps between polls: months of standby on one cell.', i: 'M5 12a7 7 0 0 1 14 0M8.5 12a3.5 3.5 0 0 1 7 0M12 12v.01M12 16v4' },
+  { t: 'USB-C charging', d: 'Power-path charger: USB runs the lights first, the LiPo charges at about 0.5 A, with temperature cut-out.', i: 'M13 3 6 13h5l-1 8 7-10h-5l1-8z' },
+  { t: 'Two strings or one 3-wire', d: 'DRV8833 H-bridge drives two 2-wire strings, two-way (anti-parallel) strings, or a 3-wire string.', i: 'M3 7h18M3 17h18M7 7v10M17 7v10' },
+  { t: '24 effects', d: 'Candle, Twinkle, Breathe, Sunset, Lightning, Morse and the classic eight modes, plus a speed control and auto-off.', i: 'M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1' },
+  { t: 'Careful with the LiPo', d: 'Reverse-polarity FET, a true-off switch (≤ 1 µA), NTC charge inhibit, PTC fuse, TVS and ESD on every output.', i: 'M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z' },
+  { t: 'Open hardware', d: 'KiCad 9 sources, generator scripts, JLCPCB-ready fab files, firmware and these docs, all on GitHub.', i: 'M8 9l-4 3 4 3M16 9l4 3-4 3M13.5 6l-3 12' },
+];
+const roadmap = [
+  { s: 'done', t: 'Schematic and layout, DRC clean, JLCPCB files' },
+  { s: 'done', t: 'Zigbee and ESPHome firmware on the hand-wired prototype' },
+  { s: 'next', t: 'Bench test of the 3V3 feed, then order v0.2' },
+  { s: 'next', t: 'Firmware build for the PCB pin map, battery reporting' },
+  { s: 'todo', t: 'DRV8833 current limit, J3 latch check, antenna-edge layout' },
+  { s: 'todo', t: 'A case for the PCB' },
+];
+---
+<Base title="Fairy-light driver">
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="pill">Open hardware</span> v0.2 prototype · not yet built</p>
+        <h1 class="pixel">Smart fairy lights,<br />on a battery.</h1>
+        <p class="pitch">A tiny rechargeable board that replaces the battery box on ordinary fairy lights and makes them a dimmable Zigbee light with 24 effects.</p>
+        <div class="ctas">
+          <a class="btn primary" href={url('how-it-works/')}>Read the docs</a>
+          <a class="btn" href={url('viewer/')}>Explore the board</a>
+          <a class="btn ghost" href={repo}>GitHub</a>
+        </div>
+        <dl class="specs">
+          <div><dt>Size</dt><dd>55 × 30 mm</dd></div>
+          <div><dt>Brain</dt><dd>XIAO ESP32-C6</dd></div>
+          <div><dt>Power</dt><dd>1S LiPo · USB-C</dd></div>
+          <div><dt>Parts</dt><dd>≈ $3.50 at 100</dd></div>
+        </dl>
+      </div>
+      <div class="hero-art">
+        <div class="glow" aria-hidden="true"></div>
+        <Image src={iso} alt="The fairy-light driver: a matte black board with white pixel-font labels, a XIAO ESP32-C6 on sockets and a 4-way terminal strip" widths={[600, 900, 1300]} sizes="(max-width: 900px) 100vw, 640px" loading="eager" />
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <h2 class="sec">What it does</h2>
+      <div class="features">
+        {features.map((f) => (
+          <article class="feature">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={f.i} /></svg>
+            <h3>{f.t}</h3>
+            <p>{f.d}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <h2 class="sec">How it works</h2>
+      <p class="sec-lede">USB comes in through the XIAO, a power-path charger feeds everything, a boost keeps the lights at a steady 5 V. Switch states and tap the blocks.</p>
+      <PowerFlow place="" />
+      <a class="more" href={url('how-it-works/')}>Power path, the 3V3 trick and current limits →</a>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <h2 class="sec">Effects</h2>
+      <p class="sec-lede">A few of the 24, drawn live. Speed scales every effect; auto-off turns the string off after a few hours.</p>
+      <EffectsGallery />
+      <a class="more" href={url('firmware/#effects')}>All effects →</a>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <h2 class="sec">The board</h2>
+      <div class="gallery">
+        <figure class="shot"><Image src={top} alt="Top side" widths={[500, 900]} sizes="(max-width: 760px) 100vw, 560px" /><figcaption>Top: XIAO on sockets, charger, boost, H-bridge</figcaption></figure>
+        <figure class="shot"><Image src={bottom} alt="Bottom side with the block diagram and pin map printed in silkscreen" widths={[500, 900]} sizes="(max-width: 760px) 100vw, 560px" /><figcaption>Bottom: its own manual and nine test points</figcaption></figure>
+      </div>
+      <div class="tiles">
+        <a class="tile" href={url('viewer/')}><strong>Schematic, board &amp; 3D</strong><span>The real KiCad files: pan, zoom, click a net.</span></a>
+        <a class="tile" href={url('explorer/')}><strong>Guided PCB explorer</strong><span>Every part explained, nets highlighted.</span></a>
+        <a class="tile" href={url('hardware/#pinout')}><strong>Pinout</strong><span>Which XIAO pin does what.</span></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap two">
+      <div>
+        <h2 class="sec">Status</h2>
+        <p class="sec-lede">Designed, checked and ready to order, but not built yet. Build reports welcome.</p>
+        <a class="more" href={url('status/')}>Full roadmap →</a>
+      </div>
+      <ul class="road">
+        {roadmap.map((r) => <li class={r.s}><span class="dot" aria-hidden="true"></span>{r.t}<em>{r.s === 'done' ? 'done' : r.s === 'next' ? 'next' : 'later'}</em></li>)}
+      </ul>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <h2 class="sec">Get started</h2>
+      <div class="starts">
+        <a class="start" href={url('hardware/#ordering-from-jlcpcb')}><span class="n pixel">1</span><strong>Order the board</strong><span>Gerbers, BOM and CPL for JLCPCB, step by step.</span></a>
+        <a class="start" href={url('firmware/')}><span class="n pixel">2</span><strong>Flash the firmware</strong><span>Zigbee for battery life, or ESPHome over Wi-Fi.</span></a>
+        <a class="start" href={url('fairy-lights/')}><span class="n pixel">3</span><strong>Wire your lights</strong><span>Find out which kind of string you have.</span></a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .hero { position: relative; padding: 72px 0 40px; overflow: hidden; }
+  .hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 48px; align-items: center; }
+  .eyebrow { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 14px; margin: 0 0 22px; }
+  .pill { color: var(--accent); background: var(--accent-soft); padding: 4px 10px; border-radius: 99px; font-weight: 600; font-size: 12.5px; }
+  .hero h1 { font-size: clamp(40px, 6vw, 66px); line-height: 1.05; margin: 0 0 22px; color: var(--fg); }
+  .pitch { font-size: 19px; color: var(--fg-2); max-width: 30em; margin: 0 0 30px; }
+  .ctas { display: flex; flex-wrap: wrap; gap: 10px; }
+  .btn.ghost { background: transparent; border-color: transparent; color: var(--fg-2); }
+  .specs { display: grid; grid-template-columns: repeat(4, auto); gap: 8px 28px; margin: 40px 0 0; justify-content: start; }
+  .specs dt { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
+  .specs dd { margin: 2px 0 0; color: var(--fg); font-weight: 550; font-size: 15px; white-space: nowrap; }
+  .hero-art { position: relative; }
+  .hero-art img { position: relative; width: 100%; height: auto; display: block; filter: drop-shadow(0 30px 40px rgba(0,0,0,.45)); }
+  .glow { position: absolute; inset: 12% 8%; background: radial-gradient(closest-side, var(--glow), transparent); filter: blur(40px); animation: breathe 6s ease-in-out infinite; }
+  @keyframes breathe { 50% { opacity: .55; transform: scale(.96); } }
+  @media (prefers-reduced-motion: reduce) { .glow { animation: none; } }
+  .band { padding: 72px 0 8px; }
+  .sec { font: 400 33px/1.1 var(--pixel); -webkit-font-smoothing: none; margin: 0 0 14px; color: var(--fg); }
+  .sec-lede { color: var(--fg-2); font-size: 17px; max-width: 40em; margin: 0 0 8px; }
+  .more { display: inline-block; margin-top: 4px; color: var(--accent); text-decoration: none; font-weight: 550; }
+  .more:hover { text-decoration: underline; }
+  .features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 24px; }
+  .feature { border: 1px solid var(--line); border-radius: 16px; padding: 22px 22px 18px; background: var(--bg-2); transition: border-color .2s, transform .2s, box-shadow .2s; }
+  .feature:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); transform: translateY(-2px); box-shadow: 0 10px 30px -18px var(--glow); }
+  .feature svg { color: var(--accent); }
+  .feature h3 { margin: 12px 0 6px; font-size: 17px; color: var(--fg); }
+  .feature p { margin: 0; color: var(--fg-2); font-size: 15px; }
+  .gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 24px; }
+  .shot { margin: 0; }
+  .shot { background: radial-gradient(ellipse at 50% 40%, #1a1712, #0d0d0f 70%); border: 1px solid #222226; border-radius: 16px; padding: 28px; }
+  .shot img { width: 100%; height: auto; display: block; }
+  .shot figcaption { color: #8a8a92; font-size: 14px; margin-top: 14px; }
+  .tiles, .starts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 20px; }
+  .tile, .start { display: flex; flex-direction: column; gap: 4px; text-decoration: none; border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; background: var(--bg-2); transition: border-color .2s, transform .2s; }
+  .tile:hover, .start:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .tile strong, .start strong { color: var(--fg); }
+  .tile span, .start span { color: var(--muted); font-size: 14.5px; }
+  .start .n { color: var(--accent); font-size: 33px; line-height: 1; margin-bottom: 8px; }
+  .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 48px; align-items: start; }
+  .road { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 16px; background: var(--bg-2); }
+  .road li { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-top: 1px solid var(--line); color: var(--fg); font-size: 15px; }
+  .road li:first-child { border-top: 0; }
+  .road em { margin-left: auto; font-style: normal; color: var(--muted); font-size: 12.5px; text-transform: uppercase; letter-spacing: .06em; }
+  .road .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--todo); }
+  .road .done .dot { background: var(--ok); }
+  .road .next .dot { background: var(--accent); box-shadow: 0 0 8px 2px var(--glow); }
+  @media (max-width: 900px) {
+    .hero { padding-top: 40px; }
+    .hero-grid, .two { grid-template-columns: 1fr; gap: 28px; }
+    .features, .tiles, .starts { grid-template-columns: 1fr 1fr; }
+    .specs { grid-template-columns: repeat(2, auto); }
+  }
+  @media (max-width: 600px) {
+    .features, .tiles, .starts, .gallery { grid-template-columns: 1fr; }
+    .band { padding-top: 56px; }
+    .sec { font-size: 27px; }
+    .pitch { font-size: 17.5px; }
+  }
+</style>
