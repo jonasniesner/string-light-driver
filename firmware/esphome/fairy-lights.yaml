@@ -1,0 +1,196 @@
+# Fairy lights: shared config (an ESPHome package) for the battery fairy-light controller.
+# Seeed XIAO ESP32-C6 + DRV8833, one 2-wire fairy string on OUT1/OUT2 (hand-wired prototype pin map, README.md).
+# Each unit is a tiny file (see fairy-lights-example.yaml) that sets `name`/`friendly_name` (+ `string_type`) and includes
+# this as a package. This file = everything but the light; the light + its effects come from the string type:
+#   single (default): one-direction string (reverse polarity = dark), monochromatic light on out_a -> fairy-lights-single.yaml
+#   dual: anti-parallel string (group A lights one way, B the other), hbridge light on out_a/out_b -> fairy-lights-dual.yaml
+# Wiring, effects how-to, battery + Zigbee notes: README.md.
+substitutions:
+  name: fairy-lights-1
+  friendly_name: Fairy Lights 1
+  string_type: single     # single | dual (see above); set in the unit's file
+  # Max H-bridge duty. USB: VM = XIAO 5V pin and the string is a 4.5 V (3xAA) design, so cap at ~88 %.
+  # On the LiPo (VM = BAT+, 3.0-4.2 V) set this to "1.0".
+  max_power: "0.88"
+  pwm_frequency: 4000Hz   # LEDC on D0/D1 (DRV8833 is fine up to 50 kHz; 4 kHz = no audible whine from the string)
+  mux_interval: 6ms       # dual only: A/B direction flip when both groups are lit (must be well above the 0.25 ms PWM period)
+  antenna: ALWAYS_OFF     # GPIO14: ALWAYS_OFF = onboard ceramic antenna, ALWAYS_ON = external U.FL antenna
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  name_add_mac_suffix: false
+  includes:
+    - fairy-lights/fx.h   # effect helpers: fx::level() / fx::ab(), fx::time(), shapes, classic modes, Morse
+
+# The light (id: fairy) + effects for this string type
+packages:
+  string: !include fairy-lights-${string_type}.yaml
+
+esp32:
+  board: seeed_xiao_esp32c6
+  variant: esp32c6
+  framework:
+    type: esp-idf
+
+logger:
+
+api:
+  encryption:
+    key: !secret api_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+# Wi-Fi credentials and keys come from secrets.yaml (copy secrets.example.yaml)
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: ${friendly_name} Setup
+    password: !secret fallback_ap_password
+
+captive_portal:
+
+improv_serial:
+
+esp32_improv:
+  authorizer: none
+
+# ---- XIAO ESP32-C6 RF switch (Seeed wiki: GPIO3 LOW enables the RF switch; GPIO14 LOW = onboard antenna,
+# HIGH = external). gpio switches with a fixed restore_mode are set in setup(), before Wi-Fi starts.
+switch:
+  - platform: gpio
+    id: rf_switch_enable
+    pin: GPIO3
+    restore_mode: ALWAYS_OFF
+    internal: true
+  - platform: gpio
+    id: rf_antenna_select
+    pin: GPIO14
+    restore_mode: ${antenna}
+    internal: true
+
+# ---- DRV8833: EEP/nSLEEP on D2 is high only while an output is non-zero (driver sleeps ~1.6 uA when the light is off)
+power_supply:
+  - id: drv_sleep
+    pin: GPIO2            # D2 -> EEP / nSLEEP
+    enable_time: 2ms      # DRV8833 wake-up is ~1 ms
+    keep_on_time: 2s      # don't toggle sleep during fades / effects that touch 0
+
+# single: only out_a is driven; out_b (IN2) stays defined and held low so it never floats.
+output:
+  - platform: ledc
+    id: out_a
+    pin: GPIO0            # D0 -> AIN1
+    frequency: ${pwm_frequency}
+    max_power: ${max_power}
+    power_supply: drv_sleep
+  - platform: ledc
+    id: out_b
+    pin: GPIO1            # D1 -> AIN2
+    frequency: ${pwm_frequency}
+    max_power: ${max_power}
+    power_supply: drv_sleep
+
+globals:
+  - id: sunset_done
+    type: bool
+    initial_value: "false"
+
+# Sunset finished -> turn the light off (from outside the effect, so the effect isn't stopped mid-frame)
+interval:
+  - interval: 1s
+    then:
+      - if:
+          condition:
+            lambda: 'return id(sunset_done);'
+          then:
+            - lambda: 'id(sunset_done) = false;'
+            - light.turn_off: fairy
+
+# ---- auto-off, on the device (works with HA offline). 0 = never. Restarts when the light turns on or the value changes.
+number:
+  - platform: template
+    id: auto_off_hours
+    name: Auto-off (hours)
+    icon: mdi:timer-off-outline
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    initial_value: 6
+    min_value: 0
+    max_value: 24
+    step: 0.5
+    mode: box
+    on_value:
+      - if:
+          condition:
+            light.is_on: fairy
+          then:
+            - script.execute: auto_off_start
+  - platform: template
+    id: fx_speed
+    name: Effect speed
+    icon: mdi:speedometer
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    initial_value: 1
+    min_value: 0.25
+    max_value: 4
+    step: 0.25
+    mode: slider
+
+text:
+  - platform: template
+    id: morse_text
+    name: Morse message
+    icon: mdi:message-text-outline
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    initial_value: MERRY XMAS
+    max_length: 40
+    mode: text
+
+script:
+  - id: auto_off_start
+    then:
+      - if:
+          condition:
+            lambda: 'return id(auto_off_hours).state > 0;'
+          then:
+            - script.execute: auto_off
+          else:
+            - script.stop: auto_off
+  - id: auto_off
+    mode: restart
+    then:
+      - delay: !lambda 'return (uint32_t) (id(auto_off_hours).state * 3600000.0f);'
+      - logger.log: "Auto-off: time is up"
+      - light.turn_off: fairy
+
+sensor:
+  - platform: wifi_signal
+    name: Wi-Fi signal
+    entity_category: diagnostic
+  # Battery (later, inactive): the XIAO ESP32-C6 has NO onboard battery divider (Seeed wiki: add a 1:2 divider of
+  # two equal resistors, 200k each, BAT+ -> ADC -> GND; their example uses A0). A0-A2 (GPIO0-2) are taken by the
+  # driver here, so either move EEP from D2 to D3 (GPIO21) and use A2/GPIO2 for the divider, or use the back pad
+  # MTCK = GPIO6 (ADC1 ch6). Then:
+  # - platform: adc
+  #   pin: GPIO2              # or GPIO6
+  #   name: Battery voltage
+  #   attenuation: 12db
+  #   samples: 16
+  #   update_interval: 60s
+  #   filters:
+  #     - multiply: 2.0       # the 1:2 divider
+  #   (+ a template sensor mapping 3.3-4.15 V to 0-100 %, and max_power "1.0" since VM then = BAT+)
+
+button:
+  - platform: restart
+    name: Restart
+    entity_category: config

@@ -1,0 +1,10 @@
+# Name,   Type, SubType, Offset,   Size,     Flags
+# esp-zigbee-sdk 2.x keeps the Zigbee network data in "nvs" (no zb_storage partition any more). zb_fct = Zigbee
+# factory data. Our settings (effect, speed, auto-off, last level) are in nvs too.
+# v1.1.0: two OTA slots for Zigbee OTA (ota_0 / ota_1, 1.875 MB each). Changing this table needs one USB flash.
+nvs,        data, nvs,      0x9000,   0x10000,
+otadata,    data, ota,      0x19000,  0x2000,
+phy_init,   data, phy,      0x1b000,  0x1000,
+ota_0,      app,  ota_0,    0x20000,  0x1E0000,
+ota_1,      app,  ota_1,    0x200000, 0x1E0000,
+zb_fct,     data, fat,      0x3E0000, 0x1000,

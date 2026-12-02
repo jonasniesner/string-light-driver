@@ -1,0 +1,46 @@
+menu "Fairy lights (Zigbee)"
+
+    config FAIRY_SLEEPY
+        bool "Sleepy End Device (rx off when idle, polls its parent)"
+        default y
+        help
+            On: joins as a Sleepy End Device (radio off between polls; battery friendly). Commands arrive when the
+            device polls its parent: every FAIRY_POLL_OFF_MS while the light is off, FAIRY_POLL_ON_MS while it is on.
+            Off: an always-listening (rx-on) End Device, no sleep. Decided at join time: re-pair after changing it.
+
+    config FAIRY_LIGHT_SLEEP
+        bool "Automatic light sleep while the light is off"
+        depends on FAIRY_SLEEPY
+        default y
+        help
+            esp_pm automatic light sleep (tickless idle) between polls while the light is off. While the light is
+            on (or fading) a PM lock keeps the chip awake so the LEDC PWM runs.
+
+    config FAIRY_POLL_OFF_MS
+        int "Poll interval while the light is off (ms)"
+        depends on FAIRY_SLEEPY
+        default 1000
+
+    config FAIRY_POLL_ON_MS
+        int "Poll interval while the light is on (ms)"
+        depends on FAIRY_SLEEPY
+        default 250
+
+    config FAIRY_MAX_POWER_PCT
+        int "Max H-bridge duty in % (88 on USB 5 V, 100 on the 1S LiPo)"
+        range 10 100
+        default 88
+
+    config FAIRY_PWM_HZ
+        int "PWM frequency (Hz)"
+        default 4000
+
+    config FAIRY_ONOFF_FADE_MS
+        int "Fade time for plain On / Off (ms)"
+        default 2000
+
+    config FAIRY_ANTENNA_EXTERNAL
+        bool "Use the external U.FL antenna (GPIO14 high)"
+        default n
+
+endmenu
