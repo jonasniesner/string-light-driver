@@ -1,7 +1,7 @@
 # Fairy-light driver: ngspice simulations (v0.2: architecture C power path)
 
 Run `python3 run_sims.py`. It needs ngspice 44 and matplotlib. Netlists, data and PNG plots go to `out/`, which is
-git-ignored. The plots are `power_path.png`, `boost.png`, `divider.png` and `hbridge.png`. The tables below come from the
+git-ignored; a copy of the plots from the run below is in `plots/`. The plots are `power_path.png`, `boost.png`, `divider.png` and `hbridge.png`. The tables below come from the
 run on 2026-12-02.
 
 ## Models: no vendor models were used
