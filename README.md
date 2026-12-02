@@ -1,88 +1,46 @@
-<p align="center">
-  <img src="hardware/renders/board-iso.png" alt="The fairy-light driver board: matte black, white pixel-font labels, a XIAO ESP32-C6 on sockets and a green 4-way terminal strip" width="640">
-</p>
+# Fairy-light driver
 
-<h1 align="center">Fairy-light driver</h1>
+[![Hardware: CERN-OHL-P-2.0](https://img.shields.io/badge/hardware-CERN--OHL--P--2.0-555?style=flat-square)](hardware/LICENSE)
+[![Firmware: MIT](https://img.shields.io/badge/firmware-MIT-555?style=flat-square)](firmware/LICENSE)
+[![Docs](https://img.shields.io/badge/docs-mrdarrengriffin.github.io-555?style=flat-square)](https://mrdarrengriffin.github.io/fairy-light-driver/)
 
-<p align="center"><b>Smart fairy lights, on a battery.</b><br>
-A tiny rechargeable board that replaces the battery box on ordinary fairy lights and turns them into a dimmable Zigbee light with 24 effects.</p>
+Battery fairy lights aren't smart. You forget to turn them off, and changing the mode means finding the box and
+pressing its button. Putting an ESP32 on them fixes that, and I did that first (a XIAO ESP32-C6 and a DRV8833 breakout
+on ESPHome), but on Wi-Fi the battery lasts days.
 
-<p align="center">
-  <a href="https://mrdarrengriffin.github.io/fairy-light-driver/"><img alt="Docs" src="https://img.shields.io/badge/docs-site-f2b04c?style=flat-square"></a>
-  <a href="https://github.com/mrdarrengriffin/fairy-light-driver/actions/workflows/docs.yml"><img alt="Pages build" src="https://img.shields.io/github/actions/workflow/status/mrdarrengriffin/fairy-light-driver/docs.yml?branch=main&label=pages&style=flat-square"></a>
-  <img alt="Status: prototype v0.2" src="https://img.shields.io/badge/status-v0.2%20prototype%2C%20not%20built-orange?style=flat-square">
-  <br>
-  <img alt="KiCad 9" src="https://img.shields.io/badge/KiCad-9-314cb0?style=flat-square">
-  <img alt="ESP32-C6" src="https://img.shields.io/badge/MCU-XIAO%20ESP32--C6-555?style=flat-square">
-  <img alt="Zigbee" src="https://img.shields.io/badge/Zigbee-ZHA%20%7C%20Z2M-eb0443?style=flat-square">
-  <img alt="ESPHome" src="https://img.shields.io/badge/ESPHome-supported-18bcf2?style=flat-square">
-  <br>
-  <a href="hardware/LICENSE"><img alt="Hardware: CERN-OHL-P-2.0" src="https://img.shields.io/badge/hardware-CERN--OHL--P--2.0-2f7d32?style=flat-square"></a>
-  <a href="firmware/LICENSE"><img alt="Firmware: MIT" src="https://img.shields.io/badge/firmware-MIT-2f7d32?style=flat-square"></a>
-  <a href="docs/LICENSE"><img alt="Docs: CC BY 4.0" src="https://img.shields.io/badge/docs-CC%20BY%204.0-2f7d32?style=flat-square"></a>
-</p>
+This is a carrier board for the Seeed XIAO ESP32-C6 that runs it as a sleepy Zigbee end device, charges a single-cell
+LiPo over the XIAO's USB-C, and drives two 2-wire strings (or one 3-wire string) with a DRV8833. Write-up and docs:
+**https://mrdarrengriffin.github.io/fairy-light-driver/**
 
-<p align="center">
-  <a href="https://mrdarrengriffin.github.io/fairy-light-driver/"><b>Docs</b></a> ·
-  <a href="https://mrdarrengriffin.github.io/fairy-light-driver/viewer/"><b>Schematic, board &amp; 3D viewer</b></a> ·
-  <a href="https://mrdarrengriffin.github.io/fairy-light-driver/explorer/"><b>PCB explorer</b></a> ·
-  <a href="https://mrdarrengriffin.github.io/fairy-light-driver/hardware/#ordering-from-jlcpcb"><b>Order from JLCPCB</b></a> ·
-  <a href="https://mrdarrengriffin.github.io/fairy-light-driver/firmware/"><b>Firmware</b></a>
-</p>
+<img src="hardware/renders/board-top.png" alt="Top of the v0.2 board: black solder mask, white labels, XIAO sockets on the left, a 4-way terminal block on the right" width="720">
 
----
+*v0.2, 55 × 30 mm, two layers. KiCad render: the board hasn't been made yet.*
 
-## Features
-- 📡 **Zigbee sleepy end device**: joins ZHA or Zigbee2MQTT as a plain dimmable light, months of standby on one cell. ESPHome (Wi-Fi) firmware too.
-- 🔋 **USB-C LiPo charging**: BQ24072 power-path charger (about 0.5 A); USB runs the lights first, NTC charge cut-out.
-- ⚡ **Steady 5 V for the lights**: TPS61023 boost, same brightness on USB and on battery.
-- 🎄 **Two 2-wire strings or one 3-wire string**: DRV8833 H-bridge, including two-way (anti-parallel) strings.
-- ✨ **24 effects**: Candle, Twinkle, Breathe, Sunset, Lightning, Morse and the classic eight, with speed control and auto-off.
-- 🛡️ **Careful with the cell**: reverse-polarity FET, true-off switch (≤ 1 µA), PTC fuse, TVS and ESD on every output.
-- 🔓 **Open hardware**: KiCad 9 sources, generator scripts, JLCPCB-ready fab files, firmware and docs.
+## What's on it
+- TI BQ24072 power-path charger from the XIAO's 5V pin (about 0.5 A), with an NTC cut-out.
+- TI TPS61023 boost to 4.95 V for the strings, same brightness on USB and battery.
+- Richtek RT9080 LDO into the XIAO's 3V3 pin, as on Seeed's XIAO Expansion Board.
+- TI DRV8833 for the strings, ESD on the terminals, reverse-polarity FET, a switch that disconnects the cell.
 
-## Renders
-| Top | Bottom | 3D |
-|:---:|:---:|:---:|
-| <img src="hardware/renders/board-top.png" alt="Top side" width="300"> | <img src="hardware/renders/board-bottom.png" alt="Bottom side with the printed block diagram, pin map and test points" width="300"> | <img src="hardware/renders/board-iso.png" alt="3D view" width="260"> |
-| XIAO on sockets, charger, boost, H-bridge | its own manual and nine test points | 55 × 30 mm, 2 layers |
+| Top | Bottom |
+|---|---|
+| <img src="hardware/renders/board-top.png" width="360" alt="Top"> | <img src="hardware/renders/board-bottom.png" width="360" alt="Bottom, with the block diagram, pin map and test points in the silkscreen"> |
 
 ## Status
-**v0.2 prototype: designed, DRC clean, fab files ready, not yet ordered or built.** The firmware runs today on a
-hand-wired prototype (XIAO + DRV8833 breakout), whose pin map differs from the PCB. Next: a bench test of the 3V3 feed,
-then ordering v0.2, then firmware for the PCB pin map. Open items are on the
-[roadmap](https://mrdarrengriffin.github.io/fairy-light-driver/status/). Build reports are very welcome.
+v0.2 is designed and passes DRC, and the JLCPCB files are in `hardware/fab/`, but I haven't ordered it yet. The
+hand-wired prototype works with both the ESPHome and the Zigbee firmware; its pin map differs from the PCB's, so
+neither firmware supports v0.2 yet. Open items are on the
+[status page](https://mrdarrengriffin.github.io/fairy-light-driver/status/).
 
-## Repository layout
+## Layout
 ```
-fairy-light-driver/
-├── hardware/            KiCad 9 project (board of record: fairy-light-driver.silk.kicad_pcb)
-│   ├── fab/             Gerbers, BOM and CPL for JLCPCB
-│   ├── sim/             ngspice simulations + plots
-│   ├── fonts/           Greybeard 11px (MIT), needed for the silkscreen
-│   ├── lib/             local symbols, footprints (XIAO 3D model not included)
-│   ├── renders/         board renders
-│   └── DESIGN.md        design notes, pin map, layout; REVIEW.md: power review
-├── firmware/
-│   ├── zigbee/          ESP-IDF 5.5 + esp-zigbee-sdk 2.1 (ZHA light, effects, OTA)
-│   └── esphome/         ESPHome package + secrets.example.yaml
-├── case/                OpenSCAD case for the hand-wired prototype (PCB case to come)
-└── docs/                the docs site (Astro), deployed to GitHub Pages
+hardware/    KiCad 9 project (board of record: fairy-light-driver.silk.kicad_pcb), fab files, sims, notes
+firmware/    zigbee/ (ESP-IDF + esp-zigbee-sdk) and esphome/ (ESPHome package)
+case/        OpenSCAD case for the hand-wired prototype
+docs/        the project site (Astro)
 ```
 
 ## Licence
-| What | Licence |
-|---|---|
-| `hardware/` | [CERN-OHL-P-2.0](hardware/LICENSE) |
-| `firmware/` | [MIT](firmware/LICENSE) |
-| Docs, images, `case/` | [CC BY 4.0](docs/LICENSE) |
-
-Details and third-party files: [LICENSE.md](LICENSE.md). Copyright © 2026 Darren Griffin.
-
-## Credits
-- Power architecture after Seeed's XIAO Expansion Board pattern (charger on the carrier, 3.3 V into the XIAO's 3V3 pin).
-- [Greybeard](https://github.com/flowchartsman/greybeard) pixel font by Andy Walker (MIT), from UW ttyp0 by Uwe Waldmann.
-- Docs site viewers: [KiCanvas](https://github.com/theacodes/kicanvas) (MIT) and Google's [model-viewer](https://github.com/google/model-viewer) (Apache-2.0).
-- Body font [Inter](https://rsms.me/inter/) (OFL).
-
-Contributions welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+Hardware CERN-OHL-P-2.0, firmware MIT, docs and images CC BY 4.0; details and third-party files in
+[LICENSE.md](LICENSE.md). The silkscreen font is [Greybeard](https://github.com/flowchartsman/greybeard) (MIT).
+Darren Griffin, 2026.
