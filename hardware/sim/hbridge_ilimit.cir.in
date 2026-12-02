@@ -1,0 +1,45 @@
+* One DRV8833 bridge with current chopping (v0.3: xISEN -> RISEN to GND), driving a fairy string.
+* Behavioural: 4 switches (Ron 0.18 Ohm each), forward drive only (firmware 'single' mode: AIN1 = PWM, AIN2 = 0).
+* TI DRV8833 (SLVSAR1): fixed 50 kHz chopping cycle; after a 3.75 us blanking time, V(xISEN) > VTRIP (200 mV typ)
+* ends the drive for the rest of the cycle in slow decay (both low sides on). RISEN = 1e-6 models xISEN tied to GND.
+* String: NLED LEDs in parallel (one diode, area NLED) + RWIRE + RSTR (0 = no built-in resistor, e.g. a 2xAA string).
+.include ../models.lib
+.param vtrip={VTRIP}
+Vm vm 0 {VM}
+Vpwm in1 0 PULSE(0 1 0 50n 50n {TON} 250u)
+* 50 kHz chopping clock (100 ns reset pulse) and the blanking window (sense active from 3.75 us to the cycle end)
+Vclk clk 0 PULSE(0 1 0 10n 10n 100n 20u)
+Vbl blank 0 PULSE(0 1 3.75u 10n 10n 16.2u 20u)
+* chop latch: set when sensing and over the trip, reset at each cycle start (RC-delayed feedback)
+Blat lx 0 V = V(clk) > 0.5 ? 0 : ((V(lat) > 0.5 || (V(blank) > 0.5 && V(isen) > vtrip)) ? 1 : 0)
+Rlat lx lat 100
+Clat lat 0 1p
+* gate drives: HS1 = IN1 and not chopped; LS2 = IN1 (forward) ; LS1 = IN1 and chopped (slow decay)
+Bhs1 ghs1 0 V = V(in1) > 0.5 && V(lat) < 0.5 ? 1 : 0
+Bls1 gls1 0 V = V(in1) > 0.5 && V(lat) > 0.5 ? 1 : 0
+Sh1 vm out1 ghs1 0 SWH
+Sl1 out1 isen gls1 0 SWH
+Sl2 out2 isen in1 0 SWH
+Dh1 out1 vm DSW
+Dl1 isen out1 DSW
+Dh2 out2 vm DSW
+Dl2 isen out2 DSW
+Rsen isen 0 {RISEN}
+.model SWH SW(VT=0.5 VH=0.01 RON=0.18 ROFF=1e8)
+.model DSW D(IS=1e-12 N=1.2 RS=0.05)
+Cout1 out1 0 1n
+Cout2 out2 0 1n
+Rw out1 s1 {RWIRE}
+Rs s1 s2 {RSTR}
+Dled s2 sret WWLED m={NLED}
+Cw s1 out2 200p
+Vsense sret out2 0
+.control
+tran 20n 1.5m 0 20n
+meas tran iavg AVG i(Vsense) from=0.5m to=1.5m
+meas tran ipk  MAX i(Vsense) from=0.5m to=1.5m
+meas tran ivm  AVG i(Vm) from=0.5m to=1.5m
+wrdata {OUT} i(Vsense)
+quit
+.endc
+.end

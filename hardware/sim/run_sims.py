@@ -161,5 +161,41 @@ def hbridge():
     return res
 
 
+def hbridge_ilimit():
+    """v0.3: DRV8833 current chopping with 1R0 xISEN resistors (I_trip = 200 mV / 1R = 200 mA, TI 160-240 mA)."""
+    tpl = open(os.path.join(HERE, 'hbridge_ilimit.cir.in')).read()
+    strings = [('3xAA string (12R built in), 4.95 V', dict(NLED='30', RWIRE='4', RSTR='12')),
+               ('2xAA-type string, no resistor, 4.95 V', dict(NLED='30', RWIRE='1', RSTR='1e-3'))]
+    print('H-BRIDGE + CURRENT LIMIT: 4 kHz firmware PWM, 50 kHz chopping, 3.75 us blanking, VM 4.95 V')
+    print(' string                                   R_ISEN  Vtrip  duty  I_avg(mA)  I_peak(mA)  P_from_VM(mW)')
+    waves = {}
+    for label, st in strings:
+        for risen, vtrip in (('1e-6', '0.2'), ('1', '0.16'), ('1', '0.2'), ('1', '0.24')):
+            for duty in (0.5, 1.0):
+                out = os.path.join(OUT, 'hbl_%s_%s_%s_%s.txt' % (st['RSTR'], risen, vtrip, duty))
+                net = tpl.replace('{VM}', '4.95').replace('{VTRIP}', vtrip).replace('{RISEN}', risen)
+                net = net.replace('{TON}', '%gu' % (duty * 250 - (0.1 if duty == 1 else 0))).replace('{OUT}', out)
+                for k, v in st.items():
+                    net = net.replace('{%s}' % k, v)
+                m = ngspice(net, 'hbl')
+                print(' %-40s %5s  %5s  %.1f   %7.1f    %7.1f     %7.1f' % (
+                    label, 'GND' if risen == '1e-6' else risen + 'R', vtrip, duty, m['iavg'] * 1e3, m['ipk'] * 1e3,
+                    -m['ivm'] * 4.95 * 1e3))
+                if duty == 1.0 and vtrip == '0.2':
+                    waves[(label, risen)] = (np.loadtxt(out), m['iavg'])
+    fig, ax = plt.subplots(1, 2, figsize=(11, 4))
+    for a, (label, _) in zip(ax, strings):
+        for risen, c, name in (('1e-6', '#c0392b', 'xISEN to GND (v0.2)'), ('1', '#2471a3', 'R_ISEN 1R0 (v0.3)')):
+            d, iavg = waves[(label, risen)]
+            sel = (d[:, 0] >= 1.05e-3) & (d[:, 0] <= 1.15e-3)   # clear of the 4 kHz PWM edges
+            a.plot((d[sel, 0] - 1.05e-3) * 1e6, d[sel, 1] * 1e3, color=c, lw=1.2,
+                   label='%s: avg %.0f mA' % (name, iavg * 1e3))
+        a.axhline(200, color='0.4', ls='--', lw=.8); a.text(1, 205, 'I_trip 200 mA', fontsize=8, color='0.3')
+        a.set_title(label, fontsize=10); a.set_xlabel('time (us), 100 % duty'); a.set_ylabel('string current (mA)')
+        a.set_ylim(-50, None)   # (ns turn-off spikes from the LED capacitance are clipped)
+        a.grid(alpha=.3); a.legend(fontsize=8, loc='upper right')
+    fig.tight_layout(); fig.savefig(os.path.join(OUT, 'hbridge_ilimit.png'), dpi=100)
+
+
 if __name__ == '__main__':
-    power_path(); print(); charge(); print(); idle(); print(); boost(); print(); divider(); print(); hbridge()
+    power_path(); print(); charge(); print(); idle(); print(); boost(); print(); divider(); print(); hbridge(); print(); hbridge_ilimit()

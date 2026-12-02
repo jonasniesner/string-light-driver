@@ -1,7 +1,7 @@
 # Fairy-light driver: ngspice simulations (v0.2: architecture C power path)
 
 Run `python3 run_sims.py`. It needs ngspice 44 and matplotlib. Netlists, data and PNG plots go to `out/`, which is
-git-ignored; a copy of the plots from the run below is in `plots/`. The plots are `power_path.png`, `boost.png`, `divider.png` and `hbridge.png`. The tables below come from the
+git-ignored; a copy of the plots from the run below is in `plots/`. The plots are `power_path.png`, `boost.png`, `divider.png`, `hbridge.png` and `hbridge_ilimit.png`. The tables below come from the
 run on 2026-12-02.
 
 ## Models: no vendor models were used
@@ -114,6 +114,21 @@ Output is 4.95 V (R11/R12 = 732 kΩ/100 kΩ). Battery current for one string (13
 
 - **VM is 4.95 V in every mode (v0.2).** For 4.5 V (3xAA) strings, set firmware `max_power` to about 0.79. For 5 V USB strings, use 1.0.
 - DRV8833 loss is below 6 mW per bridge.
+
+## 5. Current limit (v0.3, `hbridge_ilimit.cir.in`)
+DRV8833 chopping modelled behaviourally: 50 kHz cycle, 3.75 µs blanking, trip at V(xISEN) > 200 mV (160/240 mV
+corners), slow decay to the next cycle; R_ISEN = 1 Ω; VM 4.95 V; firmware PWM 4 kHz. Plot: `plots/hbridge_ilimit.png`.
+
+| String | xISEN to GND (v0.2) | R_ISEN 1 Ω (v0.3) |
+|---|---|---|
+| 3xAA, 12 Ω built in, 100 % | 126 mA | 117 mA (never trips; the 1 Ω costs ~7 %) |
+| 2xAA-type, no resistor, 100 % | **1239 mA** (6.1 W from VM) | **143 mA** (0.7 W): 760 mA for 3.75 µs of each 20 µs |
+| 2xAA-type, no resistor, 50 % | 620 mA | 74 mA |
+
+- With a resistive string the current passes the trip inside the blanking time, so the average is set by the blanking
+  (3.75/20), not by V_TRIP: the 160/200/240 mV corners give the same result. Peaks (~1.3 A) stay under OCP (2 A min).
+- So the hardware limit makes a resistorless string safe, not well-dimmed: the planned firmware per-output
+  `string type` profile sets the PWM ceiling.
 
 ## What can't be simulated here
 - **Firmware**: effects, PWM, sleep, and the BOOST_CTL/nSLEEP sequencing.
