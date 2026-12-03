@@ -1,32 +1,30 @@
 [
   {
-    "fileName": "fairy-lights-zigbee-diy-1.2.0.ota",
-    "fileVersion": 16908288,
-    "fileSize": 579710,
-    "url": "https://github.com/mrdarrengriffin/string-light-driver/releases/download/v0.3.0/fairy-lights-zigbee-diy-1.2.0.ota",
+    "fileName": "string-lights-zigbee-diy-1.2.1.ota",
+    "fileVersion": 16908544,
+    "fileSize": 579726,
+    "url": "https://github.com/mrdarrengriffin/string-light-driver/releases/download/v0.3.1/string-lights-zigbee-diy-1.2.1.ota",
     "imageType": 3841,
     "manufacturerCode": 4891,
-    "sha512": "6a946619178fb86780b4c7848131ee4438937674fac62fcadcebbe68cb9faa9cb6e5852d08b55b6cd5267cd5bacddd5b1174413b9e9c59df72fa841f341ae732",
-    "otaHeaderString": "FairyLights-diy 1.2.0",
-    "modelId": "FairyLights-C6",
+    "sha512": "d2f6ba42840ba5c6bef6ae0038315d8beeeb73fe53a9a97164c9cc9df580cf646becde5d57a87a4bafd94e731d4bcab5d42376d16cbd8fae78a9cbb021dc6f84",
+    "otaHeaderString": "StringLights-diy 1.2.1",
     "manufacturerName": [
       "mrdarrengriffin"
     ],
-    "releaseNotes": "https://github.com/mrdarrengriffin/string-light-driver/releases/tag/v0.3.0"
+    "releaseNotes": "https://github.com/mrdarrengriffin/string-light-driver/releases/tag/v0.3.1"
   },
   {
-    "fileName": "fairy-lights-zigbee-pcb-1.2.0.ota",
-    "fileVersion": 16908288,
-    "fileSize": 583870,
-    "url": "https://github.com/mrdarrengriffin/string-light-driver/releases/download/v0.3.0/fairy-lights-zigbee-pcb-1.2.0.ota",
+    "fileName": "string-lights-zigbee-pcb-1.2.1.ota",
+    "fileVersion": 16908544,
+    "fileSize": 583886,
+    "url": "https://github.com/mrdarrengriffin/string-light-driver/releases/download/v0.3.1/string-lights-zigbee-pcb-1.2.1.ota",
     "imageType": 3842,
     "manufacturerCode": 4891,
-    "sha512": "81d6e3094b408cd6cfaa41be0734608557ab00433ce2713e13cafca3d39c147d05003fd5d98eb3e6e2fe56c3bd64b433c742d2867ba158f5f82180b7871f709e",
-    "otaHeaderString": "FairyLights-pcb 1.2.0",
-    "modelId": "FairyLights-PCB",
+    "sha512": "71a9675525638874f68219cec3e887f7be528761a126e03d3ef985ffa7c95dbf2df6a15e53900e0713d378ecef5310d327de91d40cb01b07d86090d1a8bfb196",
+    "otaHeaderString": "StringLights-pcb 1.2.1",
     "manufacturerName": [
       "mrdarrengriffin"
     ],
-    "releaseNotes": "https://github.com/mrdarrengriffin/string-light-driver/releases/tag/v0.3.0"
+    "releaseNotes": "https://github.com/mrdarrengriffin/string-light-driver/releases/tag/v0.3.1"
   }
 ]
