@@ -28,6 +28,27 @@ single-cell LiPo over USB-C with the XIAO's own nPM1300 PMIC (with a real fuel g
 |---|---|
 | <img src="hardware/renders/board-top.png" width="360" alt="Top"> | <img src="hardware/renders/board-bottom.png" width="360" alt="Bottom"> |
 
+## Compatible lights
+Most battery string lights are a thin 2- or 3-wire copper string on 2xAA, 3xAA or 3xAAA. You cut off the original
+battery box and wire the string into the A1/A2 (and B1/B2) terminals. Set the string type in Home Assistant.
+
+| Type | Original power | Wiring | Supported | Notes |
+|---|---|---|---|---|
+| Copper/silver micro LEDs (20-100 LEDs) | 2xAA, 3xAA, 3xAAA | 2-wire, one direction | Yes | The most common type. |
+| "8-function" strings | 3xAA or USB | 2-wire, two directions (anti-parallel) | Yes | The board flips polarity, so both halves and all effects work. |
+| Two-channel strings | 3xAA or USB | 3-wire (common + 2 sets) | Yes | COM = A1, sets = B1 + B2. |
+| Two strings at once | any of the above | 2x 2-wire | Yes | A1+A2 and B1+B2, each dimmable on its own. |
+| 2xAA strings (3 V) | 2xAA | 2- or 3-wire | Yes | Use the "2xAA" string type (caps the drive). |
+| Coin-cell micro strings | CR2032 | 2-wire, usually no resistor | Yes, with care | Use the "coin cell" string type (low cap). |
+| Solar string lights | small panel + NiMH cell | 2-wire | Yes (the string) | The LEDs are normal; for solar charging use a USB-C solar panel on the board's USB-C. |
+| Long sets over ~300 mA per output (200+ LEDs) | 4xAA or USB | 2-wire | Partly | The current limit caps them, so they run dimmer. |
+| Addressable "RGB IC" / "dream colour" | USB 5 V | 2-3 wire data | No | Needs a data signal, not a driver. |
+| 4-wire RGB strings | USB / adaptor | 4-wire | No | |
+| Mains connectable outdoor sets | 24-31 V transformer | 2-wire | No | Need a higher voltage than the board makes. |
+
+Not sure what you have? Swap the two wires on the original battery box: if the string still lights (other LEDs), it's
+two-way; if it goes dark, it's one-way.
+
 ## Firmware
 - **Zigbee for the nRF54LM20A** (`firmware/zigbee-nrf/`, nRF Connect SDK): dimmable light, 24 effects, auto-off,
   identify, battery %, Zigbee OTA. Works with ZHA and Zigbee2MQTT. Optional dusk mode with a USB-C solar panel.
