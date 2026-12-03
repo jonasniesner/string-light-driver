@@ -1,0 +1,10 @@
+---
+// Image with a caption. src is an imported image.
+import { Image } from 'astro:assets';
+interface Props { src: ImageMetadata; alt: string; caption?: string; dark?: boolean; }
+const { src, alt, caption, dark = true } = Astro.props;
+---
+<figure class={`fig${dark ? ' fig-dark' : ''}`}>
+  <Image src={src} alt={alt} widths={[600, 1000, 1500]} sizes="(max-width: 800px) 100vw, 760px" />
+  {(caption || Astro.slots.has('default')) && <figcaption>{caption}<slot /></figcaption>}
+</figure>

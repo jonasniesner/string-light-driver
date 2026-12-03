@@ -13,6 +13,6 @@ Third-party files keep their own licences:
 - `firmware/zigbee/main/ota_file_parser.c/.h`: from Espressif's esp-zigbee-sdk examples (public domain / CC0).
 - `docs/public/fonts/Greybeard-11px*.ttf`: the same Greybeard font, MIT.
 - `docs/public/vendor/kicanvas/kicanvas.js`: KiCanvas, MIT (Alethea Katherine Flowers), see its `LICENSE.md`.
-- Fetched at build time from npm, not committed: Geist and Geist Mono (OFL-1.1), Google model-viewer (Apache-2.0), three.js Draco decoder (Apache-2.0 / MIT), ESP Web Tools (Apache-2.0). The site is built with Astro and Starlight (MIT).
+- Fetched at build time from npm, not committed: Geist and Geist Mono (OFL-1.1), Google model-viewer (Apache-2.0), three.js Draco decoder (Apache-2.0 / MIT), ESP Web Tools (Apache-2.0). The site is built with Astro (MIT) and searched with Pagefind (MIT).
 
 Source location (CERN-OHL-P): <https://github.com/mrdarrengriffin/fairy-light-driver>

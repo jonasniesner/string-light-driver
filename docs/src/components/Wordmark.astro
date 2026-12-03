@@ -1,0 +1,8 @@
+---
+import { url } from '../lib/site';
+---
+<a class="wordmark" href={url()} aria-label="Fairy-light driver, home"><span class="wm-dot" aria-hidden="true"></span>fairy-light driver</a>
+<style>
+  .wordmark { display: inline-flex; align-items: center; gap: 10px; font-family: var(--pixel); font-size: 21px; line-height: 1; color: var(--fg); text-decoration: none; -webkit-font-smoothing: none; white-space: nowrap; }
+  .wm-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 3px color-mix(in srgb, var(--amber) 18%, transparent); }
+</style>

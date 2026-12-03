@@ -3,20 +3,19 @@ title: Ordering from JLCPCB
 description: Upload the Gerbers, BOM and placement file, check the part rotations, and order assembled boards.
 ---
 
-import { Aside, Steps, FileTree } from '@astrojs/starlight/components';
+import { Aside, Steps } from '../../../components/ui';
 
 The fab files are in [`hardware/fab/`](https://github.com/mrdarrengriffin/fairy-light-driver/tree/main/hardware/fab).
 Download the three files below (on GitHub: open each, then **Download raw file**).
 
-<FileTree>
-- hardware/fab/
-  - fairy-light-driver-gerbers.zip Gerbers and drill
-  - fairy-light-driver-bom.csv BOM with LCSC part numbers
-  - fairy-light-driver-cpl.csv placement (positions and rotations)
-</FileTree>
+| File in `hardware/fab/` | What it is |
+|---|---|
+| `fairy-light-driver-gerbers.zip` | Gerbers and drill |
+| `fairy-light-driver-bom.csv` | BOM with LCSC part numbers |
+| `fairy-light-driver-cpl.csv` | Placement (positions and rotations) |
 
 <Aside type="caution">
-v0.3 hasn't been ordered yet, so nobody has been through this with these exact files. If you go first, check the
+I ordered the first v0.3 prototypes with these files on 3 December 2026; they haven't arrived yet. Check the
 placement preview carefully and tell me how it went in an [issue](https://github.com/mrdarrengriffin/fairy-light-driver/issues).
 </Aside>
 

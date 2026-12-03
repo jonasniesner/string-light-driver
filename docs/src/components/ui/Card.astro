@@ -1,0 +1,6 @@
+---
+interface Props { title: string; }
+const { title } = Astro.props;
+---
+<div class="card"><p class="card-t">{title}</p><slot /></div>
+<style is:global>.card { padding: 16px 0; border-bottom: 1px solid var(--line); } .card-t { color: var(--fg); font-weight: 600; margin: 0 0 4px; }</style>

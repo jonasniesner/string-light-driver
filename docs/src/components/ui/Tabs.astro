@@ -1,0 +1,45 @@
+---
+// Tabs built from the TabItem children on the client. Without JS every panel shows, each with its label.
+interface Props { syncKey?: string; }
+const { syncKey } = Astro.props;
+---
+<div class="tabs" data-sync={syncKey}>
+  <div class="tab-list" role="tablist"></div>
+  <slot />
+</div>
+<script>
+  let n = 0;
+  document.querySelectorAll<HTMLElement>('.tabs').forEach((root) => {
+    const list = root.querySelector<HTMLElement>('.tab-list')!;
+    const panels = [...root.querySelectorAll<HTMLElement>(':scope > .tab-panel')];
+    const btns = panels.map((p, i) => {
+      const id = `tab-${++n}`;
+      const b = document.createElement('button');
+      b.type = 'button'; b.role = 'tab'; b.id = id; b.textContent = p.dataset.label ?? `Tab ${i + 1}`;
+      p.setAttribute('role', 'tabpanel'); p.setAttribute('aria-labelledby', id); p.tabIndex = 0;
+      list.append(b); return b;
+    });
+    const show = (i: number, focus = false) => {
+      btns.forEach((b, j) => { b.setAttribute('aria-selected', String(i === j)); b.tabIndex = i === j ? 0 : -1; panels[j].hidden = i !== j; });
+      if (focus) btns[i].focus();
+    };
+    btns.forEach((b, i) => {
+      b.addEventListener('click', () => show(i));
+      b.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight') show((i + 1) % btns.length, true);
+        if (e.key === 'ArrowLeft') show((i - 1 + btns.length) % btns.length, true);
+      });
+    });
+    root.classList.add('js');
+    show(0);
+  });
+</script>
+<style is:global>
+  .tabs { margin: 22px 0 28px; }
+  .tab-list { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin-bottom: 18px; overflow-x: auto; }
+  .tab-list button { font: 500 14px/1 var(--sans); color: var(--muted); background: none; border: 0; border-bottom: 2px solid transparent; padding: 10px 14px 11px; margin-bottom: -1px; cursor: pointer; white-space: nowrap; }
+  .tab-list button:hover { color: var(--fg); }
+  .tab-list button[aria-selected='true'] { color: var(--fg); border-bottom-color: var(--fg); }
+  .tabs:not(.js) .tab-panel::before { content: attr(data-label); display: block; font: 500 11.5px/1 var(--mono); text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: 18px 0 8px; }
+  .tab-panel:focus-visible { outline-offset: 6px; }
+</style>

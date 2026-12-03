@@ -1,0 +1,98 @@
+---
+// The board BOM, generated at build time from hardware/fab/fairy-light-driver-bom.csv (JLCPCB format:
+// Comment, Designator, Footprint, LCSC Part #), so the page can never drift from the fab files.
+import { parseCsv } from '../lib/csv';
+import csv from '../../../hardware/fab/fairy-light-driver-bom.csv?raw';
+
+const [head, ...body] = parseCsv(csv);
+const col = (name: string) => head.findIndex((h) => h.trim().toLowerCase() === name.toLowerCase());
+const iC = col('Comment'), iD = col('Designator'), iF = col('Footprint'), iL = col('LCSC Part #');
+
+const handSolder = new Set(['J1', 'J2', 'J4', 'J5']);
+const notes: Record<string, string> = {
+  J1: 'Through-hole: JLCPCB fits it, or untick it and solder it yourself', J2: 'Through-hole: JLCPCB fits it, or untick it and solder it yourself',
+  J4: 'Through-hole: JLCPCB fits it, or untick it and solder it yourself', J5: 'Through-hole: JLCPCB fits it, or untick it and solder it yourself',
+  J3: 'Battery: 1S LiPo only, pin 1 = −', U3: 'Fallback if out of stock: BQ24073RGTR (C15220)',
+  R13: 'Sets charge current; 3.6 kΩ for cells under 1000 mAh', R17: 'Output current sense (~300 mA limit)',
+};
+const pkg = (f: string) => {
+  const chip = f.match(/^(?:C|R|L|LED|Fuse)_(\d{4})_\d{4}Metric/); if (chip) return chip[1];
+  const m: [RegExp, string][] = [
+    [/^PinSocket_1x(\d+)_P2\.54mm/, '1×$1 socket'], [/^JST_PH_B2B-PH-SM4-TB/, 'JST-PH 2-pin SMD'],
+    [/^TerminalBlock_KF350-3\.5-2P/, 'KF350 2-pin'], [/^L_Changjiang_FNR3015S/, '3015'], [/^SW_SPDT_PCM12/, 'PCM12 SPDT'],
+    [/^HTSSOP-16/, 'HTSSOP-16'], [/^VQFN-16/, 'VQFN-16 3×3'], [/^D_(.*)/, '$1'],
+  ];
+  for (const [re, out] of m) if (re.test(f)) return f.replace(re, out).replace(/_.*/, '');
+  return f;
+};
+const natural = (a: string, b: string) => a.localeCompare(b, 'en', { numeric: true });
+const rows = body.filter((r) => r[iD]).map((r) => {
+  const refs = r[iD].split(',').map((s) => s.trim()).filter(Boolean).sort(natural);
+  const lcsc = (r[iL] ?? '').trim();
+  const note = refs.map((x) => notes[x]).filter(Boolean)[0] ?? '';
+  return { refs, value: r[iC].trim(), pkg: pkg(r[iF].trim()), footprint: r[iF].trim(), qty: refs.length, lcsc, note, hand: refs.some((x) => handSolder.has(x)) };
+}).sort((a, b) => natural(a.refs[0], b.refs[0]));
+const total = rows.reduce((n, r) => n + r.qty, 0);
+
+const extra = [
+  { refs: ['—'], value: 'Seeed XIAO ESP32-C6', pkg: 'Module', qty: '1', note: 'Plugs into J1/J2. Flash it first.', href: 'https://wiki.seeedstudio.com/xiao_esp32c6_getting_started/' },
+  { refs: ['—'], value: '1S LiPo, 3.7 V, JST-PH 2.0', pkg: 'Cell', qty: '1', note: '1000-2500 mAh, with its own protection (PCM). 1S only.' },
+  { refs: ['—'], value: 'Fairy-light string', pkg: '2- or 3-wire', qty: '1-2', note: 'See Supported string lights.' },
+  { refs: ['—'], value: 'M2 × 6 pan-head self-tapper', pkg: 'Screw', qty: '4', note: 'Board to case lid (optional case)' },
+  { refs: ['—'], value: 'M2 × 8 countersunk self-tapper', pkg: 'Screw', qty: '3', note: 'Case lid to base (optional case)' },
+];
+---
+<div class="bom not-content">
+  <div class="bom-meta">
+    <span class="label">{rows.length} lines · {total} parts</span>
+    <a class="label" href="https://github.com/mrdarrengriffin/fairy-light-driver/blob/main/hardware/fab/fairy-light-driver-bom.csv">Source CSV</a>
+  </div>
+  <div class="bom-scroll" tabindex="0" role="region" aria-label="Bill of materials">
+    <table>
+      <thead><tr><th>Ref(s)</th><th>Value</th><th>Package</th><th class="n">Qty</th><th>LCSC</th><th>Notes</th></tr></thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr class={r.hand ? 'hand' : undefined}>
+            <td class="ref">{r.refs.join(', ')}</td>
+            <td>{r.value}</td>
+            <td class="pk" title={r.footprint}>{r.pkg}</td>
+            <td class="n">{r.qty}</td>
+            <td class="lc">{r.lcsc ? <a href={`https://jlcpcb.com/partdetail/${r.lcsc}`}>{r.lcsc}</a> : '—'}</td>
+            <td class="nt">{r.hand && <span class="tag">Hand-solder option</span>}{r.note}</td>
+          </tr>
+        ))}
+        <tr class="sep"><th colspan="6" scope="rowgroup">Parts you add</th></tr>
+        {extra.map((r) => (
+          <tr>
+            <td class="ref">{r.refs.join(', ')}</td>
+            <td>{r.href ? <a href={r.href}>{r.value}</a> : r.value}</td>
+            <td class="pk">{r.pkg}</td>
+            <td class="n">{r.qty}</td>
+            <td class="lc">—</td>
+            <td class="nt">{r.note}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<style>
+  .bom { margin: 20px 0 28px; }
+  .bom-meta { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+  .bom-meta a { text-decoration: none; } .bom-meta a:hover { color: var(--fg); }
+  .bom-scroll { overflow: auto; max-height: min(80vh, 900px); border: 1px solid var(--line); border-radius: 8px; overscroll-behavior-x: contain; }
+  table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 14px; line-height: 1.45; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 9px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  thead th { position: sticky; top: 0; z-index: 1; background: var(--bg-2); color: var(--muted); font: 500 11.5px/1.4 var(--mono); letter-spacing: .07em; text-transform: uppercase; white-space: nowrap; border-bottom-color: var(--line-2); }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr:hover td { background: var(--tint); }
+  .ref { font-family: var(--mono); font-size: 13px; color: var(--fg); min-width: 120px; }
+  td:nth-child(2) { color: var(--fg); min-width: 130px; }
+  .pk { color: var(--muted); white-space: nowrap; }
+  .n { text-align: right; font-family: var(--mono); font-size: 13px; }
+  .lc { font-family: var(--mono); font-size: 13px; white-space: nowrap; }
+  .nt { color: var(--fg-2); min-width: 260px; }
+  .tag { display: inline-block; margin: 0 8px 4px 0; font: 500 11px/1 var(--mono); letter-spacing: .04em; padding: 4px 7px; border-radius: 99px; background: var(--accent-lo); color: var(--accent-hi); white-space: nowrap; }
+  .sep th { background: var(--bg-2); color: var(--muted); font: 500 11.5px/1.4 var(--mono); letter-spacing: .07em; text-transform: uppercase; padding-top: 10px; }
+</style>

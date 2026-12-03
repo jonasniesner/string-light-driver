@@ -1,0 +1,8 @@
+---
+import Icon from '../Icon.astro';
+interface Props { href: string; variant?: 'primary' | 'secondary'; icon?: string; }
+const { href, variant = 'primary', icon } = Astro.props;
+const ext = icon === 'external';
+---
+<a class={`btn ${variant === 'primary' ? 'primary' : ''} link-btn`} href={href}><slot />{ext ? <Icon name="external" size={14} /> : <Icon name="arrow" size={14} />}</a>
+<style is:global>.link-btn { margin: 6px 8px 6px 0; text-decoration: none !important; }</style>

@@ -166,34 +166,32 @@ const firmware = [
 
 <style is:global>
   .flasher { margin: 1.5rem 0 2rem; display: flex; flex-direction: column; gap: 1.75rem; }
-  .fl-step h3 { display: flex; align-items: center; gap: 0.6rem; font-size: 1.15rem; font-weight: 600; color: var(--sl-color-white); margin: 0 0 0.75rem; }
-  .fl-n { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--sl-color-gray-6); border: 1px solid var(--sl-color-gray-5); font-size: 0.85rem; }
+  .fl-step h3 { display: flex; align-items: center; gap: 0.6rem; font-size: 1.15rem; font-weight: 600; color: var(--fg); margin: 0 0 0.75rem; }
+  .fl-n { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--bg-2); border: 1px solid var(--line-2); font-size: 0.85rem; }
   .fl-options { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
-  .fl-opt { position: relative; display: flex; gap: 0.85rem; align-items: flex-start; padding: 0.9rem; border: 1px solid var(--sl-color-gray-5); border-radius: 8px; cursor: pointer; background: var(--sl-color-black); transition: border-color .15s, background .15s; }
-  .fl-opt:hover { border-color: var(--sl-color-gray-3); }
-  .fl-opt:has(input:checked) { border-color: var(--sl-color-accent); background: color-mix(in srgb, var(--sl-color-accent) 7%, var(--sl-color-black)); }
-  .fl-opt:has(input:focus-visible) { outline: 2px solid var(--sl-color-accent); outline-offset: 2px; }
+  .fl-opt { position: relative; display: flex; gap: 0.85rem; align-items: flex-start; padding: 0.9rem; border: 1px solid var(--line-2); border-radius: 8px; cursor: pointer; background: var(--bg); transition: border-color .15s, background .15s; }
+  .fl-opt:hover { border-color: var(--muted); }
+  .fl-opt:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--bg)); }
+  .fl-opt:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
   .fl-opt input { position: absolute; opacity: 0; pointer-events: none; }
   .fl-opt.off { opacity: 0.7; }
   .fl-diy { width: 96px; flex: none; } .fl-diy .diy-wiring { margin: 0; } .fl-diy svg { height: 72px; }
   .fl-hw img { width: 96px; height: 72px; object-fit: contain; background: #111; border-radius: 6px; flex: none; }
-  .fl-txt { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.875rem; color: var(--sl-color-gray-2); min-width: 0; }
-  .fl-txt strong { color: var(--sl-color-white); font-size: 0.95rem; font-weight: 600; }
+  .fl-txt { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.875rem; color: var(--fg-2); min-width: 0; }
+  .fl-txt strong { color: var(--fg); font-size: 0.95rem; font-weight: 600; }
   .fl-txt ul { margin: 0.25rem 0 0; padding-left: 1.1rem; }
   .fl-txt li { margin: 0.1rem 0; }
-  .fl-badge { display: inline-block; margin-left: 0.35rem; font-size: 0.72rem; font-weight: 500; padding: 0.1rem 0.45rem; border-radius: 99px; background: var(--sl-color-gray-6); color: var(--sl-color-gray-2); vertical-align: 0.1em; }
-  .fl-fw:first-child .fl-badge { background: var(--sl-color-accent-low); color: var(--sl-color-accent-high); }
-  .fl-ver { font-family: var(--sl-font-mono); font-size: 0.8rem; color: var(--sl-color-gray-3); }
-  .fl-soon { font-style: normal; font-size: 0.8rem; color: var(--sl-color-gray-3); }
-  .fl-hint { font-size: 0.85rem; color: var(--sl-color-gray-3); margin: 0.75rem 0 0; }
-  .fl-hint a, .fl-none a { color: var(--sl-color-text-accent); }
-  .fl-install { padding: 1rem 1.1rem; border-radius: 8px; background: var(--sl-color-gray-6); }
-  .fl-summary { margin: 0 0 0.75rem; color: var(--sl-color-white); }
-  .fl-none { margin: 0; font-size: 0.9rem; color: var(--sl-color-gray-2); }
-  .fl-go { font: 600 0.95rem/1 var(--sl-font); padding: 0.75rem 1.1rem; border-radius: 6px; border: 0; background: var(--sl-color-accent); color: #1a1205; cursor: pointer; }
-  .fl-go:hover { background: var(--sl-color-accent-high); }
-  :root[data-theme='light'] .fl-go { color: #fff; }
-  :root[data-theme='light'] .fl-go:hover { background: var(--sl-color-accent-high); }
-  .fl-button [slot='unsupported'], .fl-button [slot='not-allowed'] { color: var(--sl-color-gray-2); font-size: 0.9rem; }
+  .fl-badge { display: inline-block; margin-left: 0.35rem; font-size: 0.72rem; font-weight: 500; padding: 0.1rem 0.45rem; border-radius: 99px; background: var(--bg-2); color: var(--fg-2); vertical-align: 0.1em; }
+  .fl-fw:first-child .fl-badge { background: var(--accent-lo); color: var(--accent-hi); }
+  .fl-ver { font-family: var(--mono); font-size: 0.8rem; color: var(--muted); }
+  .fl-soon { font-style: normal; font-size: 0.8rem; color: var(--muted); }
+  .fl-hint { font-size: 0.85rem; color: var(--muted); margin: 0.75rem 0 0; }
+  .fl-hint a, .fl-none a { color: var(--fg); }
+  .fl-install { padding: 1rem 1.1rem; border-radius: 8px; background: var(--bg-2); }
+  .fl-summary { margin: 0 0 0.75rem; color: var(--fg); }
+  .fl-none { margin: 0; font-size: 0.9rem; color: var(--fg-2); }
+  .fl-go { font: 500 15px/1 var(--sans); padding: 12px 18px; border-radius: 7px; border: 1px solid var(--fg); background: var(--fg); color: var(--bg); cursor: pointer; }
+  .fl-go:hover { background: var(--fg-2); border-color: var(--fg-2); }
+  .fl-button [slot='unsupported'], .fl-button [slot='not-allowed'] { color: var(--fg-2); font-size: 0.9rem; }
   @media (max-width: 40rem) { .fl-options { grid-template-columns: 1fr; } }
 </style>

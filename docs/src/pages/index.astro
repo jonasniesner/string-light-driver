@@ -1,0 +1,198 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import Board3D from '../components/Board3D.astro';
+import PowerFlow from '../components/PowerFlow.astro';
+import Icon from '../components/Icon.astro';
+import { url, repo } from '../lib/site';
+import bottom from '../../../hardware/renders/board-bottom.png';
+
+const specs = [
+  ['Module', 'Seeed XIAO ESP32-C6, on sockets'],
+  ['Radio', 'Zigbee 3.0 sleepy end device, or Wi-Fi (ESPHome)'],
+  ['Battery', '1S LiPo, 3.7 V, JST-PH 2.0'],
+  ['Charging', 'USB-C, about 0.5 A, power path'],
+  ['Outputs', '2 × 2-wire or 1 × 3-wire string, 4.71 V'],
+  ['Current limit', 'About 300 mA per output'],
+  ['Standby', 'About 12 µA board + radio polling'],
+  ['Switch off', '≤ 1 µA, cell disconnected'],
+  ['Board', '55 × 30 mm, 2 layers, 4 × M2 holes'],
+  ['Parts cost', 'About US$3.11 at quantity 100'],
+];
+const features = [
+  ['Zigbee or ESPHome', 'Pairs with ZHA or Zigbee2MQTT as an ordinary dimmable light, or runs ESPHome over Wi-Fi.'],
+  ['Months on a battery', 'As a sleepy Zigbee end device the board idles at about 12 µA plus the radio polling its parent.'],
+  ['Charges over USB-C', 'A TI BQ24072 power-path charger runs the lights from USB first and charges the cell with the rest.'],
+  ['Steady brightness', 'A TPS61023 boost holds the strings at 4.71 V, a fresh 3xAA pack, on USB and on battery alike.'],
+  ['Two strings', 'Two 2-wire strings (one-way or two-way) or one 3-wire string through a DRV8833 H-bridge.'],
+  ['24 effects on the device', 'From Steady and Slo-Glo to Candle, Sunrise and Morse, running locally with no hub traffic.'],
+];
+const timeline = [
+  ['Done', 'Hand-wired prototype', 'XIAO ESP32-C6 and a DRV8833 breakout, running both firmwares.'],
+  ['Done', 'v0.3 design', 'Schematic and layout, DRC clean with schematic parity, fab files in the repo.'],
+  ['Done', 'Firmware 1.2.0', 'Zigbee and ESPHome builds for the PCB and the hand-wired board.'],
+  ['Now', 'Prototype ordered', 'Ordered from JLCPCB on 3 December 2026: 5 boards, 2 assembled.'],
+  ['Next', 'Bring-up', 'Bench tests, the PCB firmware on real hardware, case fit check.'],
+];
+const docs = [
+  ['Getting started', 'getting-started/', 'What you need and the order to do things in'],
+  ['Hardware overview', 'hardware/', 'Power path, the 3V3 feed and current limits'],
+  ['Build guide', 'build/pcb/', 'Order the PCB, or hand-wire one from a breakout'],
+  ['Web flasher', 'firmware/flash/', 'Install Zigbee or ESPHome from the browser'],
+  ['Schematic & PCB', 'hardware/schematic-pcb/', 'The KiCad files, interactive, plus the 3D model'],
+  ['Battery & safety', 'guides/battery/', 'Cells, charging, storage and protection'],
+];
+---
+<Base title="Smart battery fairy lights on Zigbee or ESPHome" active="home">
+  <main id="content" data-pagefind-body>
+    <section class="hero container">
+      <div class="hero-text">
+        <p class="label status"><span class="live" aria-hidden="true"></span>Open hardware · v0.3 prototype ordered</p>
+        <h1>Fairy-light driver</h1>
+        <p class="pitch">An open-source board that turns battery-box fairy lights into Zigbee or ESPHome smart lights.</p>
+        <div class="actions">
+          <a class="btn primary" href={url('firmware/flash/')}><Icon name="bolt" size={15} />Flash firmware</a>
+          <a class="btn" href={url('getting-started/')}>Build one<Icon name="arrow" size={15} /></a>
+        </div>
+        <p class="meta">Built around the Seeed XIAO ESP32-C6 · <a href={repo}>Source on GitHub</a></p>
+      </div>
+      <div class="hero-visual">
+        <Board3D ratio="5 / 4" />
+      </div>
+    </section>
+
+    <section class="sec container split" aria-labelledby="specs-h">
+      <div class="sec-head">
+        <p class="label">Specifications</p>
+        <h2 id="specs-h">v0.3 at a glance</h2>
+        <p class="sub">Measured figures will replace the design estimates once the prototypes are built. Full detail in the <a href={url('hardware/')}>hardware overview</a>.</p>
+      </div>
+      <dl class="spec-table">
+        {specs.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
+      </dl>
+    </section>
+
+    <section class="sec container" aria-labelledby="what-h">
+      <div class="sec-head wide">
+        <p class="label">What it does</p>
+        <h2 id="what-h">Smart lights that last on a battery</h2>
+        <p class="sub">Battery fairy lights aren't smart: you forget to turn them off, and changing the mode means finding the box. An ESP32 fixes that, but on Wi-Fi the cell lasts days. This board runs the XIAO as a sleepy Zigbee end device instead.</p>
+      </div>
+      <ul class="features">
+        {features.map(([t, d], i) => <li><span class="f-n mono">{String(i + 1).padStart(2, '0')}</span><h3>{t}</h3><p>{d}</p></li>)}
+      </ul>
+    </section>
+
+    <section class="band" aria-label="Bottom of the board">
+      <div class="container">
+        <Image src={bottom} alt="Bottom of the board with a block diagram, pin map, string wiring and labelled test points in the silkscreen" widths={[800, 1200, 1800, 2384]} sizes="(max-width: 1280px) 100vw, 1216px" class="band-img" />
+        <p class="band-cap"><span class="mono">Bottom</span> The back of the board carries its own notes: a block diagram, wiring for 2-wire and 3-wire strings, and labelled test points.</p>
+      </div>
+    </section>
+
+    <section class="sec container" aria-labelledby="power-h">
+      <div class="sec-head wide">
+        <p class="label">How it works</p>
+        <h2 id="power-h">Where the power goes</h2>
+        <p class="sub">Pick a state: the amber paths carry power. USB always runs the load first and the cell takes what's left. <a href={url('hardware/#how-it-works')}>How it works</a></p>
+      </div>
+      <PowerFlow place="" />
+    </section>
+
+    <section class="sec container split" aria-labelledby="status-h">
+      <div class="sec-head">
+        <p class="label">Status</p>
+        <h2 id="status-h">Prototype ordered</h2>
+        <p class="sub">The hand-wired version works today with both firmwares. The first v0.3 boards are on their way from JLCPCB; nothing on the PCB is tested yet. <a href={url('reference/roadmap/')}>Roadmap</a></p>
+      </div>
+      <ol class="timeline">
+        {timeline.map(([s, t, d]) => <li class={s.toLowerCase()}><span class="t-s label">{s}</span><div><p class="t-t">{t}</p><p class="t-d">{d}</p></div></li>)}
+      </ol>
+    </section>
+
+    <section class="sec container" aria-labelledby="docs-h">
+      <div class="sec-head wide">
+        <p class="label">Documentation</p>
+        <h2 id="docs-h">Build it, flash it, pair it</h2>
+      </div>
+      <ul class="doc-list">
+        {docs.map(([t, h, d]) => <li><a href={url(h)}><span class="dl-t">{t}</span><span class="dl-d">{d}</span><Icon name="arrow" class="dl-a" /></a></li>)}
+      </ul>
+    </section>
+  </main>
+</Base>
+
+<style>
+  .hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 56px; align-items: center; padding-top: 72px; padding-bottom: 24px; }
+  .status { display: flex; align-items: center; gap: 10px; margin: 0; }
+  .live { width: 7px; height: 7px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 3px color-mix(in srgb, var(--amber) 20%, transparent); flex: none; }
+  .hero h1 { font: 600 clamp(42px, 5.6vw, 72px)/1 var(--sans); letter-spacing: -0.045em; color: var(--fg); margin: 22px 0 20px; }
+  .pitch { font-size: clamp(18px, 1.6vw, 21px); line-height: 1.5; color: var(--fg-2); margin: 0 0 30px; max-width: 28em; text-wrap: pretty; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .meta { font-size: 13.5px; color: var(--muted); margin: 26px 0 0; }
+  .meta a { color: var(--fg-2); }
+  .hero-visual :global(.b3d) { margin: 0; }
+  @media (max-width: 640px) { .hero-visual :global(.b3d) { aspect-ratio: 1 / 1; } }
+
+  .sec { padding-top: 120px; }
+  .sec h2 { font: 600 clamp(28px, 3.2vw, 38px)/1.12 var(--sans); letter-spacing: -0.03em; color: var(--fg); margin: 16px 0 14px; text-wrap: balance; }
+  .sec-head .label { margin: 0; }
+  .sub { color: var(--muted); margin: 0; max-width: 40em; text-wrap: pretty; }
+  .sec-head.wide { margin-bottom: 40px; }
+  .split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 56px; align-items: start; }
+
+  .spec-table { margin: 0; border-top: 1px solid var(--line-2); }
+  .spec-table div { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 24px; padding: 13px 0; border-bottom: 1px solid var(--line); }
+  .spec-table dt { font: 500 11.5px/1.9 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .spec-table dd { margin: 0; color: var(--fg); font-size: 15px; font-variant-numeric: tabular-nums; }
+
+  .features { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line-2); }
+  .features li { padding: 24px 28px 30px 0; border-bottom: 1px solid var(--line); }
+  .features li:not(:nth-child(3n + 1)) { padding-left: 28px; border-left: 1px solid var(--line); }
+  .f-n { font-size: 12px; color: var(--muted); }
+  .features h3 { font: 600 17px/1.3 var(--sans); color: var(--fg); margin: 14px 0 8px; letter-spacing: -0.01em; }
+  .features p { margin: 0; font-size: 15px; color: var(--fg-2); }
+
+  .band { margin-top: 120px; background: var(--canvas); padding: 56px 0 32px; }
+  .band-img { width: 100%; max-width: 1060px; height: auto; display: block; margin: 0 auto; }
+  .band-cap { color: #8f8e89; font-size: 13.5px; margin: 18px auto 0; max-width: 1060px; }
+  .band-cap .mono { color: #d6d5d0; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; margin-right: 10px; }
+
+  .timeline { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line-2); }
+  .timeline li { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 20px; padding: 15px 0; border-bottom: 1px solid var(--line); }
+  .t-s { padding-top: 4px; }
+  .timeline .now .t-s { color: var(--accent); }
+  .timeline .now .t-s::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--amber); margin-right: 7px; vertical-align: 1px; }
+  .timeline .next { opacity: .75; }
+  .t-t { margin: 0; color: var(--fg); font-weight: 500; }
+  .t-d { margin: 2px 0 0; font-size: 14.5px; color: var(--muted); }
+
+  .doc-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: 56px; border-top: 1px solid var(--line-2); }
+  .doc-list a { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: 17px 0; border-bottom: 1px solid var(--line); text-decoration: none; }
+  .dl-t { color: var(--fg); font-weight: 500; }
+  .dl-d { color: var(--muted); font-size: 14.5px; grid-row: 2; }
+  .doc-list :global(.dl-a) { grid-row: 1 / span 2; grid-column: 2; align-self: center; color: var(--muted); transition: transform .15s, color .15s; }
+  .doc-list a:hover :global(.dl-a) { transform: translateX(3px); color: var(--fg); }
+  .doc-list a:hover .dl-t { text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
+
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: minmax(0, 1fr); gap: 36px; padding-top: 48px; }
+    .hero-text { max-width: 640px; }
+  }
+  @media (max-width: 1080px) {
+    .hero { gap: 40px; }
+    .split { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+    .features { grid-template-columns: 1fr 1fr; }
+    .features li, .features li:not(:nth-child(3n + 1)) { padding: 22px 24px 26px 0; border-left: 0; }
+    .features li:nth-child(2n) { padding-left: 24px; border-left: 1px solid var(--line); }
+  }
+  @media (max-width: 640px) {
+    .hero { padding-top: 32px; }
+    .sec { padding-top: 88px; }
+    .band { margin-top: 88px; padding: 28px 0 20px; }
+    .features, .doc-list { grid-template-columns: minmax(0, 1fr); }
+    .features li:nth-child(2n) { padding-left: 0; border-left: 0; }
+    .spec-table div { grid-template-columns: 112px minmax(0, 1fr); gap: 14px; }
+    .actions .btn { flex: 1; }
+  }
+</style>

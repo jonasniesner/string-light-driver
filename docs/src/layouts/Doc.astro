@@ -1,0 +1,152 @@
+---
+import Base from './Base.astro';
+import Icon from '../components/Icon.astro';
+import { sidebar, flat } from '../lib/nav';
+import { url, repo } from '../lib/site';
+interface Props { title: string; description?: string; slug: string; headings?: { depth: number; slug: string; text: string }[]; toc?: boolean; wide?: boolean; editPath: string; }
+const { title, description, slug, headings = [], toc = true, wide = false, editPath } = Astro.props;
+const tocItems = headings.filter((x) => x.depth === 2 || x.depth === 3).map((x) => ({ ...x, text: x.text.replace(/#$/, '').trim() }));
+const showToc = toc && tocItems.length > 1;
+const idx = flat.findIndex((n) => n.slug === slug);
+const prev = idx > 0 ? flat[idx - 1] : null;
+const next = idx >= 0 && idx < flat.length - 1 ? flat[idx + 1] : null;
+const group = sidebar.find((g) => g.items.some((i) => i.slug === slug));
+const active = slug === 'firmware/flash' ? 'flasher' : slug.startsWith('hardware') ? 'hardware' : slug.startsWith('firmware') ? 'firmware' : 'docs';
+const current = flat[idx]?.label ?? title;
+---
+<Base title={title} description={description} active={active}>
+  <div class={`container doc${showToc ? '' : ' no-toc'}${wide ? ' wide' : ''}`}>
+    <aside class="doc-side" aria-label="Documentation">
+      <div class="doc-menu">
+        <button class="dm-btn" type="button" aria-expanded="false" aria-controls="side-nav"><span class="dm-l"><span class="label">{group?.label ?? 'Docs'}</span><span class="dm-cur">{current}</span></span><Icon name="chevron" class="dm-chev" /></button>
+        <nav class="side-nav" id="side-nav" aria-label="Docs">
+          {sidebar.map((g) => (
+            <div class="sn-group">
+              <p class="label sn-label">{g.label}</p>
+              <ul>
+                {g.items.map((i) => <li><a href={url(`${i.slug}/`)} aria-current={i.slug === slug ? 'page' : undefined}>{i.label}</a></li>)}
+              </ul>
+            </div>
+          ))}
+        </nav>
+      </div>
+    </aside>
+
+    <main class="doc-main" id="content">
+      <article class="prose" data-pagefind-body>
+        <header class="doc-head">
+          {group && <p class="label doc-eyebrow" data-pagefind-ignore>{group.label}</p>}
+          <h1>{title}</h1>
+          {description && <p class="lede">{description}</p>}
+        </header>
+        <slot />
+      </article>
+      <footer class="doc-foot" data-pagefind-ignore>
+        <a class="edit" href={`${repo}/edit/main/${editPath}`}><Icon name="edit" size={14} />Edit this page on GitHub</a>
+        <nav class="pager" aria-label="Previous and next page">
+          {prev ? <a class="pv" href={url(`${prev.slug}/`)}><span class="label"><Icon name="arrow-left" size={12} />Previous</span><span class="pt">{prev.label}</span></a> : <span />}
+          {next ? <a class="nx" href={url(`${next.slug}/`)}><span class="label">Next<Icon name="arrow" size={12} /></span><span class="pt">{next.label}</span></a> : <span />}
+        </nav>
+      </footer>
+    </main>
+
+    {showToc && (
+      <aside class="doc-toc" aria-label="On this page">
+        <p class="label">On this page</p>
+        <ul>
+          <li><a href="#content" class="top">Overview</a></li>
+          {tocItems.map((x) => <li class={`d${x.depth}`}><a href={`#${x.slug}`}>{x.text}</a></li>)}
+        </ul>
+      </aside>
+    )}
+  </div>
+
+  <script>
+    // Copy buttons on code blocks (markup is added at build time).
+    document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((b) => {
+      const lab = b.querySelector('span')!;
+      b.addEventListener('click', async () => {
+        const code = b.closest('.code')?.querySelector('pre code') as HTMLElement | null;
+        try { await navigator.clipboard.writeText(code?.innerText ?? ''); lab.textContent = 'Copied'; }
+        catch { lab.textContent = 'Press Ctrl+C'; }
+        setTimeout(() => (lab.textContent = 'Copy'), 1600);
+      });
+    });
+    // On-page TOC: highlight the section in view.
+    const links = [...document.querySelectorAll<HTMLAnchorElement>('.doc-toc a:not(.top)')];
+    if (links.length) {
+      const heads = links.map((l) => document.getElementById(decodeURIComponent(l.hash.slice(1)))).filter(Boolean) as HTMLElement[];
+      const onScroll = () => {
+        let cur = 0;
+        heads.forEach((h, i) => { if (h.getBoundingClientRect().top < 120) cur = i; });
+        links.forEach((l, i) => l.classList.toggle('on', i === cur && scrollY > 40));
+      };
+      addEventListener('scroll', onScroll, { passive: true }); onScroll();
+    }
+    // Sidebar: open on desktop, collapsed on phones.
+    const dm = document.querySelector<HTMLButtonElement>('.dm-btn');
+    dm?.addEventListener('click', () => { const o = dm.getAttribute('aria-expanded') !== 'true'; dm.setAttribute('aria-expanded', String(o)); dm.parentElement!.classList.toggle('open', o); });
+    const cur = document.querySelector<HTMLElement>('.side-nav [aria-current]');
+    const side = document.querySelector<HTMLElement>('.doc-side');
+    if (cur && side && matchMedia('(min-width: 981px)').matches && cur.offsetTop > side.clientHeight - 80) side.scrollTop = cur.offsetTop - side.clientHeight / 2;
+  </script>
+</Base>
+
+<style is:global>
+  .doc { display: grid; grid-template-columns: 232px minmax(0, 72ch) minmax(180px, 1fr); gap: 56px; padding-top: 44px; align-items: start; }
+  .doc.no-toc { grid-template-columns: 232px minmax(0, 72ch) 1fr; }
+  .doc.wide { grid-template-columns: 232px minmax(0, 1fr); }
+  .doc.wide .prose > :is(p, ul, ol, h2, h3, h4, .callout, .doc-head, .steps, .tabs) { max-width: 80ch; }
+  .doc-side { position: sticky; top: calc(var(--header) + 24px); max-height: calc(100vh - var(--header) - 40px); overflow-y: auto; padding-right: 8px; margin-right: -8px; scrollbar-width: thin; }
+  .dm-btn { display: none; }
+  .sn-group { margin-bottom: 22px; }
+  .sn-label { margin: 0 0 8px; }
+  .side-nav ul { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--line); }
+  .side-nav a { display: block; padding: 4px 0 4px 14px; margin-left: -1px; border-left: 1px solid transparent; color: var(--muted); text-decoration: none; font-size: 14px; line-height: 1.4; }
+  .side-nav a:hover { color: var(--fg); border-left-color: var(--line-2); }
+  .side-nav a[aria-current='page'] { color: var(--fg); font-weight: 500; border-left-color: var(--fg); }
+
+  .doc-main { min-width: 0; }
+  .doc-head { margin-bottom: 36px; }
+  .doc-eyebrow { margin: 0 0 14px; }
+  .prose h1 { font: 600 clamp(30px, 4vw, 40px)/1.1 var(--sans); letter-spacing: -0.03em; color: var(--fg); margin: 0 0 14px; text-wrap: balance; }
+  .lede { font-size: 18px; line-height: 1.55; color: var(--muted); margin: 0; max-width: 42em; text-wrap: pretty; }
+
+  .doc-foot { margin-top: 72px; }
+  .edit { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--muted); text-decoration: none; }
+  .edit:hover { color: var(--fg); }
+  .pager { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--line); }
+  .pager a { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; text-decoration: none; transition: border-color .15s; }
+  .pager a:hover { border-color: var(--muted); }
+  .pager .label { display: inline-flex; align-items: center; gap: 6px; }
+  .pager .pt { color: var(--fg); font-weight: 500; }
+  .pager .nx { text-align: right; align-items: flex-end; }
+
+  .doc-toc { position: sticky; top: calc(var(--header) + 24px); font-size: 13.5px; max-height: calc(100vh - var(--header) - 40px); overflow-y: auto; }
+  .doc-toc .label { margin: 0 0 10px; }
+  .doc-toc ul { list-style: none; margin: 0; padding: 0; }
+  .doc-toc a { display: block; color: var(--muted); text-decoration: none; padding: 4px 0; line-height: 1.4; }
+  .doc-toc .d3 a { padding-left: 12px; font-size: 13px; }
+  .doc-toc a:hover { color: var(--fg); }
+  .doc-toc a.on { color: var(--fg); }
+  .doc-toc a.on::before { content: ''; display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--amber); margin: 0 7px 2px -12px; }
+
+  @media (max-width: 1240px) {
+    .doc, .doc.no-toc { grid-template-columns: 220px minmax(0, 1fr); gap: 48px; }
+    .doc-toc { display: none; }
+  }
+  @media (max-width: 980px) {
+    .doc, .doc.no-toc, .doc.wide { grid-template-columns: minmax(0, 1fr); gap: 0; padding-top: 0; }
+    .doc-side { position: sticky; top: var(--header); z-index: 20; max-height: none; overflow: visible; margin: 0 calc(-1 * var(--gut)) 28px; padding: 0; background: var(--bg); border-bottom: 1px solid var(--line); }
+    .dm-btn { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; padding: 12px var(--gut); cursor: pointer; background: none; border: 0; font: inherit; color: inherit; text-align: left; }
+    .doc-menu:not(.open) .side-nav { display: none; }
+    .dm-l { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+    .dm-cur { color: var(--fg); font-size: 14.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .dm-chev { color: var(--muted); transition: transform .15s; flex: none; }
+    .doc-menu.open .dm-chev { transform: rotate(90deg); }
+    .side-nav { padding: 6px var(--gut) 10px; max-height: calc(100vh - var(--header) - 60px); overflow-y: auto; border-top: 1px solid var(--line); }
+    .doc-head { margin-bottom: 28px; }
+    .doc-eyebrow { display: none; }
+  }
+  @media (max-width: 560px) { .lede { font-size: 16.5px; } .pager { grid-template-columns: 1fr; } .pager .nx { text-align: left; align-items: flex-start; } }
+</style>

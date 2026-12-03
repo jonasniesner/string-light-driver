@@ -1,3 +1,4 @@
+<meta charset="utf-8">
 <title>PCB Explorer</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -121,10 +122,18 @@ a{color:var(--accent)}
 :root[data-theme="dark"]{
   --bg:#0b0b0c; --panel:#121213; --ink:#f2f1ee; --muted:#8b8a85; --line:#222225; --accent:#f2a93b; --accent-ink:#1a1205;
   --chip:#1a1a1c; --warn:#ef7b6b; --warn-bg:#3a1d18; color-scheme:dark }
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0b0b0c; --panel:#121213; --ink:#f2f1ee; --muted:#8b8a85; --line:#222225; --accent:#f2a93b; --accent-ink:#1a1205;
+  --chip:#1a1a1c; --warn:#ef7b6b; --warn-bg:#3a1d18; color-scheme:dark }}
+#site-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;max-width:1280px;margin:0 auto 18px;padding:2px 0 14px;border-bottom:1px solid var(--line);font:400 14px/1.2 var(--f-body)}
+#site-bar a{color:var(--muted);text-decoration:none} #site-bar a:hover{color:var(--ink)}
+#site-bar .wm{font-family:"Greybeard",var(--f-mono);font-size:19px;color:var(--ink);-webkit-font-smoothing:none}
+@font-face{font-family:"Greybeard";src:url("../fonts/Greybeard-11px.ttf") format("truetype");font-display:swap}
 h1{font-weight:600;letter-spacing:-.02em}
 </style>
-<script id="site-theme-js">try{document.documentElement.dataset.theme=localStorage.getItem("fld-theme")||"dark"}catch(e){document.documentElement.dataset.theme="dark"}</script>
+<script id="site-theme-js">try{var t=localStorage.getItem("fld-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 
+<nav id="site-bar" aria-label="Site"><a class="wm" href="../">fairy-light driver</a><span><a href="../hardware/">Hardware docs</a> &nbsp;·&nbsp; <a href="../hardware/schematic-pcb/">Schematic &amp; PCB</a></span></nav>
 <div class="wrap">
 <header>
   <div>

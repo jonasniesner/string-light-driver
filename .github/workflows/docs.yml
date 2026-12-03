@@ -8,6 +8,7 @@ on:
       - 'hardware/renders/**'
       - 'hardware/*.kicad_sch'
       - 'hardware/*.kicad_pcb'
+      - 'hardware/fab/**'
       - 'case/assembly.png'
       - '.github/workflows/docs.yml'
       - 'firmware/tools/release.py'

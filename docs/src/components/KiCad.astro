@@ -35,8 +35,7 @@ const { height = 'min(78vh, 760px)' } = Astro.props;
 </script>
 
 <style is:global>
-  :root:has(.kc) { --sl-content-width: 64rem; }
   .kc { margin: 1rem 0 0.5rem; height: var(--kc-h); border-radius: 8px; overflow: hidden; background: #001023; }
   .kc kicanvas-embed { display: block; width: 100%; height: 100%; }
-  @media (max-width: 50rem) { .kc { height: 70vh; margin-inline: calc(-1 * var(--sl-content-pad-x, 1rem)); border-radius: 0; } }
+  @media (max-width: 50rem) { .kc { height: 70vh; margin-inline: calc(-1 * var(--gut)); border-radius: 0; } }
 </style>

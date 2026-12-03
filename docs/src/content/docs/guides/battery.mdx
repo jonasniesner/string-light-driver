@@ -3,12 +3,18 @@ title: Battery & safety
 description: Choosing and storing a LiPo, charging time, standby current and the protection on the board.
 ---
 
-import { Aside } from '@astrojs/starlight/components';
+import { Aside } from '../../../components/ui';
 
 <Aside type="danger">
 Lithium-polymer cells store a lot of energy. A damaged, punctured, swollen or reverse-charged cell can catch fire.
 This board hasn't been built yet: test it on the bench, supervised, before leaving it running or charging unattended.
 </Aside>
+
+<Aside type="caution" title="1S LiPo only">
+1S (single-cell) 3.7 V LiPo only. Never connect a 2S / 7.4 V pack: it will destroy the charger, boost and regulator.
+Check the JST-PH polarity (pin 1 = −) before plugging in.
+</Aside>
+
 ## Choosing a cell
 - **1S LiPo / Li-ion, 3.7 V nominal (4.2 V full)**, with a **JST-PH 2.0 mm** plug.
 - Use a cell with its **own protection circuit (PCM)**; most small LiPos have one under the tape at the lead end.

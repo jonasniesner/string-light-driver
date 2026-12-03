@@ -1,0 +1,22 @@
+---
+// Callout: a rounded tinted box with a small coloured dot and title. No left-border bars.
+import Icon from '../Icon.astro';
+interface Props { type?: 'note' | 'tip' | 'caution' | 'danger'; title?: string; }
+const { type = 'note', title } = Astro.props;
+const names = { note: 'Note', tip: 'Tip', caution: 'Caution', danger: 'Danger' };
+const icons = { note: 'info', tip: 'tip', caution: 'alert', danger: 'alert' } as const;
+---
+<aside class={`callout ${type}`} aria-label={title ?? names[type]}>
+  <p class="callout-title"><Icon name={icons[type]} size={15} />{title ?? names[type]}</p>
+  <div class="callout-body"><slot /></div>
+</aside>
+<style is:global>
+  .callout { --c: var(--info); margin: 24px 0; padding: 14px 18px 15px; border-radius: 10px; background: color-mix(in srgb, var(--c) 7%, var(--bg)); border: 1px solid color-mix(in srgb, var(--c) 22%, var(--line)); color: var(--fg-2); font-size: 15px; line-height: 1.65; }
+  .callout.tip { --c: var(--ok); }
+  .callout.caution { --c: var(--accent); }
+  .callout.danger { --c: var(--danger); }
+  .callout-title { display: flex; align-items: center; gap: 8px; margin: 0 0 4px !important; font-weight: 600; color: var(--fg); font-size: 14.5px; }
+  .callout-title svg { color: var(--c); }
+  .callout-body > :first-child { margin-top: 0; } .callout-body > :last-child { margin-bottom: 0; }
+  .callout code { background: var(--bg) !important; }
+</style>

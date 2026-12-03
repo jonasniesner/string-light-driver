@@ -3,22 +3,35 @@ title: Web flasher
 description: Install the Zigbee or ESPHome firmware on the XIAO ESP32-C6 from your browser.
 ---
 
-import { Aside } from '@astrojs/starlight/components';
+import { Aside } from '../../../components/ui';
 import Flasher from '../../../components/Flasher.astro';
 
-Plug the XIAO ESP32-C6 into this computer with a USB-C **data** cable, then choose below. This uses
-[ESP Web Tools](https://esphome.github.io/esp-web-tools/): nothing to install.
+Install the firmware straight from this page with [ESP Web Tools](https://esphome.github.io/esp-web-tools/): no
+toolchain, nothing to install. The builds are the ones attached to the latest
+[GitHub release](https://github.com/mrdarrengriffin/fairy-light-driver/releases).
+
+## Requirements
+
+| You need | Why |
+|---|---|
+| **Chrome or Edge** on a desktop or laptop | Flashing uses Web Serial, which Firefox, Safari and phones don't have. |
+| A USB-C **data** cable | Some USB-C cables only charge. If no port shows up, try another cable. |
+| The **XIAO ESP32-C6** | Flash it before you fit it to the board or wire it up. |
+| **Linux only:** serial port access | Your user needs to be in the `dialout` group (or your distro's equivalent). |
+
+<Aside type="caution">
+Flashing **erases the XIAO**, including any saved Wi-Fi credentials or Zigbee network.
+</Aside>
+
+## Install
 
 <Flasher />
 
-## Before you start
+### Port not showing?
 
-- **Chrome or Edge on a desktop or laptop.** Flashing uses Web Serial, which Firefox, Safari and phones don't have.
-- **A data cable.** Some USB-C cables only charge. If no port shows up, try another cable.
-- **Port not showing?** Hold the XIAO's **BOOT** button while you plug it in, then release it. This is often needed
-  with the Zigbee firmware, because the chip sleeps while the light is off.
-- **Linux:** your user needs access to the serial port (usually the `dialout` group).
-- Flashing **erases the XIAO**, including any saved Wi-Fi or Zigbee network.
+Hold the XIAO's **BOOT** button while you plug it in, then release it, and click **Connect and install** again. This
+is often needed with the Zigbee firmware, because the chip sleeps while the light is off. Still nothing: try another
+cable and another USB port, and close any other program using the serial port (Arduino IDE, a serial monitor).
 
 ## After flashing
 

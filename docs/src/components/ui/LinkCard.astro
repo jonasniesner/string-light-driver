@@ -1,0 +1,13 @@
+---
+import Icon from '../Icon.astro';
+interface Props { title: string; href: string; description?: string; }
+const { title, href, description } = Astro.props;
+---
+<a class="link-row" href={href}><span class="lr-t">{title}</span>{description && <span class="lr-d">{description}</span>}<Icon name="arrow" class="lr-a" /></a>
+<style is:global>
+  .link-row { display: grid; grid-template-columns: 1fr auto; padding: 14px 0; border-bottom: 1px solid var(--line); text-decoration: none; }
+  .link-row .lr-t { color: var(--fg); font-weight: 500; }
+  .link-row .lr-d { color: var(--muted); font-size: 14px; grid-row: 2; }
+  .link-row .lr-a { grid-row: 1 / span 2; grid-column: 2; align-self: center; color: var(--muted); transition: transform .15s, color .15s; }
+  .link-row:hover .lr-a { transform: translateX(3px); color: var(--fg); }
+</style>

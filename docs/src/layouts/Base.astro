@@ -1,0 +1,199 @@
+---
+import '../styles/global.css';
+import Icon from '../components/Icon.astro';
+import Wordmark from '../components/Wordmark.astro';
+import { url, repo } from '../lib/site';
+interface Props { title: string; description?: string; active?: 'docs' | 'hardware' | 'firmware' | 'flasher' | 'home'; }
+const { title, description = 'An open-source carrier board for the Seeed XIAO ESP32-C6 that turns battery-box fairy lights into Zigbee or ESPHome smart lights.', active } = Astro.props;
+const full = active === 'home' ? `Fairy-light driver: ${title}` : `${title} · Fairy-light driver`;
+const ogImage = new URL(url('social-preview.png'), Astro.site).href;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const nav = [
+  { id: 'docs', label: 'Docs', href: url('getting-started/') },
+  { id: 'hardware', label: 'Hardware', href: url('hardware/') },
+  { id: 'firmware', label: 'Firmware', href: url('firmware/') },
+  { id: 'flasher', label: 'Flasher', href: url('firmware/flash/') },
+];
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{full}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={full} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={ogImage} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href={url('favicon.svg')} type="image/svg+xml" />
+    <link rel="preload" href={url('fonts/geist.woff2')} as="font" type="font/woff2" crossorigin />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b0b0c" media="(prefers-color-scheme: dark)" />
+    <script is:inline>
+      try { var t = localStorage.getItem('fld-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+    </script>
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="site-header">
+      <div class="container hdr">
+        <Wordmark />
+        <nav class="site-nav" aria-label="Main">
+          {nav.map((n) => <a href={n.href} aria-current={active === n.id ? 'page' : undefined}>{n.label}</a>)}
+          <a href={repo} class="gh"><Icon name="github" size={15} />GitHub</a>
+        </nav>
+        <div class="hdr-tools">
+          <button class="search-btn" type="button" data-search aria-label="Search the docs">
+            <Icon name="search" size={15} /><span class="sb-t">Search</span><kbd class="sb-k">/</kbd>
+          </button>
+          <button class="icon-btn theme-toggle" type="button" aria-label="Switch to dark theme" title="Theme">
+            <Icon name="moon" size={16} class="i-moon" /><Icon name="sun" size={16} class="i-sun" />
+          </button>
+          <button class="icon-btn menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="mobile-nav">
+            <Icon name="menu" size={18} class="i-menu" /><Icon name="close" size={18} class="i-close" />
+          </button>
+        </div>
+      </div>
+      <nav class="mobile-nav" id="mobile-nav" aria-label="Main" hidden>
+        <div class="container">
+          {nav.map((n) => <a href={n.href} aria-current={active === n.id ? 'page' : undefined}>{n.label}</a>)}
+          <a href={repo}>GitHub</a>
+        </div>
+      </nav>
+    </header>
+
+    <slot />
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="ft-top">
+          <div class="ft-brand">
+            <Wordmark />
+            <p>An open-source carrier board for the Seeed XIAO ESP32-C6 that turns battery-box fairy lights into Zigbee or ESPHome smart lights.</p>
+          </div>
+          <div class="ft-cols">
+            <div><p class="label">Docs</p><a href={url('getting-started/')}>Getting started</a><a href={url('build/pcb/')}>Build guide</a><a href={url('reference/troubleshooting/')}>Troubleshooting</a></div>
+            <div><p class="label">Hardware</p><a href={url('hardware/')}>Overview</a><a href={url('hardware/bom/')}>BOM</a><a href={url('hardware/schematic-pcb/')}>Schematic & PCB</a></div>
+            <div><p class="label">Firmware</p><a href={url('firmware/flash/')}>Web flasher</a><a href={url('firmware/pairing/')}>Pairing</a><a href={`${repo}/releases`}>Releases</a></div>
+            <div><p class="label">Project</p><a href={url('reference/roadmap/')}>Roadmap</a><a href={url('reference/changelog/')}>Changelog</a><a href={repo}>GitHub</a></div>
+          </div>
+        </div>
+        <div class="ft-bottom">
+          <span>Designed by Darren Griffin, 2026.</span>
+          <span>Hardware <a href={`${repo}/blob/main/hardware/LICENSE`}>CERN-OHL-P-2.0</a> · Firmware <a href={`${repo}/blob/main/firmware/LICENSE`}>MIT</a> · Docs and images <a href={`${repo}/blob/main/docs/LICENSE`}>CC BY 4.0</a> · <a href={url('reference/licence/')}>Details</a></span>
+        </div>
+      </div>
+    </footer>
+
+    <dialog class="search-dlg" aria-label="Search">
+      <div class="sd-box">
+        <div class="sd-head"><span class="label">Search the docs</span><button class="icon-btn" type="button" data-close aria-label="Close search"><Icon name="close" size={16} /></button></div>
+        <div id="search" data-src={url('pagefind/pagefind-ui.js')} data-css={url('pagefind/pagefind-ui.css')}></div>
+        <p class="sd-none" hidden>Search is built with the site. It isn't available in the dev server.</p>
+      </div>
+    </dialog>
+
+    <script>
+      const root = document.documentElement;
+      const tb = document.querySelector<HTMLButtonElement>('.theme-toggle')!;
+      const mq = matchMedia('(prefers-color-scheme: dark)');
+      const current = () => root.dataset.theme ?? (mq.matches ? 'dark' : 'light');
+      const sync = () => { const t = current(); tb.setAttribute('aria-label', `Switch to ${t === 'dark' ? 'light' : 'dark'} theme`); root.style.colorScheme = t; document.dispatchEvent(new CustomEvent('themechange', { detail: t })); };
+      sync(); mq.addEventListener('change', sync);
+      tb.addEventListener('click', () => {
+        const t = current() === 'dark' ? 'light' : 'dark';
+        root.dataset.theme = t;
+        try { localStorage.setItem('fld-theme', t); } catch {}
+        sync();
+      });
+
+      const mb = document.querySelector<HTMLButtonElement>('.menu-btn')!;
+      const mn = document.getElementById('mobile-nav')!;
+      mb.addEventListener('click', () => { const open = mb.getAttribute('aria-expanded') !== 'true'; mb.setAttribute('aria-expanded', String(open)); mn.hidden = !open; });
+
+      // Search: Pagefind's UI (generated into dist/pagefind/ at build time), loaded on first open.
+      const dlg = document.querySelector<HTMLDialogElement>('.search-dlg')!;
+      const box = document.getElementById('search')!;
+      let loaded = false;
+      const openSearch = async () => {
+        dlg.showModal();
+        if (!loaded) {
+          loaded = true;
+          const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = box.dataset.css!; document.head.append(css);
+          try {
+            await new Promise<void>((res, rej) => { const s = document.createElement('script'); s.src = box.dataset.src!; s.onload = () => res(); s.onerror = rej; document.head.append(s); });
+            new (window as any).PagefindUI({ element: '#search', showSubResults: true, showImages: false, resetStyles: false, autofocus: true });
+          } catch { dlg.querySelector<HTMLElement>('.sd-none')!.hidden = false; }
+        }
+        setTimeout(() => dlg.querySelector<HTMLInputElement>('input')?.focus(), 30);
+      };
+      document.querySelectorAll('[data-search]').forEach((b) => b.addEventListener('click', openSearch));
+      dlg.querySelector('[data-close]')!.addEventListener('click', () => dlg.close());
+      dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+      addEventListener('keydown', (e) => {
+        const t = e.target as HTMLElement;
+        if ((e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(t.tagName) && !t.isContentEditable) || (e.key === 'k' && (e.metaKey || e.ctrlKey))) { e.preventDefault(); openSearch(); }
+      });
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  .site-header { position: sticky; top: 0; z-index: 40; background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: saturate(1.4) blur(10px); -webkit-backdrop-filter: saturate(1.4) blur(10px); border-bottom: 1px solid var(--line); }
+  .hdr { display: flex; align-items: center; gap: 36px; height: var(--header); }
+  .site-nav { display: flex; align-items: center; gap: 26px; font-size: 14px; }
+  .site-nav a { color: var(--muted); text-decoration: none; display: inline-flex; align-items: center; gap: 7px; }
+  .site-nav a:hover, .site-nav a[aria-current='page'] { color: var(--fg); }
+  .hdr-tools { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+  .search-btn { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 8px 0 11px; min-width: 190px; border: 1px solid var(--line-2); border-radius: 7px; background: var(--bg-2); color: var(--muted); font: 400 13.5px/1 var(--sans); cursor: pointer; }
+  .search-btn:hover { color: var(--fg); border-color: var(--muted); }
+  .sb-t { flex: 1; text-align: left; }
+  .sb-k { font: 500 11px/1 var(--mono); padding: 4px 6px; border: 1px solid var(--line-2); border-radius: 4px; background: var(--bg); }
+  .icon-btn { display: inline-grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--line-2); border-radius: 7px; background: transparent; color: var(--muted); cursor: pointer; }
+  .icon-btn:hover { color: var(--fg); border-color: var(--muted); }
+  .i-sun, .i-close { display: none; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .i-sun { display: block; } :root:not([data-theme='light']) .i-moon { display: none; } }
+  :root[data-theme='dark'] .i-sun { display: block; } :root[data-theme='dark'] .i-moon { display: none; }
+  .menu-btn { display: none; }
+  .menu-btn[aria-expanded='true'] .i-close { display: block; } .menu-btn[aria-expanded='true'] .i-menu { display: none; }
+  .mobile-nav { border-top: 1px solid var(--line); background: var(--bg); }
+  .mobile-nav .container { display: flex; flex-direction: column; padding-top: 8px; padding-bottom: 12px; }
+  .mobile-nav a { padding: 11px 0; color: var(--fg-2); text-decoration: none; border-bottom: 1px solid var(--line); font-size: 15px; }
+  .mobile-nav a:last-child { border-bottom: 0; }
+  .mobile-nav a[aria-current='page'] { color: var(--fg); font-weight: 500; }
+  @media (max-width: 1000px) { .search-btn { min-width: 0; } .sb-k { display: none; } }
+  @media (max-width: 860px) {
+    .site-nav { display: none; }
+    .menu-btn { display: inline-grid; }
+    .search-btn { width: 34px; padding: 0; justify-content: center; }
+    .sb-t { display: none; }
+  }
+  @media (max-width: 860px) { .hdr { gap: 12px; } .hdr-tools { gap: 6px; } }
+  @media (max-width: 420px) { .hdr a.wordmark { font-size: 18px; gap: 8px; } }
+  @media (min-width: 861px) { .mobile-nav { display: none; } }
+
+  .site-footer { border-top: 1px solid var(--line); margin-top: 120px; padding: 48px 0 40px; font-size: 14px; color: var(--muted); }
+  .ft-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 40px 64px; padding-bottom: 36px; }
+  .ft-brand p { max-width: 34em; margin: 14px 0 0; }
+  .ft-cols { display: grid; grid-template-columns: repeat(4, auto); gap: 24px 56px; }
+  .ft-cols div { display: flex; flex-direction: column; gap: 9px; }
+  .ft-cols .label { margin: 0 0 4px; }
+  .ft-cols a { color: var(--fg-2); text-decoration: none; }
+  .ft-cols a:hover { color: var(--fg); }
+  .ft-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 32px; padding-top: 22px; border-top: 1px solid var(--line); font-size: 13px; }
+  .ft-bottom a { color: var(--fg-2); }
+  @media (max-width: 960px) { .ft-top { grid-template-columns: 1fr; } }
+  @media (max-width: 560px) { .ft-cols { grid-template-columns: 1fr 1fr; } .site-footer { margin-top: 80px; } }
+
+  .search-dlg { width: min(680px, calc(100vw - 24px)); max-height: min(78vh, 720px); margin: 10vh auto auto; padding: 0; border: 1px solid var(--line-2); border-radius: 12px; background: var(--bg); color: var(--fg-2); box-shadow: 0 24px 80px rgba(0,0,0,.25); }
+  .search-dlg::backdrop { background: rgba(0,0,0,.45); }
+  .sd-box { padding: 14px 18px 18px; }
+  .sd-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .sd-none { color: var(--muted); font-size: 14px; }
+  #search { --pagefind-ui-scale: .82; --pagefind-ui-primary: var(--fg); --pagefind-ui-text: var(--fg-2); --pagefind-ui-background: var(--bg); --pagefind-ui-border: var(--line-2); --pagefind-ui-tag: var(--bg-2); --pagefind-ui-border-width: 1px; --pagefind-ui-border-radius: 8px; --pagefind-ui-font: var(--sans); }
+  #search mark { background: var(--accent-lo); color: var(--fg); border-radius: 2px; }
+</style>
