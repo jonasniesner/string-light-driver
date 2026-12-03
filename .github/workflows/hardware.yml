@@ -1,0 +1,62 @@
+name: Hardware
+
+# v0.4 board (hardware/): ERC + DRC with schematic parity on the board of record, the ngspice sims with regression
+# assertions (battery OVP: 1S passes, 2S + reversed blocked; boost 4.6-4.8 V; DRV8833 current limit ~294 mA), and the
+# JLCPCB fab files rebuilt as a workflow artifact. Fails on any ERC/DRC violation or sim regression.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'hardware/**'
+      - '.github/workflows/hardware.yml'
+  pull_request:
+    paths:
+      - 'hardware/**'
+      - '.github/workflows/hardware.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: hardware
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install KiCad 9 + ngspice
+        working-directory: .
+        run: |
+          sudo add-apt-repository -y ppa:kicad/kicad-9.0-releases
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends kicad ngspice python3-matplotlib python3-numpy zip
+          kicad-cli version
+      - name: ERC
+        run: |
+          kicad-cli sch erc --severity-all --exit-code-violations -o erc.rpt string-light-driver.kicad_sch || { cat erc.rpt; exit 1; }
+      - name: DRC with schematic parity (board of record)
+        run: |
+          D=$(mktemp -d)
+          cp string-light-driver.silk.kicad_pcb $D/string-light-driver.kicad_pcb
+          cp string-light-driver.silk.kicad_pro $D/string-light-driver.kicad_pro
+          cp string-light-driver.kicad_sch fp-lib-table sym-lib-table $D/
+          ln -s "$PWD/lib" $D/lib
+          kicad-cli pcb drc --severity-all --schematic-parity --exit-code-violations -o drc.rpt $D/string-light-driver.kicad_pcb \
+            || { cat drc.rpt; exit 1; }
+      - name: Simulations + regression checks
+        run: |
+          python3 sim/run_sims.py
+          python3 sim/check_sims.py
+      - name: Fab files (Gerbers, drill, JLC BOM + CPL)
+        run: FAB_ONLY=1 ./export.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: string-light-driver-v0.4-fab
+          path: |
+            hardware/fab/
+            hardware/drc.rpt
+            hardware/erc.rpt
+            hardware/sim/out/results.json
+            hardware/sim/plots/

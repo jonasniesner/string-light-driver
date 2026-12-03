@@ -1,0 +1,77 @@
+* Behavioural / fitted models for the String Light Driver sims (no vendor models used; see SIM.md).
+* P-MOSFET (AO3401A, also stands in for the XIAO's LP0404N3T5G): level-1 fit,
+* Vth -0.9 V, Rds(on) ~60 mOhm @ Vgs -4.5 V, ~85 mOhm @ -2.5 V, explicit body diode drain->source.
+.subckt PFET d g s
+M1 d g s s PMOD
+Dbody d s DBODY
+Cgs g s 600p
+.model PMOD PMOS (LEVEL=1 VTO=-0.9 KP=4.6 LAMBDA=0.01)
+.model DBODY D (IS=1e-10 N=1.4 RS=0.03 CJO=100p)
+.ends
+* RB160M-40 Schottky: Vf ~0.35 V @ 0.1 A, ~0.5 V @ 1 A, Ir ~0.2 uA @ 25 C.
+.model RB160M D (IS=2.3e-7 N=1.05 RS=0.1 CJO=110p BV=40)
+* LMBR4010 (XIAO VBUS diode): similar 1 A 40 V Schottky.
+.model LMBR D (IS=1e-6 N=1.05 RS=0.08 CJO=150p BV=40)
+* Warm-white micro LED (light string): ~2.7 V @ 1 mA, ~2.95 V @ 10 mA, ~3.1 V @ 20 mA.
+.model WWLED D (IS=1.9e-15 N=3.9 RS=4 CJO=20p)
+* 2N7002 N-MOSFET: level-1 fit, Vth ~1.6 V, ~1-2 Ohm at Vgs 4.5-5 V, body diode source->drain.
+.subckt NFET d g s
+M1 d g s s NMOD
+Dbody s d DBODYN
+.model NMOD NMOS (LEVEL=1 VTO=1.6 KP=0.3 LAMBDA=0.01)
+.model DBODYN D (IS=1e-12 N=1.3 RS=0.5)
+.ends
+* TPS61023 boost, behavioural: regulates VOUT to VSET while EN > 1.2 V and VIN > 1.8 V, true disconnect when off.
+* Losses fitted to datasheet Fig 6-1 (VOUT 5 V): P_loss = 0.14 mW + c(Vin) * P_out + 0.043 Ohm * I_in^2,
+* c = 0.045 at 3.6 V, +0.04/V below, -0.008/V above (eta ~92.5 % @ 3.0 V / 95 % @ 3.6 V / 95.5 % @ 4.2 V at 0.1-0.3 A).
+.subckt BOOST vin en vout gnd params: VSET=4.71
+Bout gnd vout I=V(on)*min(max((VSET-V(vout,gnd))*20,0),3)
+Bon on gnd V=0.25*(1+tanh((V(en,gnd)-1.2)/0.05))*(1+tanh((V(vin,gnd)-1.8)/0.05))
+Bpo po gnd V=V(on)*min(max((VSET-V(vout,gnd))*20,0),3)*V(vout,gnd)
+Bc c gnd V=0.045+max(3.6-V(vin,gnd),0)*0.04-max(V(vin,gnd)-3.6,0)*0.008
+* input current solves I_in*Vin = Po + 0.14m*on + c*Po + 0.043*I_in^2 (small-loss approx: use I_in0 = Po/Vin)
+Bin vin gnd I=(V(po)*(1+V(c))+0.14m*V(on)+0.043*(V(po)/max(V(vin,gnd),1))**2)/max(V(vin,gnd),1)
+Ron on 0 1G
+Rpo po 0 1G
+Rc c 0 1G
+.ends
+* Light string (one): 30 warm-white LEDs in parallel + 12 Ohm built-in + 4 Ohm wire (~100 mA at 4.5 V)
+.subckt STRING a k
+Rw a s1 4
+Rs s1 s2 12
+D1 s2 k WWLED m=30
+.ends
+* --- v0.2 (architecture C) behavioural blocks -------------------------------------------------------
+* BQ24072 power-path charger (behavioural, datasheet SLUS810): pins in out bat gnd.
+*  Input on when VIN > 4.35 V (UVLO/sleep) and VIN > VBAT + 0.1; input FET blocks reverse current (one-way source).
+*  OUT regulated to max(VBAT + 0.225, 3.6) with input current limit ILIM (USB500 = 0.475 A typ) -> DPPM.
+*  Charge OUT->BAT: CC ICHG (VBAT >= 3.0), precharge 0.1 x ICHG (1.8-3.0 V), short-circuit 10 mA (< 1.8 V), CV 4.2 V,
+*  scaled back when OUT sags toward VBAT (DPPM). Supplement: ideal diode BAT->OUT, 50 mOhm.
+*  Battery-only quiescent 4.3 uA (IBAT(PDWN) typ), drawn from BAT when the input is off.
+.subckt BQ24072 in out bat gnd params: ICHG=0.494 ILIM=0.475
+Bon on gnd V=0.25*(1+tanh((V(in,gnd)-4.35)/0.02))*(1+tanh((V(in,gnd)-V(bat,gnd)-0.1)/0.02))
+Ron on gnd 1G
+Bt tgt gnd V=max(V(bat,gnd)+0.225,3.6)
+Rt tgt gnd 1G
+Bin in out I=V(on)*min(max((V(tgt)-V(out,gnd))*40,0),{ILIM})*min(max((V(in,gnd)-V(out,gnd))/0.05,0),1)
+Bic ic gnd V=V(on)*({ICHG}*(V(bat,gnd)>=3.0)+{ICHG}*0.1*(V(bat,gnd)<3.0)*(V(bat,gnd)>=1.8)+0.01*(V(bat,gnd)<1.8))
+Ric ic gnd 1G
+Bchg out bat I=V(ic)*min(max((4.2-V(bat,gnd))/0.02,0),1)*min(max((V(out,gnd)-V(bat,gnd)-0.1)/0.08,0),1)
+Bsup bat out I=max(V(bat,gnd)-V(out,gnd)-0.01,0)/0.05
+Biq bat gnd I=4.3u*(1-V(on))*min(max(V(bat,gnd)/2,0),1)
+.ends
+* RT9080-33 LDO (behavioural): 3.3 V, 600 mA limit, ~0.6 Ohm dropout (0.36 V @ 600 mA), 2 uA Iq, no reverse current.
+.subckt RT9080 vin vout gnd
+Bo vin vout I=min(max((3.3-V(vout,gnd))*30,0),0.6)*min(max((V(vin,gnd)-V(vout,gnd))/0.6/0.6,0),1)
+Bq vin gnd I=2u*min(max(V(vin,gnd)/2,0),1)
+.ends
+* XIAO SGM6029 buck (behavioural): +5V -> 3V3, 3.3 V target, eta 90 %, 100 % duty (~0.3 Ohm) when VIN < 3.3 V.
+* High-side PMOS body diode 3V3 -> +5V (the back-feed path). 2.3 uA Iq in PSM.
+.subckt XBUCK p5 v3 gnd
+Bset io gnd V=min(max((3.3-V(v3,gnd))*30,0),1.5)*min(max((V(p5,gnd)-V(v3,gnd))/0.3,0),1)
+Rio io gnd 1G
+Bout gnd v3 I=V(io)
+Bin p5 gnd I=V(io)*V(v3,gnd)/max(V(p5,gnd),1)/0.9+2.3u*min(max(V(p5,gnd)/2,0),1)
+Dhs v3 p5 DBODYX
+.model DBODYX D (IS=1e-9 N=1.3 RS=0.2)
+.ends

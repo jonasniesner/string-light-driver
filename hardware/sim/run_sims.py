@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Run all ngspice sims, print a summary and write PNG plots to out/. Usage: python3 run_sims.py"""
-import os, re, subprocess
+import os, re, shutil, subprocess
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
@@ -36,64 +36,33 @@ CASES = [('switch ON ', '1m', '0 1 99.9m 1 100m 0 399.9m 0 400m 1', '1k'),
          ('switch OFF', '1e12', '0 0 399.9m 0 400m 1', '1e12')]
 
 
-def power_path():
-    """v0.2 architecture C: charger power path, boost on in every mode, LDO -> XIAO 3V3."""
-    tpl = open(os.path.join(HERE, 'power_path.cir.in')).read()
-    fig, axs = plt.subplots(4, 1, figsize=(9, 11), sharex=True)
-    print('POWER PATH v0.2 (BQ24072 -> VSYS -> boost + RT9080 -> XIAO 3V3). Lights ON at 100 % (2 strings) whenever 3V3 is up.')
-    print(' ON : USB 0-100 ms, battery 100-400 ms (1k dead host on USB), USB again 400 ms+;  OFF: battery 0-400 ms, USB at 400 ms')
-    print(' case       Vbat | USB: VM  VSYS  Ibat(mA,-=chg) Iusb(mA) | batt: VM  VSYS  3V3  Ibat(mA)  I_into_dead_host(uA) VBUS(V)'
-          ' | min VM | 3V3 min/max | max I into USB src(mA) | late: VM Ibat(mA) VBAT_SW  P_Q1(mW)')
-    rows = []
-    for ci, (cname, rsw, pwl, rdead) in enumerate(CASES):
-        for vb in (3.0, 3.7, 4.2, -3.7):
-            tag = ('%d_%.1f' % (ci, vb)).replace('.', 'v').replace('-', 'm')
-            net = (tpl.replace('{VBAT}', str(vb)).replace('pp_TAG', 'pp_' + tag).replace('{RSW}', rsw)
-                   .replace('{USBPWL}', pwl).replace('{RDEAD}', rdead))
-            m = ngspice(net, 'power_path_' + tag)
-            rows.append((cname, vb, m))
-            print(' %s %+.1f | %.2f %.2f %+8.1f %7.1f | %.2f %.2f %.2f %9.3f %10.3f %.3f | %.2f | %.2f/%.2f | %.3f | %.2f %+7.1f %.2f %6.1f' % (
-                cname, vb, m['vm_usb'], m['vsys_usb'], -m['ibat_usb'] * 1e3, -m['iusb_usb'] * 1e3,
-                m['vm_bat'], m['vsys_bat'], m['v3_bat'], -m['ibat_bat'] * 1e3, m['idead'] * 1e6, m['vbusd'],
-                m['vm_min'], m['v3_min'], m['v3_max'], m['iusb_sink'] * 1e3, m['vm_late'], -m['ibat_late'] * 1e3,
-                m['vbsw_late'], abs(m['ibat_late'] * m['vq1_late']) * 1e3))
-            if vb in (3.7, -3.7):
-                t, y = load(os.path.join(OUT, 'pp_%s.dat' % tag))
-                lab = '%s, %+.1f V cell' % (cname.strip(), vb)
-                ls = '-' if vb > 0 else ':'
-                axs[0].plot(t * 1e3, y[:, 0], ls, label='VM, ' + lab)
-                axs[1].plot(t * 1e3, y[:, 2], ls, label='VSYS, ' + lab)
-                axs[1].plot(t * 1e3, y[:, 1], ls, alpha=.5, label='XIAO 5V pin, ' + lab)
-                axs[2].plot(t * 1e3, y[:, 3], ls, label='XIAO 3V3, ' + lab)
-                axs[3].plot(t * 1e3, -y[:, 4] * 1e3, ls, label='cell mA (+ = discharge), ' + lab)
-    for a in axs:
-        a.grid(alpha=.3); a.legend(fontsize=6)
-    axs[0].set_title('ON = USB / battery / USB;  OFF = battery (off) then USB (charging);  dotted = reversed cell')
-    axs[0].set_ylabel('V'); axs[1].set_ylabel('V'); axs[2].set_ylabel('V'); axs[2].set_ylim(-0.2, 3.8)
-    axs[3].set_ylabel('mA'); axs[3].set_ylim(-600, 700); axs[3].set_xlabel('ms')
-    fig.tight_layout(); fig.savefig(os.path.join(OUT, 'power_path.png'), dpi=90)
-    return rows
+OVP_CASES = [('1S 3.0 V', 3.0), ('1S 3.7 V', 3.7), ('1S 4.2 V (full)', 4.2), ('1S HV 4.35 V', 4.35),
+             ('2S 6.0 V (flat)', 6.0), ('2S 7.4 V', 7.4), ('2S 8.4 V (full)', 8.4),
+             ('1S reversed', -3.7), ('2S reversed', -8.4)]
 
 
-def charge():
-    """Lights off, USB plugged, switch ON: how fast does the cell charge (USB500 input limit, ESP32-C6 on Zigbee)?"""
-    tpl = open(os.path.join(HERE, 'power_path.cir.in')).read()
-    print('CHARGE (USB, lights off, ESP ~100 mA): cell V -> charge mA / VSYS / USB mA')
-    for vb in (3.0, 3.7, 4.1):
-        net = (tpl.replace('{VBAT}', str(vb)).replace('pp_TAG', 'pp_chg').replace('{RSW}', '1m').replace('{USBPWL}', '0 1 1 1')
-               .replace('{RDEAD}', '1k'))
-        net = re.sub(r'(?m)^Bctl ben 0 V=.*$', 'Bctl ben 0 V=0', net)
-        m = ngspice(net, 'charge_%s' % vb)
-        print('  %.1f V -> %5.0f mA  VSYS %.2f V  USB %4.0f mA' % (vb, m['ibat_usb'] * 1e3, m['vsys_usb'], -m['iusb_usb'] * 1e3))
+def ovp():
+    """v0.4 battery input: reverse-polarity FET + XC61CC4502 / AO3401A 4.5 V cut-off with RC soft start."""
+    tpl = open(os.path.join(HERE, 'ovp.cir.in')).read()
+    print('BATTERY INPUT (J3 -> Q1 -> U6/Q2 OVP -> F1 -> BAT_P), hot plug at 1 ms, 1 mA load, 32 uF on BAT_P')
+    print(' case               Vcell   BAT_P max  BAT_P @300ms  I_cell @300ms(uA)  inrush pk(mA)')
+    res = {}
+    fig, a = plt.subplots(figsize=(8, 4))
+    for lab, v in OVP_CASES:
+        out = os.path.join(OUT, 'ovp_%s.txt' % v)
+        m = ngspice(tpl.replace('{VBAT}', str(v)).replace('{OUT}', out), 'ovp_%s' % v)
+        res[lab] = dict(vcell=v, vmax=m['vmax'], vend=m['vend'], ibat_uA=-m['ibat'] * 1e6, inrush_mA=-m['ineg'] * 1e3)
+        print(' %-17s %6.2f   %7.3f     %7.3f        %9.2f        %7.0f' % (lab, v, m['vmax'], m['vend'], -m['ibat'] * 1e6, -m['ineg'] * 1e3))
+        d = np.loadtxt(out)
+        a.plot(d[:, 0] * 1e3, d[:, 1], label=lab)
+    a.axhline(4.5, color='0.4', ls='--', lw=.8)
+    a.set_xlabel('time (ms), cell plugged in at 1 ms'); a.set_ylabel('BAT_P = XIAO BAT+ (V)'); a.grid(alpha=.3)
+    a.set_title('v0.4 battery input: 1S passes (100 ms soft start), 2S and reversed cells are blocked', fontsize=10)
+    a.legend(fontsize=7, ncol=3); fig.tight_layout(); fig.savefig(os.path.join(OUT, 'ovp.png'), dpi=100)
+    return res
 
 
-def idle():
-    tpl = open(os.path.join(HERE, 'idle.cir.in')).read()
-    on = -ngspice(tpl.replace('{RSW}', '1k'), 'idle_on')['i_idle']
-    off = -ngspice(tpl.replace('{RSW}', '1e12'), 'idle_off')['i_idle']
-    print('IDLE (battery 3.8 V, lights off, ESP32-C6 itself excluded; rshunt 1e12 adds ~nA): switch ON %.1f uA, '
-          'switch OFF %.3f uA (model; AO3401A IDSS <= 1 uA max)' % (on * 1e6, off * 1e6))
-    return on, off
+VOUTS = {}
 
 
 def boost():
@@ -108,7 +77,7 @@ def boost():
             m = ngspice(tpl.replace('{VIN}', str(vin)).replace('{ILOAD}', str(il)), 'boost_%s_%s' % (vin, il))
             iin = -m['iin']
             eta = m['vout'] * il / (vin * iin)
-            effs.append((il, eta)); res[(vin, il)] = iin
+            effs.append((il, eta)); res[(vin, il)] = iin; VOUTS['%s_%s' % (vin, il)] = m['vout']
             print(' %.1f  %6.0f   %.3f  %6.1f   %.1f' % (vin, il * 1e3, m['vout'], iin * 1e3, eta * 100))
         a1.semilogx([e[0] * 1e3 for e in effs], [e[1] * 100 for e in effs], 'o-', label='Vin %.1f V' % vin)
     a1.set_xlabel('load mA'); a1.set_ylabel('efficiency %'); a1.grid(alpha=.3); a1.legend(); a1.set_title('TPS61023 model, 4.71 V out')
@@ -161,8 +130,8 @@ def hbridge():
     return res
 
 
-VM = 4.71          # v0.3: boost set for a fresh 3xAA pack under load (R11/R12 = 470k/68k)
-RISEN = '0.68'     # v0.3: R17/R18 0R68 -> I_trip 294 mA (235-353 mA)
+VM = 4.71          # v0.3/v0.4: boost set for a fresh 3xAA pack under load (R11/R12 = 470k/68k)
+RISEN = '0.68'     # v0.3/v0.4: R17/R18 0R68 -> I_trip 294 mA (235-353 mA)
 
 
 def hbl(st, vm, risen, vtrip, duty, tag='hbl'):
@@ -182,7 +151,7 @@ def hbridge_ilimit():
                ('2xAA-type string, no resistor', dict(NLED='30', RWIRE='1', RSTR='1e-3'))]
     print('H-BRIDGE + CURRENT LIMIT: 4 kHz firmware PWM, 50 kHz chopping, 3.75 us blanking, VM %.2f V, R_ISEN %s' % (VM, RISEN))
     print(' string                          R_ISEN  Vtrip  duty  I_avg(mA)  I_peak(mA)  P_from_VM(mW)')
-    waves = {}
+    waves, res = {}, {}
     for label, st in strings:
         for risen, vtrip in (('1e-6', '0.2'), (RISEN, '0.16'), (RISEN, '0.2'), (RISEN, '0.24')):
             for duty in (0.5, 1.0):
@@ -192,9 +161,10 @@ def hbridge_ilimit():
                     -m['ivm'] * VM * 1e3))
                 if duty == 1.0 and vtrip == '0.2':
                     waves[(label, risen)] = (np.loadtxt(out), m['iavg'])
+                res['%s|%s|%s|%s' % (label, risen, vtrip, duty)] = dict(iavg_mA=m['iavg'] * 1e3, ipk_mA=m['ipk'] * 1e3)
     fig, ax = plt.subplots(1, 2, figsize=(11, 4))
     for a, (label, _) in zip(ax, strings):
-        for risen, c, name in (('1e-6', '#c0392b', 'no sense resistor'), (RISEN, '#2471a3', 'R_ISEN 0R68 (v0.3)')):
+        for risen, c, name in (('1e-6', '#c0392b', 'no sense resistor'), (RISEN, '#2471a3', 'R_ISEN 0R68 (v0.3/v0.4)')):
             d, iavg = waves[(label, risen)]
             sel = (d[:, 0] >= 1.05e-3) & (d[:, 0] <= 1.15e-3)   # clear of the 4 kHz PWM edges
             a.plot((d[sel, 0] - 1.05e-3) * 1e6, d[sel, 1] * 1e3, color=c, lw=1.2,
@@ -205,6 +175,7 @@ def hbridge_ilimit():
         a.set_ylim(-50, None)   # (ns turn-off spikes from the LED capacitance are clipped)
         a.grid(alpha=.3); a.legend(fontsize=8, loc='upper right')
     fig.tight_layout(); fig.savefig(os.path.join(OUT, 'hbridge_ilimit.png'), dpi=100)
+    return res
 
 
 STOCK = r"""* Stock: 3xAA in the string's own battery box (on/off switch, no PWM): Voc + internal resistance -> string
@@ -257,4 +228,16 @@ def stock_vs_board():
 
 
 if __name__ == '__main__':
-    power_path(); print(); charge(); print(); idle(); print(); boost(); print(); divider(); print(); hbridge(); print(); hbridge_ilimit(); print(); stock_vs_board()
+    import json
+    r = {'ovp': ovp()}; print()
+    b = boost(); print()
+    r['boost'] = {'%s_%s' % k: v for k, v in b.items()}
+    r['boost_vout'] = VOUTS
+    hbridge(); print()
+    r['ilimit'] = hbridge_ilimit(); print()
+    r['stock_vs_board'] = {lab: i for lab, i in stock_vs_board()}
+    json.dump(r, open(os.path.join(OUT, 'results.json'), 'w'), indent=1)
+    for f in ('ovp.png', 'hbridge_ilimit.png', 'stock_vs_board.png', 'boost.png'):
+        os.makedirs(os.path.join(HERE, 'plots'), exist_ok=True)
+        shutil.copy(os.path.join(OUT, f), os.path.join(HERE, 'plots', f))
+    print('results ->', os.path.join(OUT, 'results.json'))

@@ -1,0 +1,26 @@
+* v0.4 battery input: J3 -> Q1 reverse-polarity PFET -> U6 XC61CC4502 + Q2 PFET (OVP, C6/R1 soft start) -> F1 -> BAT_P
+.include ../models.lib
+Vb src 0 PWL(0 0 1m 0 1.002m {VBAT})
+Rcell src batt 0.1
+XQ1 batt 0 rp PFET
+XU6 rp det 0 XC61C
+R1 det g 1Meg
+C6 rp g 100n
+XQ2 bovp g rp PFET
+RF1 bovp bp 0.1
+C9 bp 0 10u
+* XIAO BAT pad (nPM1300 + module caps) + boost input cap, boost off; 1 mA XIAO load
+Cx bp 0 22u
+Rx bp 0 3.7k
+.control
+tran 5u 300m uic
+meas tran vmax MAX v(bp)
+meas tran vend FIND v(bp) AT=299m
+meas tran ipk MAX i(Vb)
+meas tran ineg MIN i(Vb)
+meas tran ibat FIND i(Vb) AT=299m
+meas tran vdet FIND v(det) AT=299m
+wrdata {OUT} v(bp)
+quit
+.endc
+.end

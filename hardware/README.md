@@ -1,12 +1,18 @@
 # Hardware
 
-KiCad 9 project for the String Light Driver v0.3. **Board of record: `string-light-driver.silk.kicad_pcb`** (the plain
-`string-light-driver.kicad_pcb` is its routing source). Design notes: [`DESIGN.md`](DESIGN.md); power review:
-[`REVIEW.md`](REVIEW.md); simulations: [`sim/SIM.md`](sim/SIM.md); JLCPCB files: [`fab/`](fab/).
+| Version | Where | What |
+|---|---|---|
+| **v0.4** (current design, not yet ordered) | this folder | Seeed **XIAO nRF54LM20A soldered flat** (SMD castellated); its nPM1300 charges, makes 3V3 and gauges; 2S/over-voltage + reverse-polarity cut-off, ship-mode POWER button, PAIR button. 72 x 21.3 mm. |
+| v0.3 (prototypes ordered from JLCPCB, 2026-12) | [`v0.3/`](v0.3/) | XIAO ESP32-C6 in sockets, BQ24072 charger + RT9080 LDO. 55 x 30 mm. Frozen: its scripts run from `v0.3/`. |
 
-No font needed to open or plot the board (stroke-font labels; the product name is silkscreen polygons). The Greybeard
-font in [`fonts/`](fonts/) is only for regenerating that name with `silk_pcb.py`. The XIAO 3D model is not included
-([`lib/3d/`](lib/3d/)).
+v0.4 **board of record: `string-light-driver.silk.kicad_pcb`** (the plain `string-light-driver.kicad_pcb` is its routing
+source). Review package: [`SPEC.md`](SPEC.md) / [`SPEC.pdf`](SPEC.pdf). Design notes, sources and risks:
+[`DESIGN.md`](DESIGN.md). Simulations: [`sim/SIM.md`](sim/SIM.md). JLCPCB files: [`fab/`](fab/). Renders + GLB:
+[`renders/`](renders/). Schematic: [`schematic.pdf`](schematic.pdf). CI: `.github/workflows/hardware.yml`.
+
+No font is needed to open or plot the board (stroke-font labels; the product name is silkscreen polygons). The
+Greybeard font in [`fonts/`](fonts/) is only for regenerating that name with `silk_pcb.py`. Renders use a generic XIAO
+stand-in (`lib/3d/XIAO_nRF54LM20A_standin.wrl`), not Seeed's model.
 
 Licensed under the CERN Open Hardware Licence v2, Permissive ([`LICENSE`](LICENSE)). Copyright Darren Griffin.
 Source: <https://github.com/mrdarrengriffin/string-light-driver>

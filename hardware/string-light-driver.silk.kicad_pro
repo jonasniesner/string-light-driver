@@ -307,15 +307,19 @@
       },
       {
         "netclass": "Power",
+        "pattern": "/BAT_RP"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/BAT_OVP"
+      },
+      {
+        "netclass": "Power",
         "pattern": "/BAT_P"
       },
       {
         "netclass": "Power",
         "pattern": "/GND"
-      },
-      {
-        "netclass": "Power",
-        "pattern": "/XIAO_5V"
       },
       {
         "netclass": "Power",
@@ -339,23 +343,11 @@
       },
       {
         "netclass": "Power",
-        "pattern": "/VBAT_SW"
-      },
-      {
-        "netclass": "Power",
-        "pattern": "/VSYS"
-      },
-      {
-        "netclass": "Power",
-        "pattern": "/VBUS_F"
-      },
-      {
-        "netclass": "Power",
         "pattern": "/3V3"
       },
       {
         "netclass": "Power",
-        "pattern": "/3V3_LDO"
+        "pattern": "/VBUS"
       }
     ]
   },

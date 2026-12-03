@@ -1,0 +1,32 @@
+* One DRV8833 bridge (behavioural: 4 switches, Ron 0.18 Ohm each = 0.36 Ohm HS+LS) driving a light string.
+* Firmware 'single' mode: AIN1 = 4 kHz PWM (duty DUTY), AIN2 = 0 -> forward / coast (fast decay).
+* String: NLED warm-white LEDs in parallel (one diode, area NLED) + RWIRE of wire + RSTR built-in resistor.
+.include ../models.lib
+Vm vm 0 {VM}
+Vpwm in1 0 PULSE(0 1 0 50n 50n {DUTY*250u} 250u)
+* half-bridge 1: HS on when IN1=1; LS on when IN1=0 and IN2=1 (never here) -> coast
+Sh1 vm out1 in1 0 SWH
+Dh1 out1 vm DSW
+Dl1 0 out1 DSW
+* half-bridge 2 (IN2=0): HS never on; LS on when IN1=1 (forward), off in coast
+Sl2 out2 0 in1 0 SWH
+Dh2 out2 vm DSW
+Dl2 0 out2 DSW
+.model SWH SW(VT=0.5 VH=0.01 RON=0.18 ROFF=1e8)
+.model DSW D(IS=1e-12 N=1.2 RS=0.05)
+Cout1 out1 0 1n
+Cout2 out2 0 1n
+* string between OUT1 and OUT2
+Rw out1 s1 {RWIRE}
+Rs s1 s2 {RSTR}
+Dled s2 sret WWLED m={NLED}
+Cw s1 out2 200p
+Vsense sret out2 0
+.control
+tran 0.2u 5m
+meas tran iavg AVG i(Vsense) from=1m to=5m
+meas tran ipk  MAX i(Vsense) from=1m to=5m
+meas tran ivm  AVG i(Vm) from=1m to=5m
+quit
+.endc
+.end

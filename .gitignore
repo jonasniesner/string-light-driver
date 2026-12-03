@@ -7,8 +7,9 @@ _autosave-*
 *.lck
 fp-info-cache
 *.bak
-hardware/lib/3d/*.stp*
-hardware/lib/3d/*.step
+hardware/**/lib/3d/*.stp*
+hardware/**/lib/3d/*.step
+hardware/**/sim/out/
 hardware/sim/out/
 __pycache__/
 
