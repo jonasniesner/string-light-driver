@@ -4,8 +4,9 @@ Zigbee firmware for the fairy-light driver (Seeed XIAO ESP32-C6 + DRV8833, one-d
 it joins Home Assistant through **ZHA** (or Zigbee2MQTT) as a standard dimmable light, no quirk needed. It is the
 low-power alternative to the ESPHome firmware in `../esphome/`.
 
-**Status:** v1.1.1 (version in `main/version.h`). v1.0.0 paired in ZHA; v1.1.x adds Identify, the Zigbee OTA client
-and releases GPIO3 in light sleep (-330 uA, see Power). v1.1.x builds but is untested on hardware.
+**Status:** v1.1.2 (version in `main/version.h`). v1.0.0 paired in ZHA; v1.1.x adds Identify, the Zigbee OTA client
+and releases GPIO3 in light sleep (-330 uA, see Power); v1.1.2: 3-flash Identify + join flash, manufacturer name
+`mrdarrengriffin`. v1.1.x builds but is untested on hardware.
 
 > **Pin map:** this firmware uses the **hand-wired prototype** pin map (see Pins below). The v0.2 PCB in `hardware/`
 > uses a different map (`hardware/DESIGN.md`, "Pin map"): firmware support for the PCB is on the roadmap.
@@ -46,17 +47,19 @@ Either tool works; both write the whole flash, so tick/choose **erase** when com
 - Not joined = it searches by itself (network steering on all channels; every 2 s for ~20 s, then every 30 s) and the
   yellow user LED (GPIO15) **blinks**. HA: Settings > Devices & services > Zigbee > **Add device** (permit join).
   LED goes off once joined.
-- Shows as **DarrenG FairyLights-C6** (manufacturer `DarrenG`, model `FairyLights-C6`); rename it in HA.
+- Shows as **mrdarrengriffin FairyLights-C6** (manufacturer `mrdarrengriffin` since v1.1.2, was `DarrenG`; model
+  `FairyLights-C6`); rename it in HA. OTA matching uses the manufacturer *code* 0x131B, not the name.
+- On a successful join the **string flashes 3 times** (250 ms on / 250 ms off), then goes back to its state (off).
 - **Re-pair / factory reset:** hold BOOT (GPIO9) **5 s** -> LED flickers, it leaves the network, wipes its Zigbee
   data, restarts and starts pairing again. Removing it in ZHA does the same. **Short press** (< 1.5 s) toggles the light.
 
 ## Identify
-ZHA's **Identify** button (Identify command, IdentifyTime) and Trigger Effect (0x40: blink / breathe / okay / channel
-change) flash the string **full on/off at 2 Hz** for the identify time (5 s when 0 / not given; Trigger Effect = 5 s;
-"finish"/"stop" effects end it). Works while the light is off: the chip stays awake for it (the command itself arrives
-on the next poll, up to ~1 s). Brightness, on/off and the running effect are untouched (the effect clock pauses) and
-come back exactly as they were. Handled three ways in `main.c` (raw-frame sniff, IdentifyTime attribute, Trigger Effect
-callback) because SDK 2.x has no identify-notify hook.
+ZHA's **Identify** button (Identify command) and Trigger Effect (0x40: blink / breathe / okay / channel change) flash
+the string **exactly 3 times** (250 ms on / 250 ms off, full duty), whatever IdentifyTime says (v1.1.2); a repeat
+while flashing is ignored, Trigger Effect "stop" ends it. Works while the light is off: the chip stays awake for it
+(the command itself arrives on the next poll, up to ~1 s). Brightness, on/off and the running effect are untouched
+(the effect clock pauses) and carry on afterwards. Handled three ways in `main.c` (raw-frame sniff, IdentifyTime
+0 -> >0, Trigger Effect callback) because SDK 2.x has no identify-notify hook; joining a network uses the same flash.
 
 ## OTA (updates over Zigbee from ZHA)
 The light endpoint has an **OTA Upgrade client** (manufacturer code 0x131B, image type 0x0F01; node descriptor uses the
@@ -91,7 +94,7 @@ for updates (update entity "check"/refresh, or its periodic check). Validated: z
 | Effect speed (number) | ep 3: Analog Output, 0.25..4 step 0.25 | scales every effect. Persisted |
 | Auto-off hours (number) | ep 4: Analog Output, 0..24 step 0.5, default 6 | on-device timer, restarts on every On or change; 0 = never. Persisted |
 | Firmware (update) | ep 1: OTA Upgrade client | installs `.ota` files from the HA OTA folder (above) |
-| Identify (button) | ep 1: Identify | 2 Hz flash, see Identify |
+| Identify (button) | ep 1: Identify | 3 flashes, see Identify |
 | Battery | ep 1: Power Configuration | placeholder: percentage 0xFF = unknown, voltage 0 (no divider yet, see TODO) |
 
 Last brightness is remembered over a reboot; the light always boots **off** (like `RESTORE_DEFAULT_OFF`). The effect

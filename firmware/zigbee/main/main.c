@@ -58,7 +58,7 @@ static const char *TAG = "fairy";
 #define EP_SPEED   3
 #define EP_AUTOOFF 4
 #define ALL_CHANNELS_MASK 0x07FFF800U   // 11..26
-#define MANUFACTURER "\x07" "DarrenG"
+#define MANUFACTURER "\x0f" "mrdarrengriffin"
 #define MODEL        "\x0e" "FairyLights-C6"
 #define SW_BUILD     "\x05" FW_VERSION_STR
 
@@ -77,9 +77,10 @@ static volatile float   s_speed = 1;     // 0.25..4
 static volatile float   s_autooff_h = 6; // 0..24, 0 = never
 static volatile bool    s_fx_restart;
 static volatile bool    s_joined;
-// Identify: flash the string at 2 Hz until s_identify_until (esp_timer_get_time() us); the light state is untouched
+// Identify / joined: flash the string 3 times (250 ms on / 250 ms off) until s_identify_until (esp_timer_get_time() us);
+// the light state is untouched
 static volatile int64_t s_identify_until, s_identify_start;
-static volatile bool    s_identify_by_time;   // started by Identify(time>0): IdentifyTime reaching 0 ends it
+static uint16_t         s_identify_time_attr;   // last IdentifyTime seen (starts a flash only on 0 -> >0)
 
 static TaskHandle_t       s_light_task;
 static TaskHandle_t       s_button_task;
@@ -222,15 +223,17 @@ static void light_set_on(bool on) {
 }
 
 // ---- identify ---------------------------------------------------------------------------------------------------------
-#define IDENTIFY_DEFAULT_S 5
+#define FLASH_COUNT 3
+#define FLASH_HALF_US 250000
 static bool identifying(void) { return s_identify_until && esp_timer_get_time() < s_identify_until; }
-static void identify_start(uint16_t seconds, bool by_time) {
-  if (seconds == 0) seconds = IDENTIFY_DEFAULT_S;
+// Exactly FLASH_COUNT flashes, whatever IdentifyTime says; ignored while a flash run is going (so the several ways an
+// Identify reaches us never double it), then the previous state / effect carries on.
+static void identify_flash(const char *why) {
+  if (identifying()) return;
   const int64_t now = esp_timer_get_time();
-  if (!identifying()) s_identify_start = now;   // keep the blink phase when extended
-  s_identify_until = now + (int64_t) seconds * 1000000;
-  s_identify_by_time = by_time;
-  ESP_LOGI(TAG, "Identify %u s", seconds);
+  s_identify_start = now;
+  s_identify_until = now + (int64_t) FLASH_COUNT * 2 * FLASH_HALF_US;
+  ESP_LOGI(TAG, "Flash x%d (%s)", FLASH_COUNT, why);
   xTaskNotifyGive(s_light_task);
 }
 static void identify_stop(void) {
@@ -240,9 +243,9 @@ static void identify_stop(void) {
 }
 static void identify_effect(uint8_t effect_id) {
   switch (effect_id) {
-    case 0xFF: identify_stop(); break;                                  // stop effect
-    case 0xFE: identify_stop(); break;                                  // finish effect
-    default: identify_start(IDENTIFY_DEFAULT_S, false); break;          // blink / breathe / okay / channel change
+    case 0xFF: identify_stop(); break;            // stop effect
+    case 0xFE: break;                             // finish effect: let the 3 flashes finish
+    default: identify_flash("trigger effect"); break;   // blink / breathe / okay / channel change
   }
 }
 
@@ -275,10 +278,10 @@ static void light_task(void *arg) {
     // level: the stack steps CurrentLevel during Level Control transitions; smooth the steps (tau ~60 ms)
     lv += (s_level / 254.0f - lv) * 0.15f;
 
-    // identify: full on / off at 2 Hz (full duty, ignores brightness and on/off); the effect clock is frozen meanwhile so
+    // identify / joined: 3 x full on / off (full duty, ignores brightness and on/off); the effect clock is frozen meanwhile so
     // the effect resumes exactly where it was
     if (identifying()) {
-      const bool lit = ((esp_timer_get_time() - s_identify_start) / 250000) % 2 == 0;
+      const bool lit = ((esp_timer_get_time() - s_identify_start) / FLASH_HALF_US) % 2 == 0;
       pwm_write(lit ? CONFIG_FAIRY_MAX_POWER_PCT / 100.0f : 0);
       vTaskDelay(pdMS_TO_TICKS(TICK_MS));
       continue;
@@ -417,6 +420,7 @@ static bool app_signal_handler(const ezb_app_signal_t *sig) {
         s_joined = true;
         led_pairing(false);
         ota_query_schedule();
+        identify_flash("joined");   // paired: 3 flashes on the string
       } else {
         ESP_LOGW(TAG, "Pairing failed (0x%02x): no open network yet, retrying", st);
         led_pairing(true);
@@ -454,8 +458,8 @@ static void on_set_attr(ezb_zcl_set_attr_value_message_t *m) {
     case EZB_ZCL_CLUSTER_ID_IDENTIFY:
       if (a->id == EZB_ZCL_ATTR_IDENTIFY_IDENTIFY_TIME_ID) {
         const uint16_t t = *(uint16_t *) a->data.value;
-        if (t) identify_start(t, true);
-        else if (s_identify_by_time) identify_stop();
+        if (t && !s_identify_time_attr) identify_flash("identify time");   // only the start, not the countdown
+        s_identify_time_attr = t;
       }
       break;
     case EZB_ZCL_CLUSTER_ID_ANALOG_OUTPUT: {
@@ -591,8 +595,7 @@ static bool raw_frame_handler(const ezb_zcl_raw_frame_t *f) {
   if (!f || !f->header || f->header->cluster_id != EZB_ZCL_CLUSTER_ID_IDENTIFY || (f->header->fc & 0x03) != 0x01)
     return false;
   if (f->header->cmd_id == 0x00) {
-    const uint16_t t = f->payload_length >= 2 ? (uint16_t) (f->payload[0] | (f->payload[1] << 8)) : 0;
-    identify_start(t, t != 0);
+    identify_flash("identify");
   } else if (f->header->cmd_id == 0x40 && f->payload_length >= 1) {
     identify_effect(f->payload[0]);
   }
