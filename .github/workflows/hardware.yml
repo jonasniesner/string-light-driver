@@ -37,8 +37,11 @@ jobs:
           done
           kicad-cli version
       - name: ERC
+        # CI has no global KiCad libraries, so "library not in the configuration" warnings are expected (the
+        # schematic embeds every symbol); anything else fails.
         run: |
-          kicad-cli sch erc --severity-all --exit-code-violations -o erc.rpt string-light-driver.kicad_sch || { cat erc.rpt; exit 1; }
+          kicad-cli sch erc --severity-all -o erc.rpt string-light-driver.kicad_sch
+          if grep '^\[' erc.rpt | grep -v -e '^\[lib_symbol_issues\]' -e '^\[footprint_link_issues\]'; then cat erc.rpt; exit 1; fi
       - name: DRC with schematic parity (board of record)
         run: |
           D=$(mktemp -d)
@@ -46,8 +49,9 @@ jobs:
           cp string-light-driver.silk.kicad_pro $D/string-light-driver.kicad_pro
           cp string-light-driver.kicad_sch fp-lib-table sym-lib-table $D/
           ln -s "$PWD/lib" $D/lib
-          kicad-cli pcb drc --severity-all --schematic-parity --exit-code-violations -o drc.rpt $D/string-light-driver.kicad_pcb \
-            || { cat drc.rpt; exit 1; }
+          kicad-cli pcb drc --severity-all --schematic-parity -o drc.rpt $D/string-light-driver.kicad_pcb
+          grep -E '^\*\* Found' drc.rpt
+          if grep '^\[' drc.rpt | grep -v -e '^\[lib_footprint_issues\]' -e '^\[lib_footprint_mismatch\]'; then cat drc.rpt; exit 1; fi
       - name: Simulations + regression checks
         run: |
           python3 sim/run_sims.py

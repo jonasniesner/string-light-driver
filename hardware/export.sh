@@ -12,7 +12,7 @@ mkdir -p fab/gerbers renders
 D=$(mktemp -d); cp $B $D/$P.kicad_pcb; cp $P.silk.kicad_pro $D/$P.kicad_pro; cp $P.kicad_sch fp-lib-table sym-lib-table $D/
 ln -s "$PWD/lib" $D/lib
 kicad-cli pcb drc --severity-all --schematic-parity -o drc.rpt $D/$P.kicad_pcb | tail -1; rm -rf $D
-CLEAN=1; grep -q '^\[' drc.rpt && CLEAN=0
+CLEAN=1; grep '^\[' drc.rpt | grep -qv -e '^\[lib_footprint_issues\]' -e '^\[lib_footprint_mismatch\]' && CLEAN=0
 grep -E '^\*\* Found' drc.rpt || true
 if [ $CLEAN = 1 ]; then
   rm -f fab/gerbers/*
