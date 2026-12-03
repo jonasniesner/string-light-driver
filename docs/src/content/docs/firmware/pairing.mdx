@@ -1,0 +1,84 @@
+---
+title: Pairing & Home Assistant
+description: Add the light to ZHA or Zigbee2MQTT, or adopt the ESPHome build, and what shows up.
+---
+
+import { Aside, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+
+## Zigbee
+
+<Tabs syncKey="zigbee">
+<TabItem label="ZHA">
+
+<Steps>
+
+1. In Home Assistant go to **Settings → Devices & services → Zigbee Home Automation → Add device**.
+2. Power the light. A freshly flashed device searches on its own: the string flashes three times when it starts
+   joining, and the XIAO's yellow LED blinks while it searches.
+3. It appears as **mrdarrengriffin FairyLights-C6**. Give it a name and an area.
+
+</Steps>
+
+</TabItem>
+<TabItem label="Zigbee2MQTT">
+
+<Steps>
+
+1. In the Zigbee2MQTT front end, click **Permit join (All)**.
+2. Power the light. It joins as a generic Zigbee dimmable light; on/off, brightness and transitions work.
+3. The extra controls (effect, effect speed, auto-off) are standard Analog Output clusters on endpoints 2-4 and may
+   need an external converter. This is untested; reports welcome.
+
+</Steps>
+
+</TabItem>
+</Tabs>
+
+**Re-pair or factory reset:** hold **BOOT** on the XIAO for **5 seconds**. A short press toggles the light. Flashing
+over USB also wipes the pairing.
+
+### What you get (ZHA)
+
+| Entity | Cluster | Notes |
+|---|---|---|
+| Light | ep 1 On/Off + Level Control | brightness and transitions; plain on/off fades over 2 s; boots **off**, remembers brightness |
+| Effect | ep 2 Analog Output 0-24 | 0 = none; see [Effects](/fairy-light-driver/firmware/effects/); remembered |
+| Effect speed | ep 3 Analog Output 0.25-4 | scales every effect |
+| Auto-off hours | ep 4 Analog Output 0-24, default 6 | on-device timer, restarts on every On; 0 = never |
+| Identify | ep 1 Identify | flashes the string three times, even while it's off |
+| Firmware | ep 1 OTA Upgrade client | updates over Zigbee |
+| Battery | ep 1 Power Configuration | unknown until battery sensing lands |
+
+**Identify** (ZHA's Identify button, or Trigger Effect) flashes the string full on and off, then puts brightness and
+the running effect back exactly as they were.
+
+<Aside>
+While the lights are off the device sleeps between polls, so a command can take up to about a second to land. That's
+the price of months of standby.
+</Aside>
+
+## ESPHome
+
+<Steps>
+
+1. **Wi-Fi.** Right after flashing, the web flasher offers to connect it to Wi-Fi (Improv over USB). If you skipped
+   that, the device opens a hotspot named after itself, ending in *Setup*: join it from a phone and pick your network. Improv
+   over Bluetooth also works, from the ESPHome or Home Assistant app.
+2. **Add to Home Assistant.** Home Assistant finds it on its own: **Settings → Devices & services**, then
+   **Configure** on the discovered ESPHome device.
+3. **Adopt it (optional).** To change the YAML, open the ESPHome dashboard and click **Adopt** on the device. That
+   copies a small config that pulls this project's package, which you can edit and install over the air.
+
+</Steps>
+
+### What you get (ESPHome)
+
+- **Light:** on/off, brightness, a 2 s fade and the effects. A two-way string adds an A/B balance slider.
+- **String type**, **Auto-off** (hours), **Effect speed**, **Morse message** (text).
+- **Wi-Fi signal** and **Restart**.
+
+## Picking an effect from a dropdown
+
+ZHA shows the Zigbee effect as a number (0-24). For a named dropdown, make a template select or a script that maps
+names to numbers using the list on [Effects](/fairy-light-driver/firmware/effects/). ESPHome lists the effects by name
+in the light's own effect menu.

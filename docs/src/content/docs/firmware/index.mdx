@@ -1,0 +1,42 @@
+---
+title: Zigbee or ESPHome?
+description: Two firmwares for the same hardware. Which one to choose.
+---
+
+import { Aside, LinkButton } from '@astrojs/starlight/components';
+
+Both firmwares run on the PCB and on the hand-wired build, give you the same light with the same effects, and can be
+swapped at any time by flashing the other one.
+
+**Short answer:** on a battery, use **Zigbee**. On USB power, if you don't have a Zigbee coordinator or you want to
+change the firmware yourself, use **ESPHome**.
+
+| | Zigbee | ESPHome |
+|---|---|---|
+| Connects to | ZHA or Zigbee2MQTT, through a Zigbee coordinator | Home Assistant over Wi-Fi |
+| Standby (lights off) | sleepy end device: well under 1 mA, months on a cell | Wi-Fi: tens of mA, days on a cell |
+| Response while off | up to about 1 s (it wakes to poll) | instant |
+| First setup | pair from ZHA / Z2M | Improv Wi-Fi from the flasher, then adopt |
+| Effects | 24 | 24 (one-way strings), 26 (two-way) |
+| Updates | Zigbee OTA from Home Assistant | ESPHome OTA |
+| Customising | ESP-IDF + esp-zigbee-sdk (C) | YAML, effects in a few lines of C++ |
+| Source | [`firmware/zigbee/`](https://github.com/mrdarrengriffin/fairy-light-driver/tree/main/firmware/zigbee) | [`firmware/esphome/`](https://github.com/mrdarrengriffin/fairy-light-driver/tree/main/firmware/esphome) |
+
+## Zigbee
+
+Built on ESP-IDF 5.5.1 and Espressif's esp-zigbee-sdk 2.1.0. It appears as a standard Zigbee dimmable light, no quirk
+or converter needed for the light itself. The radio sleeps between polls, so commands can take up to a second while
+the lights are off. ESPHome's own Zigbee support on the C6 only exposes sensors (no light, no sleepy mode), which is
+why this is a separate firmware.
+
+## ESPHome
+
+An ESPHome package: you can flash the ready-made build from the browser and adopt it, or build your own from the YAML.
+Wi-Fi keeps the C6 awake at tens of milliamps even with the lights off, so it's the one for USB-powered lights.
+
+<Aside>
+The string type (one-way, two-way or 3-wire) is a setting on the device in Home Assistant, not a separate firmware.
+</Aside>
+
+<LinkButton href="/fairy-light-driver/firmware/flash/">Flash from the browser</LinkButton>
+<LinkButton href="/fairy-light-driver/firmware/from-source/" variant="secondary">Build from source</LinkButton>

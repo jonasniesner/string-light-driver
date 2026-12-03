@@ -12,7 +12,7 @@ const fx = [
   { id: 'chase', name: 'Chasing Flash', note: 'two-way string: A / B' },
 ];
 ---
-<div class="fxg" data-anchor={anchor ? `#${anchor}` : undefined}>
+<div class="fxg not-content" data-anchor={anchor ? `#${anchor}` : undefined}>
   {fx.map((f) => (
     <figure class="fx-card">
       <canvas data-fx={f.id} width="320" height="92" aria-label={`${f.name} preview`}></canvas>
@@ -86,9 +86,9 @@ const fx = [
   .fx-card { margin: 0; background: var(--canvas); padding: 10px 12px 12px; transition: background .2s; }
   .fx-card:hover { background: #111113; }
   .fx-card canvas { display: block; width: 100%; height: auto; aspect-ratio: 320 / 92; }
-  .fx-card figcaption { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; font: 500 11px/1.35 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: #9a9994; }
+  .fx-card figcaption { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; font: 400 12.5px/1.35 var(--sans); color: #9a9994; }
   .fx-card figcaption strong { color: #e9e8e4; font-weight: 500; }
-  .fx-card figcaption span { text-transform: none; letter-spacing: 0; font-family: var(--sans); font-size: 12px; color: #8a8985; }
+  .fx-card figcaption span { font-size: 12px; color: #8a8985; }
   @media (max-width: 900px) { .fxg { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   @media (max-width: 520px) { .fxg { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>

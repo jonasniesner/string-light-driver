@@ -1,0 +1,37 @@
+---
+title: Effects
+description: The 24 effects that run on the device, with live previews of a few.
+---
+
+import EffectsGallery from '../../../components/EffectsGallery.astro';
+
+The effects run on the XIAO itself, so they keep going with Home Assistant offline and the radio asleep. Every effect
+works with the brightness and the **Effect speed** setting (0.25-4×).
+
+A few of them, drawn in your browser. They're approximations: a one-way string has one brightness for every bulb, so
+the whole string moves together; *Chasing Flash* is a two-way string's A and B groups.
+
+<EffectsGallery />
+
+## All effects
+
+| # | Effect | # | Effect | # | Effect |
+|---|---|---|---|---|---|
+| 0 | None (plain brightness) | 9 | Breathe | 17 | Sparkle |
+| 1 | Steady | 10 | Wave | 18 | Twinkle |
+| 2 | Combination (cycles 3-8) | 11 | Heartbeat | 19 | Random Flash |
+| 3 | In Waves | 12 | Pulse | 20 | Lightning |
+| 4 | Sequential | 13 | Sunrise (30 min) | 21 | Disco |
+| 5 | Slo-Glo | 14 | Sunset (30 min, then off) | 22 | Strobe |
+| 6 | Chasing Flash | 15 | Candle | 23 | Double Flash |
+| 7 | Slow Fade | 16 | Fireplace | 24 | Morse (`MERRY XMAS`) |
+| 8 | Twinkle Flash | | | | |
+
+1-8 are the patterns from the classic 8-mode fairy-light controller. *Sunset* dims over 30 minutes and then turns the
+light off; *Morse* sends the **Morse message** text (default `MERRY XMAS`).
+
+## Two-way strings (ESPHome)
+
+With a two-way (anti-parallel) string, ESPHome has 26 effects that use the A and B groups separately, including
+**A only**, **B only**, **Crossfade** and **Police**. Adding your own effect is a few lines of C++ in a `lambda` effect: see
+the [ESPHome README](https://github.com/mrdarrengriffin/fairy-light-driver/tree/main/firmware/esphome#making-your-own-effects).

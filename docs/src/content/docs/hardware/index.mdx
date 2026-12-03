@@ -1,0 +1,117 @@
+---
+title: Hardware overview
+description: What's on the board, how the power path works, and where the current limits are.
+---
+
+import { Image } from 'astro:assets';
+import { Aside } from '@astrojs/starlight/components';
+import PowerFlow from '../../../components/PowerFlow.astro';
+import top from '../../../../../hardware/renders/board-top.png';
+import bottom from '../../../../../hardware/renders/board-bottom.png';
+
+The KiCad 9 project is in [`hardware/`](https://github.com/mrdarrengriffin/fairy-light-driver/tree/main/hardware).
+The board of record is `fairy-light-driver.silk.kicad_pcb`; design notes are in
+[`DESIGN.md`](https://github.com/mrdarrengriffin/fairy-light-driver/blob/main/hardware/DESIGN.md).
+
+<div class="render-pair">
+  <figure>
+    <Image src={top} alt="Top of the v0.3 board: XIAO sockets on the left, charger and boost in the middle, the 4-way terminal on the right" widths={[600, 1100]} sizes="(max-width: 800px) 100vw, 400px" />
+    <figcaption>Top: XIAO sockets J1/J2 left, BQ24072 and TPS61023 centre, DRV8833 and the A1 A2 B1 B2 terminal right.</figcaption>
+  </figure>
+  <figure>
+    <Image src={bottom} alt="Bottom of the board with a block diagram, pin map, string wiring and labelled test points in the silkscreen" widths={[600, 1100]} sizes="(max-width: 800px) 100vw, 400px" />
+    <figcaption>Bottom: block diagram, pin map, string wiring and the test points, all in the silkscreen.</figcaption>
+  </figure>
+</div>
+
+These are KiCad renders: the board hasn't been made yet.
+
+## Specifications
+
+| | |
+|---|---|
+| Board | 55 × 30 mm, 2 layers, 1.6 mm, four M2 holes, black mask, white silkscreen |
+| Module | Seeed XIAO ESP32-C6 on two 1x7 8.5 mm sockets |
+| Battery | 1S LiPo/Li-ion, JST-PH 2.0 mm (pin 1 −, pin 2 +), reverse-polarity protected |
+| Charger | TI BQ24072 power path, about 0.5 A from the XIAO's USB-C, 0-50 °C NTC cut-out |
+| String supply | TI TPS61023 boost, 4.71 V, off when the lights are off |
+| XIAO supply | Richtek RT9080 LDO (2 µA quiescent) into the XIAO's 3V3 pin |
+| Outputs | TI DRV8833: two 2-wire strings or one 3-wire string, ~300 mA limit per output, ESD-clamped |
+| Sensing | battery voltage, USB present, switch position, driver fault |
+| Off current | ≤ 1 µA with the switch off |
+| Fab | JLCPCB standard 2-layer rules, every SMD part on the top side |
+
+## How it works
+
+The figure shows which paths carry power in each state. The full schematic is on
+[Schematic & PCB](/fairy-light-driver/hardware/schematic-pcb/).
+
+<PowerFlow place="" />
+
+Every connection to the XIAO goes through its 14 header pins. Nothing touches its underside, so it pushes into
+sockets and can be swapped.
+
+### Power path
+1. **Battery in.** The cell plugs into J3 (JST-PH, pin 1 −, pin 2 +). **Q1** is a P-FET wired as an ideal diode: with
+   the cell the right way round it is fully on (about 50 mΩ), reversed it stays off and nothing is harmed.
+2. **Soft switch.** **Q2** connects the cell to the charger when the slide switch **SW1** is ON, or whenever USB is
+   present (Q4). Switch OFF on battery disconnects the cell completely (≤ 1 µA). Switch OFF on USB still charges, and
+   the firmware keeps the lights off (`SW_SENSE`).
+3. **Charger.** The **BQ24072** takes USB 5 V from the XIAO's 5V pin. Its output, **VSYS**, powers everything; the cell
+   charges with whatever is left (DPPM). On battery, VSYS follows the cell through the charger's internal ideal diode.
+4. **Lights.** The **TPS61023** boosts VSYS to **4.71 V (VM)** for the DRV8833: what a fresh 3xAA pack gives under load,
+   so 100 % is stock new-battery brightness. It runs whenever a string is lit, on USB and on battery, so brightness
+   doesn't change when you plug in or unplug. When it's off the output is truly disconnected (VM = 0 V).
+5. **The XIAO.** The **RT9080** LDO makes 3.3 V from VSYS and feeds it into the XIAO's **3V3 pin**.
+
+### Why feed the XIAO's 3V3 pin?
+On battery the XIAO's 5V pin is dead, and its own battery input is a pair of pads on the underside. Using those means
+pogo pins or soldering, and the XIAO's charger is only about 120 mA (about 17 h for a 2000 mAh cell). Seeed's own
+**XIAO Expansion Board** does it the same way: XIAO 5V pin → a power-path charger on the carrier → a 3.3 V regulator →
+the XIAO's 3V3 pin. The XIAO's internal buck back-feeds harmlessly through its body diode, and its own diode keeps
+VBUS on the USB-C connector dead (checked against Seeed's schematic; see `hardware/REVIEW.md`).
+
+<Aside type="caution" title="Needs a bench check">
+I still want to test this on a real XIAO (3.30 V into pin 12 with USB unplugged, USB plug/unplug cycles, 3.1 V). If it
+misbehaves there is a fallback on the board: cut solder jumper **JP1** and run two short wires from the XIAO's
+BAT+/BAT− pads to **TP10/TP11** (ALT+/ALT−); the XIAO then runs from VSYS through its own regulator.
+</Aside>
+
+## Current limits
+
+| Where | Limit | Set by |
+|---|---|---|
+| USB input | about 475 mA (USB500 mode) | BQ24072 EN1/EN2 |
+| USB input, fault | 0.75 A hold | F1 PTC |
+| Charge current | about 494 mA (1.8 kΩ ISET); 430-465 mA in practice with the radio on | R13 (3.6 kΩ for cells under 1000 mAh) |
+| Charge temperature | no charging below about 0 °C or above about 50 °C | TH1 10 k NTC by the cell |
+| Strings | about 294 mA per output (235-353 mA), a safety net a normal string never reaches | R17/R18 0.68 Ω on the DRV8833 xISEN pins |
+| Strings, fault | 2 A internal overcurrent and thermal shutdown | DRV8833 |
+| Brightness | PWM, per string profile | firmware |
+
+With both strings at 100 % on USB, the lights take most of the 475 mA and only about 120-150 mA is left for charging.
+
+### The string current limit
+Typical 3xAA strings draw 20-150 mA, so the 294 mA limit only acts on faults and on 2xAA-type strings with no series
+resistor. Those cross the trip inside the DRV8833's 3.75 µs blanking time, so the limit works by duty (on for 3.75 µs of
+each 20 µs): about 143 mA average instead of over 1 A. That makes such a string safe, not well dimmed, which is why the
+firmware's "2xAA" profile caps the duty as well.
+
+![Simulated string current with and without the 0.68 Ω sense resistors: the 3xAA string is untouched, the resistorless 2xAA-type string is chopped](../../../../../hardware/renders/sim-hbridge-ilimit.png)
+
+### Brightness against the stock battery box
+The same 3xAA string at 100 %: 106 mA from the board (100-113 mA over the boost's tolerance), against 116 mA on a
+brand-new pack and 99 mA on a settled one. Unlike the AAs, the board holds that level until the LiPo is flat.
+
+![Simulated string current: stock 3xAA box at 4.8, 4.65 and 4.5 V against the board at its 4.59, 4.71 and 4.83 V corners](../../../../../hardware/renders/sim-stock-vs-board.png)
+
+## Simulations
+The power path, boost, H-bridge and battery divider were simulated in ngspice with behavioural models fitted to
+datasheets ([`hardware/sim/`](https://github.com/mrdarrengriffin/fairy-light-driver/tree/main/hardware/sim)).
+Highlights: no blink on plug/unplug, 1 mV back into a dead USB host, about 4.5-5 h to charge 2000 mAh, about 5.5 h of
+runtime with two strings at 100 % (about 10 h at 50 %).
+
+## Rebuilding from source
+The schematic and layout are generated: `gen_sch.py` → `build_pcb.py` (Freerouting 2.1.0) → `route_fix.py` →
+`silk_pcb.py` → `j3_vertical.py` → `export.sh` (DRC with schematic parity, Gerbers, drill, BOM, CPL, renders).
+Details in `DESIGN.md`. The Seeed XIAO 3D model is not included (no stated licence); the 3D view uses a plain stand-in.

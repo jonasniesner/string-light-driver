@@ -1,0 +1,70 @@
+---
+title: Fairy-light driver
+description: An open-source battery board that turns battery-box fairy lights into Zigbee or ESPHome smart lights.
+template: splash
+hero:
+  title: Fairy-light driver
+  tagline: An open-source carrier board for the Seeed XIAO ESP32-C6 that turns battery-box fairy lights into Zigbee or ESPHome smart lights.
+  image:
+    alt: KiCad render of the v0.3 board, black solder mask, with the XIAO ESP32-C6 on its sockets
+    file: ../../../../hardware/renders/board-iso.png
+  actions:
+    - text: Build guide
+      link: /fairy-light-driver/build/pcb/
+      icon: right-arrow
+    - text: Flash firmware
+      link: /fairy-light-driver/firmware/flash/
+      variant: secondary
+    - text: Hardware files
+      link: /fairy-light-driver/hardware/
+      variant: secondary
+    - text: GitHub
+      link: https://github.com/mrdarrengriffin/fairy-light-driver
+      variant: minimal
+      icon: github
+---
+
+import { Aside, Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+Battery fairy lights aren't smart. You forget to turn them off, and changing the mode means finding the box and
+pressing its button. Putting an ESP32 on them fixes that, and I did that first (a XIAO ESP32-C6 and a DRV8833 breakout
+on ESPHome), but on Wi-Fi the battery lasts days.
+
+So I made a carrier board for the XIAO that runs it as a sleepy Zigbee end device, charges a single-cell LiPo over the
+XIAO's USB-C, and drives two 2-wire strings (or one 3-wire string) with a DRV8833. Hardware, firmware and case are all
+open source.
+
+<Aside type="caution" title="Status: designed, not built yet">
+v0.3 passes KiCad's DRC with schematic parity and the JLCPCB files are in the repo, but I haven't ordered it yet. The
+hand-wired version works today with both firmwares. See the [roadmap](/fairy-light-driver/reference/roadmap/) for
+what's open.
+</Aside>
+
+## Features
+
+- **Zigbee or ESPHome.** Pairs with ZHA or Zigbee2MQTT as a normal dimmable light, or runs ESPHome over Wi-Fi.
+- **Runs on a battery.** As a sleepy Zigbee end device the board idles at about 12 µA plus the radio's polling: months of standby.
+- **Charges over USB-C.** TI BQ24072 power-path charger at about 0.5 A, with a temperature cut-out.
+- **Same brightness on USB and battery.** A TI TPS61023 boost holds the strings at 4.71 V, what a fresh 3xAA pack gives.
+- **Two strings.** Two 2-wire strings (one-way or two-way) or one 3-wire string, with a ~300 mA safety limit per output.
+- **24 effects on the device,** from Steady and Slo-Glo to Candle, Sunrise and Morse.
+- **Plain parts.** 55 × 30 mm, two layers, every SMD part on top, about US$3 of parts at JLCPCB.
+
+<dl class="specs">
+  <div><dt>Board</dt><dd>55 × 30 mm, 2 layers, 4 × M2</dd></div>
+  <div><dt>Module</dt><dd>Seeed XIAO ESP32-C6</dd></div>
+  <div><dt>Battery</dt><dd>1S LiPo, JST-PH 2.0</dd></div>
+  <div><dt>Charging</dt><dd>USB-C, ~0.5 A</dd></div>
+  <div><dt>Outputs</dt><dd>2 × 2-wire or 1 × 3-wire, 4.71 V</dd></div>
+  <div><dt>Off current</dt><dd>≤ 1 µA (switch off)</dd></div>
+  <div><dt>Licence</dt><dd>CERN-OHL-P-2.0 / MIT / CC BY 4.0</dd></div>
+</dl>
+
+## Where to start
+
+<CardGrid>
+  <LinkCard title="Getting started" href="/fairy-light-driver/getting-started/" description="What you need, and the order to do things in." />
+  <LinkCard title="Build guide" href="/fairy-light-driver/build/pcb/" description="Order the PCB from JLCPCB, or hand-wire one from a XIAO and a DRV8833 breakout." />
+  <LinkCard title="Flash firmware" href="/fairy-light-driver/firmware/flash/" description="Install Zigbee or ESPHome from the browser, no toolchain needed." />
+  <LinkCard title="Schematic & PCB" href="/fairy-light-driver/hardware/schematic-pcb/" description="The KiCad files, the BOM and a 3D model of the board." />
+</CardGrid>

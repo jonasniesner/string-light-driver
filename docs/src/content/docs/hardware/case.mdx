@@ -3,12 +3,19 @@ title: Case
 description: A two-part 3D-printed case for the v0.3 board, with the LiPo bay under the board.
 ---
 
+import Board3D from '../../../components/Board3D.astro';
+import caseImg from '../../../../../case/pcb/assembly.png';
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+<Board3D height="440px" glb="3d/case.glb" glbXiao={null} fallback={caseImg} auto={false} alt="The PCB case with the lid lifted" />
+
 The board hangs from the **lid** on four M2 standoffs and the LiPo lies in the **base** underneath it. The board's
 corner holes sit inside the cell's footprint, so standoffs from the floor wouldn't work. Lift the lid off and the board
 comes out with it, which leaves the terminal screws free to wire. The model above is the real case, with the lid lifted.
 
-**Outer size 69.0 x 42.6 x 36.0 mm.** Wall 2 mm, tolerance 0.3 mm, printed in black with no supports.
+<Aside type="caution">Designed from the KiCad file, not printed or fit-checked yet.</Aside>
 
+**Outer size 69.0 × 42.6 × 36.0 mm.** Wall 2 mm, tolerance 0.3 mm, printed in black with no supports.
 ## What's where
 - **USB-C:** a window aligned to the XIAO's port. The XIAO sits on 8.5 mm sockets plus 2.5 mm of header plastic, so
   the port is centred 14.3 mm above the board. A chamfered outer pocket leaves 0.8 mm of wall, so a moulded plug seats
@@ -27,12 +34,17 @@ comes out with it, which leaves the terminal screws free to wire. The model abov
   zip tie, clear 1.75 mm filament, and Kapton tape for the top of the cell.
 
 ## Assembly
+
+<Steps>
+
 1. Push the light pipes into the lid.
 2. Screw the board to the lid standoffs, components toward the lid.
 3. Thread the string leads through the base's end window, zip-tie them to the bar and wire A1 A2 B1 B2.
 4. Tape the top of the cell. Lay it in the bay with its lead toward the terminal end, check the polarity, and plug it
    into J3.
 5. Lower the lid in and fit the three screws.
+
+</Steps>
 
 ## Source
 [`case/pcb/`](https://github.com/mrdarrengriffin/fairy-light-driver/tree/main/case/pcb): parametric OpenSCAD.

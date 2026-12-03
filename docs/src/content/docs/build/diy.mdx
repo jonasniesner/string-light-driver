@@ -1,0 +1,60 @@
+---
+title: Hand-wired build (DIY)
+description: A XIAO ESP32-C6 and a DRV8833 breakout joined with wires. This is the version that works today.
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+import DiyWiring from '../../../components/DiyWiring.astro';
+
+This is how the project started: no custom PCB, just a XIAO ESP32-C6 and a DRV8833 motor-driver breakout. It drives
+one 2-wire string. It has no boost or current limit, so the strings run straight from 5 V (USB) or the cell.
+
+## Parts
+
+| Name | Count | Remarks |
+|---|---|---|
+| Seeed XIAO ESP32-C6 | 1 | |
+| DRV8833 breakout | 1 | any 2-channel DRV8833 board with an EEP/nSLEEP pin |
+| Hook-up wire | | 26-30 AWG |
+| Fairy-light string | 1 | 2-wire, see [Supported string lights](/fairy-light-driver/guides/string-lights/) |
+| 1S LiPo, JST-PH, and a slide switch | 1 | optional, for battery use |
+| Case | 1 | optional, OpenSCAD in [`case/prototype/`](https://github.com/mrdarrengriffin/fairy-light-driver/tree/main/case/prototype) |
+
+## Wiring
+
+<DiyWiring />
+
+| XIAO ESP32-C6 | DRV8833 | Notes |
+|---|---|---|
+| D0 (GPIO0) | AIN1 | PWM |
+| D1 (GPIO1) | AIN2 | PWM (held low for a one-way string) |
+| D2 (GPIO2) | EEP / nSLEEP | high only while the light is lit |
+| 5V (on USB) or BAT+ | VM | the strings' supply |
+| GND | GND | |
+| | AOUT1 / AOUT2 | the string's two wires |
+
+<Steps>
+
+1. **Flash the XIAO first** with the [web flasher](/fairy-light-driver/firmware/flash/), *DIY hand-wired* selected.
+
+2. **Wire the XIAO to the DRV8833** as in the table. Keep the wires short; on the castellated pads of both boards a
+   little flux helps.
+
+3. **Connect the string** to AOUT1/AOUT2.
+
+4. **Test on USB.** Pair it ([Pairing & Home Assistant](/fairy-light-driver/firmware/pairing/)) and turn the light
+   on. If the string stays dark, swap its two wires: most strings only light one way round.
+
+5. **Battery (optional).** Solder a JST-PH lead to the XIAO's BAT+/BAT− pads on its underside, with the switch in the
+   + lead, and move the DRV8833's VM from 5V to BAT+. The XIAO's own charger is about 120 mA, so a 2000 mAh cell takes
+   about 17 hours to charge.
+
+6. **Case (optional).** The two-layer prototype case in `case/prototype/` holds the XIAO, the DRV8833, a LiPo and the
+   switch.
+
+</Steps>
+
+<Aside type="caution">
+On 5 V a 4.5 V (3xAA) string runs a little brighter than on its own battery box, so the firmware caps the power on
+USB. On a LiPo (3.0-4.2 V) the brightness drops as the cell drains; the PCB fixes that with its boost.
+</Aside>

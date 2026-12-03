@@ -1,0 +1,83 @@
+---
+title: Troubleshooting & FAQ
+description: Common problems with flashing, pairing and the strings, and answers to the usual questions.
+---
+
+## Flashing
+
+**The flasher says my browser isn't supported.**
+Use Chrome or Edge on a desktop or laptop. Firefox, Safari and phone browsers don't have Web Serial.
+
+**No serial port shows up.**
+Try another cable (many USB-C cables are charge-only). Then hold **BOOT** on the XIAO while plugging it in, and let go
+once it's connected. The Zigbee firmware sleeps while the light is off, which can hide the port. On Linux, check your
+user is in the `dialout` group.
+
+**Flashing fails part-way.**
+Unplug, hold BOOT while plugging back in, and try again. Use a port directly on the computer rather than a hub.
+
+## Pairing
+
+**The Zigbee light won't join.**
+Make sure ZHA or Zigbee2MQTT is in pairing mode first, and that the light is within range of a router or the
+coordinator. Hold **BOOT** for 5 seconds to reset it and start searching again.
+
+**It was paired, and after flashing it's gone.**
+Every USB flash wipes the Zigbee network data. Remove the old device in Home Assistant and pair it again. Updates over
+Zigbee OTA keep the pairing.
+
+**The Zigbee light is slow to respond.**
+While the lights are off it sleeps between polls, so the first command can take up to about a second. Once it's on it
+responds straight away.
+
+**ESPHome never asked for Wi-Fi.**
+Connect to the hotspot it opens (its name ends in *Setup*) and pick your network, or use Improv from the ESPHome
+or Home Assistant app over Bluetooth.
+
+## The lights
+
+**The string stays dark.**
+Most strings only light one way round: swap the two wires. Check the string type is set to *one-way* for a plain
+2-wire string. On the PCB, check the switch is ON (the firmware keeps the lights off when it's OFF, even on USB).
+
+**The string is dim or only half the bulbs light.**
+A one-way string set to *two-way* runs at half brightness. Set the string type to match the string
+([how to tell](/fairy-light-driver/guides/string-lights/#how-to-tell-which-you-have)).
+
+**A 2xAA string flickers or looks harsh.**
+Those strings often have no series resistor, and the board's current limit chops them. Use the "2xAA" profile, or add
+a 10-22 Ω resistor in the string's lead.
+
+**The lights turned themselves off.**
+The auto-off timer defaults to 6 hours and restarts on every *On*. Set it to 0 to turn it off.
+
+## Battery
+
+**The cell doesn't charge.**
+Charging only runs between about 0 °C and 50 °C. Check the cell is the right way round (pin 1 −, pin 2 +): a reversed
+cell is blocked and simply doesn't work. The green **CHG** LED is on while charging.
+
+**Nothing happens on battery.**
+Check the switch is ON and the cell has charge (VBAT at the test point should be above 3.0 V).
+
+## FAQ
+
+**Can I use it with mains-powered or addressable (WS2812) lights?**
+No. It drives the low-voltage plain LED strings that normally run from a 2xAA or 3xAA box.
+
+**Does it work without Home Assistant?**
+The Zigbee firmware works with any Zigbee coordinator that handles a standard dimmable light, though the effects need
+the extra Analog Output endpoints. ESPHome works best with Home Assistant.
+
+**Why the XIAO ESP32-C6 and not a bare ESP32-C6 module?**
+It's easy to buy, comes with USB-C and a certified antenna, and plugs into sockets so it can be swapped or reused.
+
+**How long does the battery last?**
+About 5.5 hours with two typical strings at 100 % from 2000 mAh (about 10 at 50 %). With the lights off, months on
+Zigbee and days on ESPHome. Details on [Battery & safety](/fairy-light-driver/guides/battery/).
+
+**Can I buy one?**
+Not from me. Everything you need to order it from JLCPCB is in the repo:
+[Ordering from JLCPCB](/fairy-light-driver/hardware/ordering/).
+
+Still stuck? Open an [issue on GitHub](https://github.com/mrdarrengriffin/fairy-light-driver/issues).

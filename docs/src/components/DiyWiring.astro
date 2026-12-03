@@ -1,0 +1,55 @@
+---
+// Wiring for the hand-wired (DIY) build: XIAO ESP32-C6 -> DRV8833 breakout -> one 2-wire string.
+// compact: a small picture for the flasher's hardware card (no labels).
+interface Props { compact?: boolean; }
+const { compact = false } = Astro.props;
+const wires = [
+  { from: 'D0', to: 'AIN1', y: 70, c: '#e0a030' },
+  { from: 'D1', to: 'AIN2', y: 100, c: '#d0d0cc' },
+  { from: 'D2', to: 'EEP', y: 130, c: '#5aa0e0' },
+  { from: '5V', to: 'VM', y: 170, c: '#e05a4a' },
+  { from: 'GND', to: 'GND', y: 200, c: '#777' },
+];
+---
+<figure class={`diy-wiring not-content${compact ? ' compact' : ''}`}>
+  <svg viewBox="0 0 640 260" role="img" aria-label="Wiring: XIAO D0 to DRV8833 AIN1, D1 to AIN2, D2 to EEP, 5V to VM, GND to GND; AOUT1 and AOUT2 to the string's two wires">
+    <rect x="20" y="40" width="150" height="190" rx="10" class="dw-board" />
+    <rect x="60" y="22" width="70" height="28" rx="4" class="dw-usb" />
+    {!compact && <text x="95" y="250" class="dw-name" text-anchor="middle">XIAO ESP32-C6</text>}
+    <rect x="300" y="50" width="130" height="170" rx="8" class="dw-board drv" />
+    {!compact && <text x="365" y="250" class="dw-name" text-anchor="middle">DRV8833 breakout</text>}
+    {wires.map((w) => (
+      <g>
+        <path d={`M170 ${w.y} H300`} stroke={w.c} class="dw-wire" />
+        <circle cx="170" cy={w.y} r="4" class="dw-pin" /><circle cx="300" cy={w.y} r="4" class="dw-pin" />
+        {!compact && <text x="160" y={w.y + 4} class="dw-lbl" text-anchor="end">{w.from}</text>}
+        {!compact && <text x="310" y={w.y + 4} class="dw-lbl">{w.to}</text>}
+      </g>
+    ))}
+    <path d="M430 100 H500 C540 100 540 80 580 80" stroke="#bbb" class="dw-wire" />
+    <path d="M430 140 H500 C540 140 560 170 600 160" stroke="#bbb" class="dw-wire" />
+    <circle cx="430" cy="100" r="4" class="dw-pin" /><circle cx="430" cy="140" r="4" class="dw-pin" />
+    {!compact && <text x="420" y="104" class="dw-lbl" text-anchor="end">AOUT1</text>}
+    {!compact && <text x="420" y="144" class="dw-lbl" text-anchor="end">AOUT2</text>}
+    {[0, 1, 2, 3].map((i) => <circle cx={585 + (i % 2) * 18} cy={70 + i * 32} r="7" class="dw-led" />)}
+    <path d="M580 80 Q600 95 603 102 Q590 120 585 134 Q600 150 603 166" class="dw-string" />
+    {!compact && <text x="595" y="250" class="dw-name" text-anchor="middle">string</text>}
+  </svg>
+  {!compact && <figcaption>Hand-wired build. D2 holds the driver awake only while the light is on. Power the DRV8833 from 5V on USB, or from the battery later.</figcaption>}
+</figure>
+
+<style is:global>
+  .diy-wiring { margin: 1rem 0 1.5rem; }
+  .diy-wiring svg { display: block; width: 100%; height: auto; background: #111; border-radius: 8px; padding: 10px; box-sizing: border-box; }
+  .diy-wiring.compact svg { padding: 4px; border-radius: 6px; }
+  .dw-board { fill: #1d1d1f; stroke: #444; }
+  .dw-board.drv { fill: #2a1f3a; stroke: #5a4a78; }
+  .dw-usb { fill: #6a6a6e; }
+  .dw-wire { fill: none; stroke-width: 4; stroke-linecap: round; }
+  .dw-pin { fill: #c9a65a; }
+  .dw-lbl { font: 500 13px var(--sl-font-mono); fill: #d6d6d2; }
+  .dw-name { font: 600 14px var(--sl-font); fill: #a8a8a4; }
+  .dw-led { fill: #f2a93b; opacity: .9; }
+  .dw-string { fill: none; stroke: #777; stroke-width: 2; }
+  .diy-wiring figcaption { font-size: 0.85rem; color: var(--sl-color-gray-3); margin-top: 0.5rem; }
+</style>

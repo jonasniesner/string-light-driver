@@ -1,0 +1,35 @@
+---
+title: Web flasher
+description: Install the Zigbee or ESPHome firmware on the XIAO ESP32-C6 from your browser.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Flasher from '../../../components/Flasher.astro';
+
+Plug the XIAO ESP32-C6 into this computer with a USB-C **data** cable, then choose below. This uses
+[ESP Web Tools](https://esphome.github.io/esp-web-tools/): nothing to install.
+
+<Flasher />
+
+## Before you start
+
+- **Chrome or Edge on a desktop or laptop.** Flashing uses Web Serial, which Firefox, Safari and phones don't have.
+- **A data cable.** Some USB-C cables only charge. If no port shows up, try another cable.
+- **Port not showing?** Hold the XIAO's **BOOT** button while you plug it in, then release it. This is often needed
+  with the Zigbee firmware, because the chip sleeps while the light is off.
+- **Linux:** your user needs access to the serial port (usually the `dialout` group).
+- Flashing **erases the XIAO**, including any saved Wi-Fi or Zigbee network.
+
+## After flashing
+
+- **Zigbee:** every USB flash wipes the Zigbee network data, so the device has to be **paired again**, even if it was
+  paired before. Remove the old entry from ZHA or Zigbee2MQTT first, then add it again:
+  [Pairing & Home Assistant](/fairy-light-driver/firmware/pairing/).
+- **ESPHome:** the flasher offers to set up Wi-Fi straight away (Improv). Afterwards Home Assistant discovers it; see
+  [ESPHome adoption](/fairy-light-driver/firmware/pairing/#esphome).
+- Later updates don't need USB: Zigbee updates over the air from Home Assistant, ESPHome over Wi-Fi.
+
+<Aside type="tip">
+Prefer the command line? `esptool.py --chip esp32c6 write_flash 0x0 <factory.bin>` does the same job; see
+[Building from source](/fairy-light-driver/firmware/from-source/).
+</Aside>

@@ -1,0 +1,25 @@
+---
+title: Licence
+description: Open hardware, open firmware, open docs.
+---
+
+Copyright © 2026 Darren Griffin. The repository uses three licences, by folder:
+
+| What | Licence |
+|---|---|
+| Hardware: `hardware/` (KiCad project, generator scripts, fab outputs, simulations) | [CERN-OHL-P-2.0](https://github.com/mrdarrengriffin/fairy-light-driver/blob/main/hardware/LICENSE) (CERN Open Hardware Licence v2, Permissive) |
+| Firmware: `firmware/` (Zigbee ESP-IDF source, ESPHome configs) | [MIT](https://github.com/mrdarrengriffin/fairy-light-driver/blob/main/firmware/LICENSE) |
+| Documentation and images: this site, the READMEs, renders, and `case/` | [CC BY 4.0](https://github.com/mrdarrengriffin/fairy-light-driver/blob/main/docs/LICENSE) |
+
+In short: you can make, sell and change the boards, firmware and case, as long as you keep the copyright and licence
+notices and, for the docs and images, credit the source.
+
+## Third-party parts
+- The silkscreen font is [Greybeard](https://github.com/flowchartsman/greybeard) (MIT).
+- `firmware/zigbee/main/ota_file_parser.c/.h` comes from Espressif's esp-zigbee-sdk examples (public domain / CC0).
+- This site uses [KiCanvas](https://kicanvas.org) (MIT), [ESP Web Tools](https://esphome.github.io/esp-web-tools/)
+  (Apache-2.0), Google [model-viewer](https://modelviewer.dev) (Apache-2.0) with the three.js Draco decoder, the Geist
+  fonts (OFL-1.1), and is built with [Astro Starlight](https://starlight.astro.build) (MIT).
+- The 3D view uses a plain stand-in for the XIAO: Seeed's model has no stated licence.
+
+Full details: [`LICENSE.md`](https://github.com/mrdarrengriffin/fairy-light-driver/blob/main/LICENSE.md).

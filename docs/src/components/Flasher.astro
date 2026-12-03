@@ -1,0 +1,199 @@
+---
+// Web flasher: pick the hardware, pick the firmware, install with ESP Web Tools (self-hosted, pinned in package.json).
+// Builds come from CI: docs/public/firmware/index.json lists them, and each lives at firmware/<fw>/<hw>/manifest.json.
+// Choices with no build are shown as "coming soon"; if index.json isn't there yet, every choice is.
+import { Image } from 'astro:assets';
+import { url } from '../lib/site';
+import pcbImg from '../../../hardware/renders/board-iso.png';
+import DiyWiring from './DiyWiring.astro';
+
+const hardware = [
+  { id: 'pcb', name: 'Fairy Light Driver PCB v0.3', note: 'The carrier board from this project, XIAO on its sockets.', img: pcbImg as ImageMetadata | null },
+  { id: 'diy', name: 'DIY hand-wired', note: 'XIAO ESP32-C6 and a DRV8833 breakout, wired by hand.', img: null },
+];
+const firmware = [
+  { id: 'zigbee', name: 'Zigbee', badge: 'Recommended for battery', points: ['Pairs with ZHA or Zigbee2MQTT', 'Sleepy end device: months of standby', 'Needs a Zigbee coordinator'] },
+  { id: 'esphome', name: 'ESPHome', badge: 'Best on USB power', points: ['Wi-Fi, set up with Improv after flashing', 'Adopt in the ESPHome dashboard', 'Wi-Fi idles at tens of mA: days on a cell'] },
+];
+---
+<div class="flasher not-content" data-base={url('firmware/')}>
+  <section class="fl-step">
+    <h3><span class="fl-n">1</span>Choose your hardware</h3>
+    <div class="fl-options" role="radiogroup" aria-label="Hardware">
+      {hardware.map((h, i) => (
+        <label class="fl-opt fl-hw">
+          <input type="radio" name="fl-hw" value={h.id} checked={i === 0} />
+          {h.img ? <Image src={h.img} alt="" widths={[240, 480]} sizes="160px" /> : <span class="fl-diy"><DiyWiring compact /></span>}
+          <span class="fl-txt"><strong>{h.name}</strong><span>{h.note}</span><em class="fl-soon" hidden>No builds yet</em></span>
+        </label>
+      ))}
+    </div>
+  </section>
+
+  <section class="fl-step">
+    <h3><span class="fl-n">2</span>Choose the firmware</h3>
+    <div class="fl-options" role="radiogroup" aria-label="Firmware">
+      {firmware.map((f, i) => (
+        <label class="fl-opt fl-fw">
+          <input type="radio" name="fl-fw" value={f.id} checked={i === 0} />
+          <span class="fl-txt">
+            <strong>{f.name} <span class="fl-badge">{f.badge}</span></strong>
+            <ul>{f.points.map((p) => <li>{p}</li>)}</ul>
+            <span class="fl-ver" data-ver></span><em class="fl-soon" hidden>Coming soon</em>
+          </span>
+        </label>
+      ))}
+    </div>
+    <p class="fl-hint">Not sure? <a href={url('firmware/')}>Zigbee or ESPHome</a> compares them. The string type (one-way, two-way, 3-wire) is a setting on the device in Home Assistant, not a separate firmware.</p>
+  </section>
+
+  <section class="fl-step">
+    <h3><span class="fl-n">3</span>Install</h3>
+    <div class="fl-install">
+      <p class="fl-summary" aria-live="polite">Checking which builds are available…</p>
+      <div class="fl-button" hidden>
+        <esp-web-install-button>
+          <button slot="activate" class="fl-go" type="button">Connect and install</button>
+          <span slot="unsupported">Your browser can't talk to USB devices. Use Chrome or Edge on a desktop or laptop.</span>
+          <span slot="not-allowed">Flashing only works on the HTTPS site.</span>
+        </esp-web-install-button>
+      </div>
+      <p class="fl-none" hidden>
+        This build isn't published yet. Until it is, build it yourself: <a href={url('firmware/from-source/')}>Building from source</a>.
+      </p>
+    </div>
+  </section>
+</div>
+
+<script is:inline type="module" src={url('vendor/esp-web-tools/install-button.js')}></script>
+
+<script>
+  type Build = { version?: string; manifest: string };
+  const root = document.querySelector<HTMLElement>('.flasher');
+  if (root) {
+    const base = root.dataset.base!;
+    const builds = new Map<string, Build>(); // key "zigbee/pcb"
+    let indexFound = false;
+
+    // index.json is written by the firmware CI. Accept a few reasonable shapes:
+    //  { builds: [{ firmware, hardware, version, manifest }] }, or a list of those,
+    //  or nested { zigbee: { pcb: { version, manifest } } } (optionally under "firmware").
+    const add = (fw: string, hw: string, b: any, from: string) => {
+      if (!fw || !hw) return;
+      const m = typeof b === 'string' ? b : b?.manifest ?? b?.manifest_url ?? b?.url ?? `${fw}/${hw}/manifest.json`;
+      builds.set(`${fw}/${hw}`, { version: typeof b === 'object' ? b?.version : undefined, manifest: new URL(m, from).href });
+    };
+    const parse = (j: any, from: string) => {
+      const list = Array.isArray(j) ? j : Array.isArray(j?.builds) ? j.builds : null;
+      if (list) { list.forEach((b: any) => add(b.firmware ?? b.fw, b.hardware ?? b.hw ?? b.board, b, from)); return; }
+      const tree = j?.firmware && typeof j.firmware === 'object' ? j.firmware : j;
+      for (const fw of ['zigbee', 'esphome']) {
+        const t = tree?.[fw];
+        if (!t || typeof t !== 'object') continue;
+        for (const hw of ['pcb', 'diy']) {
+          const v = t[hw] ?? t.hardware?.[hw] ?? t.builds?.[hw];
+          if (v) add(fw, hw, typeof v === 'object' && !v.version && t.version ? { ...v, version: t.version } : v, from);
+          else if (Array.isArray(t.hardware) && t.hardware.includes(hw)) add(fw, hw, { version: t.version }, from);
+        }
+      }
+    };
+
+    const summary = root.querySelector<HTMLElement>('.fl-summary')!;
+    const btnWrap = root.querySelector<HTMLElement>('.fl-button')!;
+    const none = root.querySelector<HTMLElement>('.fl-none')!;
+    const btn = root.querySelector<HTMLElement>('esp-web-install-button')!;
+    const hwInputs = [...root.querySelectorAll<HTMLInputElement>('input[name=fl-hw]')];
+    const fwInputs = [...root.querySelectorAll<HTMLInputElement>('input[name=fl-fw]')];
+    const label = (i: HTMLInputElement) => i.closest('label')!.querySelector('strong')!.firstChild!.textContent!.trim();
+    let loaded = false;
+
+    const update = () => {
+      const hw = hwInputs.find((i) => i.checked)!.value;
+      hwInputs.forEach((i) => {
+        const any = [...builds.keys()].some((k) => k.endsWith('/' + i.value));
+        i.closest('label')!.querySelector<HTMLElement>('.fl-soon')!.hidden = any || !indexFound;
+      });
+      fwInputs.forEach((i) => {
+        const b = builds.get(`${i.value}/${hw}`);
+        const lab = i.closest('label')!;
+        lab.classList.toggle('off', !b);
+        lab.querySelector<HTMLElement>('.fl-soon')!.hidden = !!b || !indexFound;
+        lab.querySelector<HTMLElement>('[data-ver]')!.textContent = b?.version ? `v${b.version}` : '';
+      });
+      if (!loaded) return;
+      const fwIn = fwInputs.find((i) => i.checked)!;
+      const b = builds.get(`${fwIn.value}/${hw}`);
+      const hwName = label(hwInputs.find((i) => i.checked)!);
+      if (b) {
+        btn.setAttribute('manifest', b.manifest);
+        summary.innerHTML = '';
+        summary.append(`Ready to install: ${label(fwIn)}${b.version ? ' ' + b.version : ''} for ${hwName}.`);
+        btnWrap.hidden = false; none.hidden = true;
+      } else {
+        summary.textContent = indexFound
+          ? `No ${label(fwIn)} build for ${hwName} yet: coming soon.`
+          : 'Firmware builds are not published on this site yet: coming soon.';
+        btnWrap.hidden = true; none.hidden = false;
+      }
+    };
+    [...hwInputs, ...fwInputs].forEach((i) => i.addEventListener('change', update));
+    update();
+
+    (async () => {
+      try {
+        const r = await fetch(base + 'index.json', { cache: 'no-cache' });
+        if (r.ok) { indexFound = true; parse(await r.json(), r.url); }
+      } catch { /* not published yet */ }
+      if (!indexFound) {
+        // No index: look for the manifests directly.
+        await Promise.all(['zigbee', 'esphome'].flatMap((fw) => ['pcb', 'diy'].map(async (hw) => {
+          const m = `${base}${fw}/${hw}/manifest.json`;
+          try { const r = await fetch(m, { cache: 'no-cache' }); if (r.ok) { const j = await r.json(); add(fw, hw, { version: j.version, manifest: m }, location.href); } } catch {}
+        })));
+        if (builds.size) indexFound = true;
+      }
+      loaded = true;
+      // Start on the first hardware that has a build.
+      const firstHw = hwInputs.find((i) => [...builds.keys()].some((k) => k.endsWith('/' + i.value)));
+      if (firstHw) firstHw.checked = true;
+      const hw = hwInputs.find((i) => i.checked)!.value;
+      const firstFw = fwInputs.find((i) => builds.has(`${i.value}/${hw}`));
+      if (firstFw) firstFw.checked = true;
+      update();
+    })();
+  }
+</script>
+
+<style is:global>
+  .flasher { margin: 1.5rem 0 2rem; display: flex; flex-direction: column; gap: 1.75rem; }
+  .fl-step h3 { display: flex; align-items: center; gap: 0.6rem; font-size: 1.15rem; font-weight: 600; color: var(--sl-color-white); margin: 0 0 0.75rem; }
+  .fl-n { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--sl-color-gray-6); border: 1px solid var(--sl-color-gray-5); font-size: 0.85rem; }
+  .fl-options { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+  .fl-opt { position: relative; display: flex; gap: 0.85rem; align-items: flex-start; padding: 0.9rem; border: 1px solid var(--sl-color-gray-5); border-radius: 8px; cursor: pointer; background: var(--sl-color-black); transition: border-color .15s, background .15s; }
+  .fl-opt:hover { border-color: var(--sl-color-gray-3); }
+  .fl-opt:has(input:checked) { border-color: var(--sl-color-accent); background: color-mix(in srgb, var(--sl-color-accent) 7%, var(--sl-color-black)); }
+  .fl-opt:has(input:focus-visible) { outline: 2px solid var(--sl-color-accent); outline-offset: 2px; }
+  .fl-opt input { position: absolute; opacity: 0; pointer-events: none; }
+  .fl-opt.off { opacity: 0.7; }
+  .fl-diy { width: 96px; flex: none; } .fl-diy .diy-wiring { margin: 0; } .fl-diy svg { height: 72px; }
+  .fl-hw img { width: 96px; height: 72px; object-fit: contain; background: #111; border-radius: 6px; flex: none; }
+  .fl-txt { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.875rem; color: var(--sl-color-gray-2); min-width: 0; }
+  .fl-txt strong { color: var(--sl-color-white); font-size: 0.95rem; font-weight: 600; }
+  .fl-txt ul { margin: 0.25rem 0 0; padding-left: 1.1rem; }
+  .fl-txt li { margin: 0.1rem 0; }
+  .fl-badge { display: inline-block; margin-left: 0.35rem; font-size: 0.72rem; font-weight: 500; padding: 0.1rem 0.45rem; border-radius: 99px; background: var(--sl-color-gray-6); color: var(--sl-color-gray-2); vertical-align: 0.1em; }
+  .fl-fw:first-child .fl-badge { background: var(--sl-color-accent-low); color: var(--sl-color-accent-high); }
+  .fl-ver { font-family: var(--sl-font-mono); font-size: 0.8rem; color: var(--sl-color-gray-3); }
+  .fl-soon { font-style: normal; font-size: 0.8rem; color: var(--sl-color-gray-3); }
+  .fl-hint { font-size: 0.85rem; color: var(--sl-color-gray-3); margin: 0.75rem 0 0; }
+  .fl-hint a, .fl-none a { color: var(--sl-color-text-accent); }
+  .fl-install { padding: 1rem 1.1rem; border-radius: 8px; background: var(--sl-color-gray-6); }
+  .fl-summary { margin: 0 0 0.75rem; color: var(--sl-color-white); }
+  .fl-none { margin: 0; font-size: 0.9rem; color: var(--sl-color-gray-2); }
+  .fl-go { font: 600 0.95rem/1 var(--sl-font); padding: 0.75rem 1.1rem; border-radius: 6px; border: 0; background: var(--sl-color-accent); color: #1a1205; cursor: pointer; }
+  .fl-go:hover { background: var(--sl-color-accent-high); }
+  :root[data-theme='light'] .fl-go { color: #fff; }
+  :root[data-theme='light'] .fl-go:hover { background: var(--sl-color-accent-high); }
+  .fl-button [slot='unsupported'], .fl-button [slot='not-allowed'] { color: var(--sl-color-gray-2); font-size: 0.9rem; }
+  @media (max-width: 40rem) { .fl-options { grid-template-columns: 1fr; } }
+</style>

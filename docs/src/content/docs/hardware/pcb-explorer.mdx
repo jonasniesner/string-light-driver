@@ -1,0 +1,21 @@
+---
+title: PCB explorer
+description: The v0.3 layout with a note on every part, as a full-page tool.
+tableOfContents: false
+---
+
+import { Image } from 'astro:assets';
+import { LinkButton } from '@astrojs/starlight/components';
+import top from '../../../../../hardware/renders/board-top-noxiao.png';
+
+A drawing of the v0.3 layout that I made while reviewing it. Click a part to see what it is and why it's there, click a
+track to light up its net, and toggle the copper layers. It's a single HTML file, so you can also save it and use it
+offline.
+
+<LinkButton href="/fairy-light-driver/pcb-explorer/" icon="external">Open the PCB explorer</LinkButton>
+
+<a href="/fairy-light-driver/pcb-explorer/" aria-label="Open the PCB explorer">
+  <Image src={top} alt="Top of the board, as shown in the explorer" widths={[700, 1200]} sizes="(max-width: 800px) 100vw, 720px" />
+</a>
+
+For the raw KiCad files, use [Schematic & PCB](/fairy-light-driver/hardware/schematic-pcb/).

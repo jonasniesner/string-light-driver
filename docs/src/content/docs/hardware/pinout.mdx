@@ -1,0 +1,64 @@
+---
+title: Pinout & connectors
+description: What each XIAO pin does on the PCB, the connectors, LEDs and test points.
+---
+
+import Pinout from '../../../components/Pinout.astro';
+
+The board drawn from the KiCad file, next to the pin map. Hover (or tap) a row or a pin to match them up.
+
+<Pinout standalone />
+
+None of these are strapping pins (GPIO4/5/8/9/15) or the XIAO's RF-switch pins (GPIO3/14).
+
+## Full pin map
+
+| XIAO pin | GPIO | Net | Notes |
+|---|---|---|---|
+| 1 D0 | GPIO0 | AIN1 | string A PWM |
+| 2 D1 | GPIO1 | AIN2 | string A PWM |
+| 3 D2 | GPIO2 (ADC1_CH2) | VBAT_SENSE | ADC, 12 dB, cell voltage / 2 |
+| 4 D3 | GPIO21 | nSLEEP | driver enable |
+| 5 D4 | GPIO22 | BIN1 | string B PWM |
+| 6 D5 | GPIO23 | BIN2 | string B PWM |
+| 7 D6 | GPIO16 (TX) | STATUS_LED | red LED, flickers during the boot log |
+| 8 D7 | GPIO17 (RX) | BOOST_CTL | high = boost on, whenever lit |
+| 9 D8 | GPIO19 | nFAULT | driver fault, use the internal pull-up |
+| 10 D9 | GPIO20 | SW_SENSE | internal pull-up, low = switch OFF |
+| 11 D10 | GPIO18 | USB_SENSE | low = on USB (charger PGOOD) |
+| 12 3V3 | | 3V3 | **input from the carrier** (RT9080 via JP1) |
+| 13 GND | | GND | |
+| 14 5V | | XIAO_5V | USB VBUS, to the charger only |
+
+**Firmware rules:** boost on (D7 high) a few ms before nSLEEP, whenever a string is lit; lights off when SW_SENSE is
+low; derate brightness below a 3.4 V cell.
+
+The hand-wired build uses a different, smaller map: see [Hand-wired build](/fairy-light-driver/build/diy/#wiring).
+
+## Connectors and LEDs
+
+| Part | What |
+|---|---|
+| J3 battery | JST-PH 2.0 mm, vertical top entry (B2B-PH-SM4-TB). Pin 1 −, pin 2 +, printed beside it. |
+| J4 + J5 strings | One 4-way 3.5 mm screw terminal strip on the right edge: **A1 A2 B1 B2** from bottom to top. |
+| SW1 | Slide switch on the bottom edge: ON left, OFF right. |
+| D2 STAT | Red status LED (XIAO D6). |
+| D3 CHG | Green, on while charging (USB only). |
+
+## Test points
+
+Nine labelled pads in a row along the bottom edge, on the **bottom** side:
+
+| Pad | What | Expect |
+|---|---|---|
+| VBUS | USB 5 V | 5 V on USB, 0 on battery |
+| VSYS | charger output | VBAT + 0.225 V, min 3.6 V on USB; about VBAT on battery |
+| VBAT | cell after the switch | 3.0-4.2 V |
+| 3V3 | XIAO supply | 3.3 V |
+| VM | boost output | 4.71 V when lit, 0 V when off |
+| GND | ground | |
+| SW | boost switch node | for a scope only |
+| TX / RX | XIAO D6 / D7 | serial log / boost enable |
+
+Two more pads, **TP10/TP11** (ALT+/ALT−), sit just right of the XIAO for the
+[JP1 fallback](/fairy-light-driver/hardware/#why-feed-the-xiaos-3v3-pin).

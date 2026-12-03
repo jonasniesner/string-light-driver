@@ -1,0 +1,94 @@
+/* Starlight theme: neutral greys, one amber accent, Geist. Plain docs look on purpose. */
+@font-face { font-family: 'Geist'; src: url('/fairy-light-driver/fonts/geist.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: 'Geist Mono'; src: url('/fairy-light-driver/fonts/geist-mono.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+
+:root {
+  --sl-font: 'Geist', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --sl-font-mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  /* dark */
+  --sl-color-accent-low: #3a2a10;
+  --sl-color-accent: #d18a1c;
+  --sl-color-accent-high: #f4c57e;
+  --sl-color-white: #f4f4f2;
+  --sl-color-gray-1: #e4e4e1;
+  --sl-color-gray-2: #c2c2be;
+  --sl-color-gray-3: #8f8f8a;
+  --sl-color-gray-4: #5d5d59;
+  --sl-color-gray-5: #3a3a37;
+  --sl-color-gray-6: #232322;
+  --sl-color-black: #161615;
+  --sl-text-h1: 2.25rem;
+
+  /* names the components use */
+  --bg: var(--sl-color-black);
+  --bg-2: var(--sl-color-gray-6);
+  --canvas: #0d0d0d;
+  --line: var(--sl-color-hairline);
+  --line-2: var(--sl-color-gray-5);
+  --fg: var(--sl-color-white);
+  --fg-2: var(--sl-color-gray-2);
+  --muted: var(--sl-color-gray-3);
+  --amber: #f2a93b;
+  --amber-ink: #1a1205;
+  --tint: rgba(255, 255, 255, 0.04);
+  --sans: var(--sl-font);
+  --mono: var(--sl-font-mono);
+}
+:root[data-theme='light'] {
+  --sl-color-accent-low: #f8e3c2;
+  --sl-color-accent: #a8620a;
+  --sl-color-accent-high: #4d2c04;
+  --sl-color-white: #161615;
+  --sl-color-gray-1: #262624;
+  --sl-color-gray-2: #3d3d3a;
+  --sl-color-gray-3: #62625e;
+  --sl-color-gray-4: #8f8f8a;
+  --sl-color-gray-5: #c9c9c5;
+  --sl-color-gray-6: #eeeeec;
+  --sl-color-gray-7: #f7f7f6;
+  --sl-color-black: #ffffff;
+  --canvas: #111111;
+  --amber: #c27a0e;
+  --amber-ink: #ffffff;
+  --tint: rgba(0, 0, 0, 0.035);
+}
+
+/* Header: name in plain weight, no gradients */
+.site-title { font-weight: 600; letter-spacing: -0.01em; font-size: 1.05rem; }
+.site-title img { height: 1.4rem; }
+
+/* Content */
+.sl-markdown-content h2 { letter-spacing: -0.015em; }
+.sl-markdown-content table { font-size: 0.875rem; }
+.sl-markdown-content td code { white-space: nowrap; }
+.sl-markdown-content img { border-radius: 6px; }
+.sl-markdown-content figure { margin-inline: 0; }
+.sl-markdown-content figcaption, .caption { font-size: 0.85rem; color: var(--sl-color-gray-3); margin-top: 0.5rem; }
+
+/* Landing (splash) */
+.hero { padding-block: 2.5rem 1rem; }
+.hero > img { border-radius: 10px; background: var(--canvas); }
+.hero .tagline { color: var(--sl-color-gray-2); max-width: 36rem; }
+.hero h1 { letter-spacing: -0.03em; }
+
+/* Small plain spec table on the landing page */
+.specs { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0 2rem; margin-top: 1rem; }
+.specs div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.45rem 0; border-bottom: 1px solid var(--sl-color-hairline); font-size: 0.9rem; }
+.specs dt { color: var(--sl-color-gray-3); }
+.specs dd { margin: 0; color: var(--sl-color-white); text-align: right; }
+
+/* A page-wide figure (renders, viewers) */
+.wide-figure { margin: 1.5rem 0; }
+.wide-figure img { width: 100%; height: auto; }
+.render-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.render-pair figure { margin: 0 !important; }
+.render-pair img { width: 100%; height: auto; background: var(--canvas); border-radius: 6px; }
+@media (max-width: 50rem) { .render-pair { grid-template-columns: 1fr; } }
+
+.btn { display: inline-flex; align-items: center; gap: 8px; font: 500 0.875rem/1 var(--sl-font); padding: 0.6rem 0.9rem; border-radius: 6px; border: 1px solid var(--sl-color-gray-5); color: var(--sl-color-white); background: transparent; text-decoration: none; cursor: pointer; }
+.btn:hover { border-color: var(--sl-color-gray-3); background: var(--tint); }
+
+/* Callouts: rounded tinted box, no left rule */
+.starlight-aside { border-inline-start: 0; border-radius: 8px; padding: 0.9rem 1.1rem; }
+.sl-link-button, .action { border-radius: 6px !important; }
+.starlight-aside--tip { --sl-color-asides-text-accent: var(--sl-color-green-high); --sl-color-asides-border: var(--sl-color-green); background-color: var(--sl-color-green-low); }

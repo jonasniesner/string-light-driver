@@ -39,7 +39,7 @@ const states = [
   { id: 'off', label: 'Switch off' },
 ];
 ---
-<figure class="pflow" data-place={place} data-state="usb" data-lights="on">
+<figure class="pflow not-content" data-place={place} data-state="usb" data-lights="on">
   <div class="pf-controls" role="group" aria-label="Power state">
     <div class="pf-seg">
       {states.map((s, i) => <button type="button" data-set={s.id} aria-pressed={i === 0 ? 'true' : 'false'}>{s.label}</button>)}

@@ -12,7 +12,7 @@ const rows = [
   ['13 GND', 'GND', ''], ['14 5V', 'XIAO_5V', 'USB VBUS to the charger'],
 ];
 ---
-<div class={`pinout-wrap${standalone ? ' standalone' : ''}`} hidden={!standalone}>
+<div class={`pinout-wrap not-content${standalone ? ' standalone' : ''}`} hidden={!standalone}>
   <figure class="pinout-fig">
     <Fragment set:html={boardSvg} />
     <figcaption>Top of the board, drawn from the KiCad file: J1 (bottom row) carries XIAO pins 1–7, J2 (top row) pins 8–14. The dashed outline is where the XIAO sits.</figcaption>
@@ -73,8 +73,7 @@ const rows = [
   tr.px-on td { background: var(--tint); }
   tr.px-on td:first-child { color: var(--amber); }
   .px-table { border-collapse: collapse; width: 100%; font-size: 14px; }
-  .px-table th { text-align: left; font: 500 11px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 0 12px 8px 10px; border-bottom: 1px solid var(--line-2); }
+  .px-table th { text-align: left; font-weight: 600; color: var(--fg); padding: 0 12px 8px 10px; border-bottom: 1px solid var(--line-2); }
   .px-table td { padding: 6px 12px 6px 10px; border-bottom: 1px solid var(--line); color: var(--fg-2); cursor: default; }
   .px-table td:first-child, .px-table td:nth-child(2) { font-family: var(--mono); font-size: 13px; color: var(--fg); white-space: nowrap; }
-  @media (min-width: 900px) { .pinout-wrap.standalone .px-table tbody { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(7, auto); grid-auto-flow: column; column-gap: 28px; } .pinout-wrap.standalone .px-table thead { display: none; } .pinout-wrap.standalone .px-table tr { display: grid; grid-template-columns: 70px 110px 1fr; } }
 </style>

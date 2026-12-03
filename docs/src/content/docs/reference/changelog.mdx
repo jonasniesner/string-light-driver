@@ -1,0 +1,49 @@
+---
+title: Changelog
+description: What changed, newest first.
+---
+
+## Firmware
+
+### Zigbee 1.1.2 (2 December 2026)
+- Identify and the start of joining flash the string three times.
+- Manufacturer name `mrdarrengriffin`.
+
+### Zigbee 1.1.1
+- Releases GPIO3 in light sleep, saving about 330 µA (not yet measured on hardware).
+
+### Zigbee 1.1.0
+- Identify, and a Zigbee OTA Upgrade client so updates come from Home Assistant.
+
+### Zigbee 1.0.0
+- First release: pairs in ZHA as a standard dimmable light, with the 24 effects ported from ESPHome, effect speed and
+  an auto-off timer.
+
+### ESPHome
+- One shared package with a file per unit; 24 effects for one-way strings and 26 for two-way strings; Improv for
+  Wi-Fi setup.
+
+## Hardware
+
+### Case for the PCB (2 December 2026)
+- The board hangs from the lid on four M2 standoffs over a LiPo bay, with windows for the USB-C, the switch and the
+  string leads. Every position comes from the KiCad file. 69 × 43 × 36 mm, prints without supports.
+
+### v0.3 (2 December 2026)
+- About 300 mA safety current limit per output (0.68 Ω sense resistors on the DRV8833).
+- Boost set to 4.71 V, so 100 % matches a fresh 3xAA pack.
+- J3 battery connector is now a vertical top-entry JST-PH.
+- A fourth M2 hole; silkscreen labels in KiCad's stroke font.
+
+### v0.2 (2 December 2026)
+- Power-path charger (BQ24072) and a 3V3 feed into the XIAO, checked against Seeed's XIAO Expansion Board: charging goes
+  from about 120 mA to about 0.5 A.
+- Routed; DRC clean with schematic parity.
+
+### Hand-wired prototype (1 December 2026)
+- XIAO ESP32-C6, a DRV8833 breakout and one 3xAA string on ESPHome over Wi-Fi, powered from USB, in a two-layer
+  OpenSCAD case.
+- The string only lit one way round, so the firmware gained a one-way string type and uses it by default.
+- Battery life on Wi-Fi was days, which started the Zigbee firmware.
+
+The full history is in the [commit log](https://github.com/mrdarrengriffin/fairy-light-driver/commits/main/).
