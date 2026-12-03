@@ -102,7 +102,10 @@ jobs:
           git config --global --add safe.directory '*'
           firmware/zigbee-nrf/setup.sh "$NCS_WS"
       - name: Host compiler for native_sim
-        run: apt-get update -qq && apt-get install -y -qq --no-install-recommends make gcc libc6-dev >/dev/null
+        # outside the toolchain environment (its PERL5LIB / LD_LIBRARY_PATH break the system dpkg)
+        run: >-
+          env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin DEBIAN_FRONTEND=noninteractive
+          sh -c "apt-get update -qq && apt-get install -y -qq --no-install-recommends make gcc libc6-dev >/dev/null"
       - name: Twister (unit tests + variant build tests)
         run: |
           app="$GITHUB_WORKSPACE/firmware/zigbee-nrf"
