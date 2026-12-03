@@ -21,20 +21,20 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-24.04
+    # KiCad's own image (kicad-cli 9.0.x) instead of the Launchpad PPA (it answered 503s and apt fell back to KiCad 7)
+    container:
+      image: kicad/kicad:9.0
+      options: --user root
     defaults:
       run:
         working-directory: hardware
     steps:
       - uses: actions/checkout@v4
-      - name: Install KiCad 9 + ngspice
+      - name: Install ngspice + matplotlib
         working-directory: .
         run: |
-          sudo add-apt-repository -y ppa:kicad/kicad-9.0-releases
-          for i in 1 2 3 4 5; do   # the Launchpad PPA sometimes answers 503: retry
-            sudo apt-get update && sudo apt-get install -y --no-install-recommends kicad ngspice python3-matplotlib \
-              python3-numpy zip && break
-            sleep 30
-          done
+          apt-get update
+          apt-get install -y --no-install-recommends ngspice python3-matplotlib python3-numpy zip
           kicad-cli version
       - name: ERC
         # CI has no global KiCad libraries, so "library not in the configuration" warnings are expected (the
