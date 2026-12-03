@@ -205,7 +205,7 @@ def bottom():
 
     # string wiring, by the real terminal names
     text('2-WIRE: A1+A2 OR B1+B2', 7.4, 21.2, MIN, side=S)    # starts clear of J4's pins
-    text('3-WIRE: COM=A1 G1=B1 G2=B2', 7.4, 22.9, MIN, side=S)   # ends clear of J1 pin 7
+    text('3-WIRE: COM=A1 SETS=B1+B2', 7.4, 22.9, MIN, side=S)   # ends clear of J1 pin 7
 
     # test point names, vertical above each TP (TP2-TP9 on the bottom edge, board x 107 + 3 i; 3 characters max so
     # they stay below the J1 socket pins); TP1 (VBUS) sits on the left edge beside the XIAO's 5V corner

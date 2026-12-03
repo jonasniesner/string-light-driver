@@ -16243,7 +16243,7 @@
 			(justify mirror)
 		)
 	)
-	(gr_text "3-WIRE: COM=A1 G1=B1 G2=B2"
+	(gr_text "3-WIRE: COM=A1 SETS=B1+B2"
 		(at 147.6 122.9 0)
 		(layer "B.SilkS")
 		(uuid "23b05603-b889-4b1a-b176-94a24abd1796")
