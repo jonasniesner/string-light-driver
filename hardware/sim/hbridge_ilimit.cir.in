@@ -1,4 +1,4 @@
-* One DRV8833 bridge with current chopping (v0.3: xISEN -> RISEN to GND), driving a fairy string.
+* One DRV8833 bridge with current chopping (v0.3: xISEN -> RISEN to GND), driving a light string.
 * Behavioural: 4 switches (Ron 0.18 Ohm each), forward drive only (firmware 'single' mode: AIN1 = PWM, AIN2 = 0).
 * TI DRV8833 (SLVSAR1): fixed 50 kHz chopping cycle; after a 3.75 us blanking time, V(xISEN) > VTRIP (200 mV typ)
 * ends the drive for the rest of the cycle in slow decay (both low sides on). RISEN = 1e-6 models xISEN tied to GND.

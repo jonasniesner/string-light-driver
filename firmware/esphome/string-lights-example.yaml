@@ -1,0 +1,12 @@
+# Example device file for your own units: copy it once per unit (string-lights-1.yaml, string-lights-2.yaml, ...) and
+# change the name. Everything else lives in string-lights.yaml (+ secrets.yaml); see README.md "Your own units".
+# For the PCB, include string-lights-pcb.yaml the same way and add your api / ota / wifi keys (see string-lights.yaml).
+substitutions:
+  name: string-lights-1
+  friendly_name: String Lights 1
+  string_type: single   # single = one-direction string (reverse = dark), dual = anti-parallel A/B; README.md
+  # max_power: "1.0"    # on the LiPo (VM = BAT+); default 0.88 for a 4.5 V string on 5 V USB
+  # antenna: ALWAYS_ON  # external U.FL antenna
+
+packages:
+  string_lights: !include string-lights.yaml

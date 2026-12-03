@@ -27,13 +27,13 @@ from pathlib import Path
 CHIP = "ESP32-C6"
 BOARDS = {
     "diy": "Hand-wired: XIAO ESP32-C6 + DRV8833 module, one string",
-    "pcb": "Fairy-light driver PCB v0.3: two strings or one 3-wire string, boost, battery and USB sensing",
+    "pcb": "String Light Driver PCB v0.3: two strings or one 3-wire string, boost, battery and USB sensing",
 }
 FW = {
     "zigbee": "Zigbee end device for ZHA / Zigbee2MQTT (low power, no Wi-Fi)",
     "esphome": "ESPHome over Wi-Fi (set Wi-Fi right after installing)",
 }
-TITLE = {"zigbee": "Fairy Lights Zigbee", "esphome": "Fairy Lights ESPHome"}
+TITLE = {"zigbee": "String Lights Zigbee", "esphome": "String Lights ESPHome"}
 BOARD_TITLE = {"diy": "hand-wired", "pcb": "PCB v0.3"}
 
 
@@ -64,8 +64,8 @@ def collect(args):
             d = src / f"{fw}-{board}"
             if not d.is_dir():
                 sys.exit(f"missing build artifact {d}")
-            factory = f"fairy-lights-{fw}-{board}.factory.bin"
-            ota_bin = f"fairy-lights-{fw}-{board}.ota.bin"
+            factory = f"string-lights-{fw}-{board}.factory.bin"
+            ota_bin = f"string-lights-{fw}-{board}.ota.bin"
             for name in (factory, ota_bin):
                 shutil.copy(d / name, out / name)
             info = json.loads((d / "info.json").read_text())
@@ -74,7 +74,7 @@ def collect(args):
             if fw == "zigbee":
                 shutil.copy(d / info["ota"], out / info["ota"])
                 b["zigbee_ota"] = info["ota"]
-                b["model"] = info.get("model") or {"diy": "FairyLights-C6", "pcb": "FairyLights-PCB"}[board]
+                b["model"] = info.get("model") or {"diy": "StringLights-C6", "pcb": "StringLights-PCB"}[board]
             builds.append(b)
     built = datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
     rel = {"tag": args.tag, "repo": args.repo, "built": built, "builds": builds}
@@ -95,7 +95,8 @@ def collect(args):
             "manufacturerCode": h["manufacturerCode"],
             "sha512": sha(p, "sha512"),
             "otaHeaderString": h["otaHeaderString"],
-            "modelId": b["model"],
+            # no modelId: devices paired before the 1.2.1 rename still report FairyLights-* in ZHA / Z2M, so the
+            # entry matches on manufacturer code + image type + manufacturerName instead (all unchanged)
             "manufacturerName": ["mrdarrengriffin"],
             "releaseNotes": f"https://github.com/{args.repo}/releases/tag/{args.tag}",
         })

@@ -11,7 +11,7 @@ grid search used only to propose waypoints.
 import sys
 import pcbnew
 
-PCB = sys.argv[1] if len(sys.argv) > 1 else 'fairy-light-driver.kicad_pcb'
+PCB = sys.argv[1] if len(sys.argv) > 1 else 'string-light-driver.kicad_pcb'
 SIG, PWR = 0.25, 0.5  # track widths (mm)
 
 # --- 1. segments / vias to remove: (net, (x1, y1), (x2, y2)); a via is (net, (x, y), None) -------------

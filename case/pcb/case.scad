@@ -1,4 +1,4 @@
-// Fairy-light driver v0.3: case for the PCB. Parametric OpenSCAD 2021.
+// String Light Driver v0.3: case for the PCB. Parametric OpenSCAD 2021.
 // The board hangs from the LID on 4 M2 standoffs (its holes sit inside the LiPo's footprint, so they can't come up
 // from the floor); the BASE is a tray with the LiPo bay under the board, the USB-C, switch and string-lead openings,
 // a zip-tie anchor for the string leads and 3 screw bosses. Board numbers come from board.scad (generated from the

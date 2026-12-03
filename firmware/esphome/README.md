@@ -1,24 +1,25 @@
-# Fairy lights: ESPHome firmware
+# String lights: ESPHome firmware
 
-Wi-Fi firmware for the fairy-light controller: Seeed XIAO ESP32-C6 + DRV8833 driving ordinary fairy strings, as
+Wi-Fi firmware for the string-light controller: Seeed XIAO ESP32-C6 + DRV8833 driving ordinary light strings, as
 lights in Home Assistant with 24 effects. Simple to set up; for battery life prefer the Zigbee firmware in
-`../zigbee/` (Wi-Fi keeps the C6 at tens of mA even with the lights off). Version **1.2.0** (`project.version`).
+`../zigbee/` (Wi-Fi keeps the C6 at tens of mA even with the lights off). Version **1.2.1** (`project.version`).
 
 ## Boards and ready-made images
 | File | Board | Lights |
 |---|---|---|
-| `fairy-lights-diy.yaml` | Hand-wired XIAO ESP32-C6 + DRV8833 module (Wiring below) | one string (`single` or `dual`) |
-| `fairy-lights-pcb.yaml` | The v0.3 PCB (`hardware/DESIGN.md` "Pin map") | String A + String B, or one 3-wire string |
+| `string-lights-diy.yaml` | Hand-wired XIAO ESP32-C6 + DRV8833 module (Wiring below) | one string (`single` or `dual`) |
+| `string-lights-pcb.yaml` | The v0.3 PCB (`hardware/DESIGN.md` "Pin map") | String A + String B, or one 3-wire string |
 
-These two are **ready-made projects** (ESPHome `project` `mrdarrengriffin.fairy-light-driver`): CI builds them on
-every push and each [release](https://github.com/mrdarrengriffin/fairy-light-driver/releases) carries their
+These two are **ready-made projects** (ESPHome `project` `mrdarrengriffin.string-light-driver`): CI builds them on
+every push and each [release](https://github.com/mrdarrengriffin/string-light-driver/releases) carries their
 `.factory.bin` / `.ota.bin`. No secrets inside:
 - **Install** with the web flasher on the docs site (Chrome/Edge, USB). It offers **Wi-Fi setup** right after
   installing (Improv serial) and then "Add to Home Assistant".
 - Or set Wi-Fi over **Bluetooth** (Improv BLE, e.g. the HA companion app finds it), or join the
-  **"Fairy Lights Setup"** hotspot and use the captive portal.
-- Home Assistant discovers it (ESPHome integration). The device name gets a MAC suffix (`fairy-lights-pcb-1a2b3c`) so
-  several units can share a network.
+  **"String Lights Setup"** hotspot and use the captive portal.
+- Home Assistant discovers it (ESPHome integration). The device name gets a MAC suffix (`string-lights-pcb-1a2b3c`) so
+  several units can share a network. Before 1.2.1 the name was `fairy-lights-<board>-<mac>`: a device flashed with
+  an older image keeps that name (and its Home Assistant entities) until it is reflashed with a 1.2.1+ image.
 - **Take control** in the ESPHome dashboard imports it (`dashboard_import` points at this file on GitHub) as your own
   YAML: then add an API `encryption` key (the dashboard generates one per device) and an OTA password if you like.
   The images have neither, because a published image can't hold a per-device secret.
@@ -26,8 +27,8 @@ every push and each [release](https://github.com/mrdarrengriffin/fairy-light-dri
 ## String types, hand-wired board (`string_type` substitution, per unit)
 | Type | String | Light in HA | Config |
 |---|---|---|---|
-| `single` (default) | One-direction: current one way lights it, reversed = dark | Dimmable (monochromatic) on OUT1 only (IN1 PWM, IN2 held low) | `fairy-lights-single.yaml` |
-| `dual` | Anti-parallel: one way lights group **A**, reversed lights group **B** | ESPHome `hbridge` (cold/warm white = A/B, time-multiplexed) | `fairy-lights-dual.yaml` |
+| `single` (default) | One-direction: current one way lights it, reversed = dark | Dimmable (monochromatic) on OUT1 only (IN1 PWM, IN2 held low) | `string-lights-single.yaml` |
+| `dual` | Anti-parallel: one way lights group **A**, reversed lights group **B** | ESPHome `hbridge` (cold/warm white = A/B, time-multiplexed) | `string-lights-dual.yaml` |
 
 **How to tell:** run the string off its battery box, then reverse the two wires (or the battery). Dark when reversed
 = **single**. Lights (other LEDs, or the same ones) both ways = **dual**. A single string on `dual` runs at half
@@ -36,15 +37,15 @@ brightness and every B phase is dark. Set `string_type: dual` in a unit's file o
 ## Files
 | File | What |
 |---|---|
-| `fairy-lights-diy.yaml` / `fairy-lights-pcb.yaml` | Ready-made device configs (above); CI builds these. |
-| `fairy-lights/common.yaml` | Shared by both boards: project, API, OTA, Wi-Fi + Improv + captive portal, RF switch, auto-off, Effect speed, Morse message, Wi-Fi signal, Restart. |
-| `fairy-lights/board-diy.yaml` | Hand-wired board: DRV8833 EEP power supply, D0/D1 outputs, status LED (GPIO15), the string package. |
-| `fairy-lights/board-pcb.yaml` + `pcb.h` | PCB: 2 lights, wiring + string-type selects, boost / nSLEEP sequencing, battery, USB, switch, fault, STAT LED. |
-| `fairy-lights/effects.yaml` | The 24 single-string effects, included once per light (`vars: {light: <id>}`). |
-| `fairy-lights-single.yaml` / `-dual.yaml` | The hand-wired light (`id: fairy`) for each string type. Not device files. |
-| `fairy-lights.yaml` + `fairy-lights-example.yaml` | Your own hand-wired units with your `secrets.yaml` (Your own units below). |
+| `string-lights-diy.yaml` / `string-lights-pcb.yaml` | Ready-made device configs (above); CI builds these. |
+| `string-lights/common.yaml` | Shared by both boards: project, API, OTA, Wi-Fi + Improv + captive portal, RF switch, auto-off, Effect speed, Morse message, Wi-Fi signal, Restart. |
+| `string-lights/board-diy.yaml` | Hand-wired board: DRV8833 EEP power supply, D0/D1 outputs, status LED (GPIO15), the string package. |
+| `string-lights/board-pcb.yaml` + `pcb.h` | PCB: 2 lights, wiring + string-type selects, boost / nSLEEP sequencing, battery, USB, switch, fault, STAT LED. |
+| `string-lights/effects.yaml` | The 24 single-string effects, included once per light (`vars: {light: <id>}`). |
+| `string-lights-single.yaml` / `-dual.yaml` | The hand-wired light (`id: string_light`) for each string type. Not device files. |
+| `string-lights.yaml` + `string-lights-example.yaml` | Your own hand-wired units with your `secrets.yaml` (Your own units below). |
 | `secrets.example.yaml` | Copy to `secrets.yaml` (gitignored): Wi-Fi, API key, OTA password. |
-| `fairy-lights/fx.h` | Effect helpers (`fx::level` (single), `fx::ab` (dual), `fx::time`, shapes, the classic modes, Morse). |
+| `string-lights/fx.h` | Effect helpers (`fx::level` (single), `fx::ab` (dual), `fx::time`, shapes, the classic modes, Morse). |
 
 Why per-unit files and not `esphome -s name ...`: OTA, logs and HA all key on the file name, and a forgotten `-s`
 would flash unit 2 with unit 1's name.
@@ -80,7 +81,7 @@ Seeed wiki. Note from the wiki: on battery the XIAO's 5V pin is dead, so VM must
   LED (D6) is ESPHome's `status_led` (blinks without Wi-Fi / on errors).
 
 ## Home Assistant entities (hand-wired)
-- **Light** "Fairy Lights N": on/off, brightness, 2 s fade on/off, effects. `single`: no colour-temperature slider.
+- **Light** "String Lights N": on/off, brightness, 2 s fade on/off, effects. `single`: no colour-temperature slider.
   `dual`: the colour-temperature slider balances A vs B (the `hbridge` light is cold/warm white: cold = A, warm = B).
 - **Auto-off (hours)** (number, 0 = never, default 6, restored): runs on the device, so it works with HA offline.
   Restarts when the light turns on or the value changes.
@@ -103,7 +104,7 @@ Heartbeat, Pulse, Sunrise, Sunset; Candle, Fireplace, Sparkle, Random Flash, Lig
 Picking "None" puts both groups back to full.
 
 ## Making your own effects
-Add a block to `fairy-lights/effects.yaml` (single strings and both PCB outputs) or `fairy-lights-dual.yaml` (a
+Add a block to `string-lights/effects.yaml` (single strings and both PCB outputs) or `string-lights-dual.yaml` (a
 commented template sits at the top of each list). Single (`${light}` is the light the list is included for):
 ```yaml
       - lambda:
@@ -123,7 +124,7 @@ Dual:
             const float t = fx::time(initial_run, id(fx_speed).state);   // seconds since start, x Effect speed
             const float a = fx::sine(t, 4);                              // group A level 0..1
             const float b = 1 - a;                                       // group B level 0..1
-            fx::ab(id(fairy), a, b);
+            fx::ab(id(string_light), a, b);
 ```
 - Building blocks are one level **v** (single) or two levels **A** and **B** (dual), 0..1. Brightness slider and gamma are applied after.
 - Shapes (0..1): `fx::sine(t, period, phase)`, `fx::tri`, `fx::square(t, period, duty)`, `fx::phase(t, period)`
@@ -132,17 +133,17 @@ Dual:
   `fx::classic1(mode, t)` / `fx::classic(mode, t, a, b)` (reuse a classic mode).
 - Random/stateful effects: keep `static` variables and reset them when `initial_run` is true (see Candle).
 - `update_interval`: 20-30 ms for smooth motion, 10 ms for strobes, seconds for static looks.
-- Reusable shapes go in `fairy-lights/fx.h`. Then `esphome compile fairy-lights-1.yaml` and OTA.
+- Reusable shapes go in `string-lights/fx.h`. Then `esphome compile string-lights-1.yaml` and OTA.
 
 ## Your own units (hand-wired, with your keys)
-1. `cp secrets.example.yaml secrets.yaml` and fill it in; `cp fairy-lights-example.yaml fairy-lights-1.yaml` and set
+1. `cp secrets.example.yaml secrets.yaml` and fill it in; `cp string-lights-example.yaml string-lights-1.yaml` and set
    the name and string type.
-2. Build: `esphome compile fairy-lights-1.yaml` (a few minutes the first time).
-3. **First flash (USB):** `esphome run fairy-lights-1.yaml --device /dev/ttyACM0` (or the COM port), or download the
+2. Build: `esphome compile string-lights-1.yaml` (a few minutes the first time).
+3. **First flash (USB):** `esphome run string-lights-1.yaml --device /dev/ttyACM0` (or the COM port), or download the
    factory image (`esphome compile` prints its path) and flash it with <https://web.esphome.io> in Chrome/Edge.
    If the port doesn't show: hold BOOT, tap RESET, release BOOT.
 4. Home Assistant discovers it (ESPHome integration); enter the `api_key` from your secrets.
-5. **After that, OTA:** `esphome upload fairy-lights-1.yaml --device <ip or name.local>`. More units: same with their
+5. **After that, OTA:** `esphome upload string-lights-1.yaml --device <ip or name.local>`. More units: same with their
    own file.
 
 ## Battery on the hand-wired build

@@ -1,2 +1,2 @@
 # Board: hand-wired XIAO ESP32-C6 + DRV8833 module (README "Boards"). Layered on sdkconfig.defaults by build.sh.
-CONFIG_FAIRY_BOARD_DIY=y
+CONFIG_SLD_BOARD_DIY=y

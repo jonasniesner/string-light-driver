@@ -9,9 +9,9 @@ import PowerFlow from '../../../components/PowerFlow.astro';
 import top from '../../../../../hardware/renders/board-top.png';
 import bottom from '../../../../../hardware/renders/board-bottom.png';
 
-The KiCad 9 project is in [`hardware/`](https://github.com/mrdarrengriffin/fairy-light-driver/tree/main/hardware).
-The board of record is `fairy-light-driver.silk.kicad_pcb`; design notes are in
-[`DESIGN.md`](https://github.com/mrdarrengriffin/fairy-light-driver/blob/main/hardware/DESIGN.md).
+The KiCad 9 project is in [`hardware/`](https://github.com/mrdarrengriffin/string-light-driver/tree/main/hardware).
+The board of record is `string-light-driver.silk.kicad_pcb`; design notes are in
+[`DESIGN.md`](https://github.com/mrdarrengriffin/string-light-driver/blob/main/hardware/DESIGN.md).
 
 <div class="render-pair">
   <figure>
@@ -44,7 +44,7 @@ These are KiCad renders: the board hasn't been made yet.
 ## How it works
 
 The figure shows which paths carry power in each state. The full schematic is on
-[Schematic & PCB](/fairy-light-driver/hardware/schematic-pcb/).
+[Schematic & PCB](/string-light-driver/hardware/schematic-pcb/).
 
 <PowerFlow place="" />
 
@@ -107,7 +107,7 @@ brand-new pack and 99 mA on a settled one. Unlike the AAs, the board holds that 
 
 ## Simulations
 The power path, boost, H-bridge and battery divider were simulated in ngspice with behavioural models fitted to
-datasheets ([`hardware/sim/`](https://github.com/mrdarrengriffin/fairy-light-driver/tree/main/hardware/sim)).
+datasheets ([`hardware/sim/`](https://github.com/mrdarrengriffin/string-light-driver/tree/main/hardware/sim)).
 Highlights: no blink on plug/unplug, 1 mV back into a dead USB host, about 4.5-5 h to charge 2000 mAh, about 5.5 h of
 runtime with two strings at 100 % (about 10 h at 50 %).
 

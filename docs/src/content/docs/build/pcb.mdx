@@ -8,7 +8,7 @@ import { Aside, Steps } from '../../../components/ui';
 import top from '../../../../../hardware/renders/board-top-noxiao.png';
 import bottom from '../../../../../hardware/renders/board-bottom.png';
 
-This guide assumes JLCPCB assembled the SMD parts ([Ordering from JLCPCB](/fairy-light-driver/hardware/ordering/)).
+This guide assumes JLCPCB assembled the SMD parts ([Ordering from JLCPCB](/string-light-driver/hardware/ordering/)).
 Allow about 30 minutes.
 
 <Aside type="caution" title="Not built yet">
@@ -20,17 +20,17 @@ replace them once the first boards are here.
 
 | Name | Count | Remarks |
 |---|---|---|
-| Fairy-light driver PCB v0.3 | 1 | SMD parts assembled by JLCPCB |
+| String Light Driver PCB v0.3 | 1 | SMD parts assembled by JLCPCB |
 | Seeed XIAO ESP32-C6 | 1 | |
 | 1x7 female socket, 2.54 mm, 8.5 mm tall | 2 | J1/J2, if JLC didn't fit them (C54876729) |
 | KF350-3.5-2P terminal block | 2 | J4/J5, if JLC didn't fit them (C474892) |
-| 1S LiPo, JST-PH 2.0 mm | 1 | optional on USB power; [check the polarity](/fairy-light-driver/guides/battery/) |
+| 1S LiPo, JST-PH 2.0 mm | 1 | optional on USB power; [check the polarity](/string-light-driver/guides/battery/) |
 | Soldering iron, solder, multimeter | | |
 
 <Steps>
 
 1. **Flash the XIAO first.** It's easiest while it's on its own: plug it into your computer and use the
-   [web flasher](/fairy-light-driver/firmware/flash/) with *Fairy Light Driver PCB v0.3* selected.
+   [web flasher](/string-light-driver/firmware/flash/) with *String Light Driver PCB v0.3* selected.
 
 2. **Look the board over.** Compare it with the render: the chips' pin-1 dots, the two LEDs and the slide switch should
    match. Check for solder bridges on U1 (DRV8833) and U3 (BQ24072).
@@ -55,13 +55,13 @@ replace them once the first boards are here.
 7. **Fit the XIAO,** USB-C toward the left edge, and plug in USB. The green **CHG** LED lights while the cell charges.
 
 8. **Wire the strings** to the terminal strip: a 2-wire string on **A1/A2** (and a second on **B1/B2**), or a 3-wire
-   string as **COM = A1, G1 = B1, G2 = B2**. See [Supported string lights](/fairy-light-driver/guides/string-lights/).
+   string as **COM = A1, G1 = B1, G2 = B2**. See [Supported string lights](/string-light-driver/guides/string-lights/).
 
-9. **Pair it** with Home Assistant ([Pairing & Home Assistant](/fairy-light-driver/firmware/pairing/)), set the string
+9. **Pair it** with Home Assistant ([Pairing & Home Assistant](/string-light-driver/firmware/pairing/)), set the string
    type on the device, and turn it on. If a one-way string stays dark, swap its two wires.
 
-10. **Put it in the case** ([Case](/fairy-light-driver/hardware/case/)), or wrap the board up so nothing can short.
+10. **Put it in the case** ([Case](/string-light-driver/hardware/case/)), or wrap the board up so nothing can short.
 
 </Steps>
 
-Something not right? See [Troubleshooting & FAQ](/fairy-light-driver/reference/troubleshooting/).
+Something not right? See [Troubleshooting & FAQ](/string-light-driver/reference/troubleshooting/).

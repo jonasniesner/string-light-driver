@@ -43,13 +43,13 @@ const docs = [
   ['Battery & safety', 'guides/battery/', 'Cells, charging, storage and protection'],
 ];
 ---
-<Base title="Smart battery fairy lights on Zigbee or ESPHome" active="home">
+<Base title="Smart battery string lights on Zigbee or ESPHome" active="home">
   <main id="content" data-pagefind-body>
     <section class="hero container">
       <div class="hero-text">
         <p class="label status"><span class="live" aria-hidden="true"></span>Open hardware · v0.3 prototype ordered</p>
-        <h1>Fairy-light driver</h1>
-        <p class="pitch">An open-source board that turns battery-box fairy lights into Zigbee or ESPHome smart lights.</p>
+        <h1>String Light Driver</h1>
+        <p class="pitch">An open-source board that turns battery-box string lights (fairy lights) into Zigbee or ESPHome smart lights.</p>
         <div class="actions">
           <a class="btn primary" href={url('firmware/flash/')}><Icon name="bolt" size={15} />Flash firmware</a>
           <a class="btn" href={url('getting-started/')}>Build one<Icon name="arrow" size={15} /></a>
@@ -76,7 +76,7 @@ const docs = [
       <div class="sec-head wide">
         <p class="label">What it does</p>
         <h2 id="what-h">Smart lights that last on a battery</h2>
-        <p class="sub">Battery fairy lights aren't smart: you forget to turn them off, and changing the mode means finding the box. An ESP32 fixes that, but on Wi-Fi the cell lasts days. This board runs the XIAO as a sleepy Zigbee end device instead.</p>
+        <p class="sub">Battery string lights aren't smart: you forget to turn them off, and changing the mode means finding the box. An ESP32 fixes that, but on Wi-Fi the cell lasts days. This board runs the XIAO as a sleepy Zigbee end device instead.</p>
       </div>
       <ul class="features">
         {features.map(([t, d], i) => <li><span class="f-n mono">{String(i + 1).padStart(2, '0')}</span><h3>{t}</h3><p>{d}</p></li>)}

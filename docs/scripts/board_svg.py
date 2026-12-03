@@ -8,7 +8,7 @@ import os, re, subprocess, sys, tempfile
 import pcbnew
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-PCB = os.path.join(ROOT, 'hardware', 'fairy-light-driver.silk.kicad_pcb')
+PCB = os.path.join(ROOT, 'hardware', 'string-light-driver.silk.kicad_pcb')
 OUT = os.path.join(ROOT, 'docs', 'src', 'data', 'board-top.svg')
 # XIAO pin number by net (DESIGN.md pin map)
 PIN = {'AIN1': 1, 'AIN2': 2, 'VBAT_SENSE': 3, 'nSLEEP': 4, 'BIN1': 5, 'BIN2': 6, 'STATUS_LED': 7, 'BOOST_CTL': 8,
@@ -59,7 +59,7 @@ xiao = (f'<rect class="xiao" x="{pcbnew.ToMM(xb.GetX()):.2f}" y="{pcbnew.ToMM(xb
         f'width="{pcbnew.ToMM(xb.GetWidth()):.2f}" height="{pcbnew.ToMM(xb.GetHeight()):.2f}" rx="1" />')
 
 svg = (f'<svg xmlns="http://www.w3.org/2000/svg" class="board-svg" viewBox="{x0 - m:.2f} {y0 - m:.2f} {w + 2 * m:.2f} {h + 2 * m:.2f}" '
-       f'role="img" aria-label="Top of the fairy-light driver board, drawn from the KiCad file">'
+       f'role="img" aria-label="Top of the String Light Driver board, drawn from the KiCad file">'
        f'<rect class="pcb" x="{x0:.2f}" y="{y0:.2f}" width="{w:.2f}" height="{h:.2f}" rx="1" />'
        f'<g class="l-edge">{edge}</g><g class="l-mask">{mask}</g><g class="l-silk">{silk}</g>'
        f'<g class="l-xiao">{xiao}</g><g class="l-pins">{"".join(pins)}</g></svg>\n')

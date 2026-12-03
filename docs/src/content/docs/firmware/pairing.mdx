@@ -15,7 +15,7 @@ import { Aside, Steps, Tabs, TabItem } from '../../../components/ui';
 1. In Home Assistant go to **Settings → Devices & services → Zigbee Home Automation → Add device**.
 2. Power the light. A freshly flashed device searches on its own: the string flashes three times when it starts
    joining, and the XIAO's yellow LED blinks while it searches.
-3. It appears as **mrdarrengriffin FairyLights-C6**. Give it a name and an area.
+3. It appears as **mrdarrengriffin StringLights-C6**. Give it a name and an area.
 
 </Steps>
 
@@ -42,7 +42,7 @@ over USB also wipes the pairing.
 | Entity | Cluster | Notes |
 |---|---|---|
 | Light | ep 1 On/Off + Level Control | brightness and transitions; plain on/off fades over 2 s; boots **off**, remembers brightness |
-| Effect | ep 2 Analog Output 0-24 | 0 = none; see [Effects](/fairy-light-driver/firmware/effects/); remembered |
+| Effect | ep 2 Analog Output 0-24 | 0 = none; see [Effects](/string-light-driver/firmware/effects/); remembered |
 | Effect speed | ep 3 Analog Output 0.25-4 | scales every effect |
 | Auto-off hours | ep 4 Analog Output 0-24, default 6 | on-device timer, restarts on every On; 0 = never |
 | Identify | ep 1 Identify | flashes the string three times, even while it's off |
@@ -80,5 +80,5 @@ the price of months of standby.
 ## Picking an effect from a dropdown
 
 ZHA shows the Zigbee effect as a number (0-24). For a named dropdown, make a template select or a script that maps
-names to numbers using the list on [Effects](/fairy-light-driver/firmware/effects/). ESPHome lists the effects by name
+names to numbers using the list on [Effects](/string-light-driver/firmware/effects/). ESPHome lists the effects by name
 in the light's own effect menu.

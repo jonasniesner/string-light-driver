@@ -1,0 +1,43 @@
+# Board: hand-wired XIAO ESP32-C6 + DRV8833 module, one 2-wire string on OUT1/OUT2 (../README.md "Wiring").
+# Not a device file: ../string-lights-diy.yaml includes it with common.yaml.
+#   D0 (GPIO0) -> AIN1, D1 (GPIO1) -> AIN2, D2 (GPIO2) -> EEP / nSLEEP, VM = XIAO 5V (USB) or BAT+ (LiPo)
+substitutions:
+  string_type: single     # single = one-direction string, dual = anti-parallel A/B (../README.md "String types")
+  # Max H-bridge duty. USB: VM = XIAO 5V pin and the string is a 4.5 V (3xAA) design, so cap at ~88 %.
+  # On the LiPo (VM = BAT+, 3.0-4.2 V) set this to "1.0".
+  max_power: "0.88"
+  pwm_frequency: 4000Hz   # LEDC on D0/D1 (DRV8833 is fine up to 50 kHz; 4 kHz = no audible whine from the string)
+  mux_interval: 6ms       # dual only: A/B direction flip when both groups are lit (well above the 0.25 ms PWM period)
+
+# The light (id: string_light) + effects for this string type
+packages:
+  string: !include ../string-lights-${string_type}.yaml
+
+status_led:
+  pin:
+    number: GPIO15        # the XIAO's yellow user LED, active LOW: blinks while there's no Wi-Fi / an error
+    inverted: true
+
+# ---- DRV8833: EEP/nSLEEP on D2 is high only while an output is non-zero (driver sleeps ~1.6 uA when the light is off)
+power_supply:
+  - id: drv_sleep
+    pin: GPIO2            # D2 -> EEP / nSLEEP
+    enable_time: 2ms      # DRV8833 wake-up is ~1 ms
+    keep_on_time: 2s      # don't toggle sleep during fades / effects that touch 0
+
+# single: only out_a is driven; out_b (IN2) stays defined and held low so it never floats.
+output:
+  - platform: ledc
+    id: out_a
+    pin: GPIO0            # D0 -> AIN1
+    frequency: ${pwm_frequency}
+    max_power: ${max_power}
+    power_supply: drv_sleep
+  - platform: ledc
+    id: out_b
+    pin: GPIO1            # D1 -> AIN2
+    frequency: ${pwm_frequency}
+    max_power: ${max_power}
+    power_supply: drv_sleep
+
+# Battery: the hand-wired build has no divider (the PCB has one; ../README.md "Battery on the DIY build").

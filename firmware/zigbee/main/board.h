@@ -7,7 +7,7 @@
 #include <stdint.h>
 #include "sdkconfig.h"
 
-#if CONFIG_FAIRY_BOARD_PCB
+#if CONFIG_SLD_BOARD_PCB
 #define BOARD_OUTPUTS 2
 #define BOARD_NAME "pcb"
 #else

@@ -1,5 +1,5 @@
-// Effects for a single (one-direction) string. Port of firmware/esphome/fairy-lights/fx.h (shapes, classic1, Morse)
-// and the 24 lambdas in firmware/esphome/fairy-lights-single.yaml. Each effect keeps its ESPHome update_interval, so
+// Effects for a single (one-direction) string. Port of firmware/esphome/string-lights/fx.h (shapes, classic1, Morse)
+// and the 24 lambdas in firmware/esphome/string-lights-single.yaml. Each effect keeps its ESPHome update_interval, so
 // the per-frame random probabilities behave the same as the ESPHome build.
 #include "effects.h"
 #include <math.h>

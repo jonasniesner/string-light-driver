@@ -1,4 +1,4 @@
-# Fairy-light driver: ngspice simulations (v0.3: VM 4.71 V, 0R68 current limit)
+# String Light Driver: ngspice simulations (v0.3: VM 4.71 V, 0R68 current limit)
 
 Run `python3 run_sims.py`. It needs ngspice 44 and matplotlib. Netlists, data and PNG plots go to `out/`, which is
 git-ignored; a copy of the plots from the run below is in `plots/`. The plots are `power_path.png`, `boost.png`, `divider.png`, `hbridge.png`, `hbridge_ilimit.png` and `stock_vs_board.png`. The tables below come from the
@@ -22,7 +22,7 @@ Every model is fitted to datasheet points and lives in `models.lib`:
   - LP0404 P-FET from VBAT, gate to VBUS via 100 Ω; R9 100 kΩ; the 100 nF + 1 µF + 10 µF + 1 µF caps.
   - The buck and ESP32-C6 are a constant 0.35 W load.
   - The SGM40567 is a behavioural 120 mA CC / 4.2 V CV source.
-- **Fairy string**: 30 warm-white micro LEDs in parallel, plus 4 Ω of wire and 12 Ω built in. Calibrated to about 100 mA at 4.5 V, i.e. a typical 3xAA string.
+- **Light string**: 30 warm-white micro LEDs in parallel, plus 4 Ω of wire and 12 Ω built in. Calibrated to about 100 mA at 4.5 V, i.e. a typical 3xAA string.
   - **This is an assumption.** Measure your string and update `STRING` in `run_sims.py` and `models.lib`.
 - **BQ24072 charger** (v0.2): behavioural block, not TI's model.
   - Input on above 4.35 V; the input FET only sources (no reverse current into VBUS).

@@ -1,4 +1,4 @@
-# Fairy-light controller case
+# String-light controller case
 
 > **For the hand-wired prototype** (XIAO ESP32-C6 + DRV8833 breakout + loose wires), not the PCB in `hardware/`.
 > The PCB's case is in [`../pcb/`](../pcb/).

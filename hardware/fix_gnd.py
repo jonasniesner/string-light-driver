@@ -8,7 +8,7 @@ import sys
 
 import pcbnew
 
-PCB = 'fairy-light-driver.kicad_pcb'
+PCB = 'string-light-driver.kicad_pcb'
 mm = pcbnew.FromMM
 CLR = mm(0.2)        # copper clearance kept around the new via/stub
 VIA_R, VIA_D = mm(0.3), mm(0.3)

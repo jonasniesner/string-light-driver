@@ -6,7 +6,7 @@ import boardIso from '../../../hardware/renders/board-iso.png';
 // glb / glbXiao: paths under public/ (glbXiao null = no XIAO toggle); fallback: the static image shown until it loads
 interface Props { height?: string; ratio?: string; auto?: boolean; controls?: boolean; glb?: string; glbXiao?: string | null; fallback?: ImageMetadata; alt?: string; }
 const { height = '560px', ratio, auto = true, controls = true, glb = '3d/board.glb', glbXiao = '3d/board-xiao.glb', fallback = boardIso,
-  alt = '3D render of the fairy-light driver board with the XIAO fitted' } = Astro.props;
+  alt = '3D render of the String Light Driver board with the XIAO fitted' } = Astro.props;
 ---
 <div class:list={["b3d", ratio && "b3d-ratio"]} style={ratio ? `--r:${ratio}` : `--h:${height}`} data-glb={url(glb)} data-glb-xiao={glbXiao ? url(glbXiao) : ''} data-mv={url('vendor/model-viewer.min.js')} data-draco={url('vendor/draco/')} data-auto={auto ? '1' : ''}>
   <Image class="b3d-fallback" src={fallback} alt={alt} widths={[600, 1000, 1400]} sizes="(max-width: 900px) 100vw, 700px" loading="eager" />
@@ -40,7 +40,7 @@ const { height = '560px', ratio, auto = true, controls = true, glb = '3d/board.g
       mv.setAttribute('camera-controls', ''); mv.setAttribute('touch-action', 'pan-y'); mv.setAttribute('interaction-prompt', 'none');
       if (box.dataset.auto && !reduce) { mv.setAttribute('auto-rotate', ''); mv.setAttribute('rotation-per-second', '12deg'); mv.setAttribute('auto-rotate-delay', '0'); }
       mv.setAttribute('shadow-intensity', '0.8'); mv.setAttribute('exposure', '1.05'); mv.setAttribute('camera-orbit', '35deg 60deg auto');
-      mv.setAttribute('alt', '3D model of the fairy-light driver board');
+      mv.setAttribute('alt', '3D model of the String Light Driver board');
       mv.setAttribute('src', box.dataset.glb);
       mv.addEventListener('load', () => box.classList.add('ready'), { once: true });
       mv.addEventListener('error', () => { mv.remove(); box.classList.add('failed'); }, { once: true });

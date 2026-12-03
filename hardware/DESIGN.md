@@ -1,4 +1,4 @@
-# Fairy-light driver PCB (v0.3: architecture C, "XIAO Expansion Board pattern")
+# String Light Driver PCB (v0.3: architecture C, "XIAO Expansion Board pattern")
 
 Carrier board, **55 x 30 mm**, 2 layers, 4x M2 holes (one per corner). A Seeed XIAO ESP32-C6 pushes into two 1x7 sockets, with its
 USB-C on the board's left edge. Nothing touches the XIAO's underside: every connection goes through the 14 header pins.
@@ -16,11 +16,11 @@ The decision and its evidence (Seeed netlists, reference designs, the comparison
 
 | File | What |
 |---|---|
-| `gen_sch.py` | **Schematic source.** Writes `fairy-light-driver.kicad_sch` (net labels, no wires) and `bom.csv` from the PARTS table. |
-| `build_pcb.py` | **Layout source.** Builds `fairy-light-driver.kicad_pcb` from the schematic netlist, the PLACE table and the silkscreen tables; autoroutes with Freerouting 2.1.0 (Java 21) and pours GND on both layers. |
+| `gen_sch.py` | **Schematic source.** Writes `string-light-driver.kicad_sch` (net labels, no wires) and `bom.csv` from the PARTS table. |
+| `build_pcb.py` | **Layout source.** Builds `string-light-driver.kicad_pcb` from the schematic netlist, the PLACE table and the silkscreen tables; autoroutes with Freerouting 2.1.0 (Java 21) and pours GND on both layers. |
 | `fix_gnd.py` | After routing: stub + via for any GND pad the top pour can't reach. |
 | `route_fix.py` | **Hand-finish of the routing** after the SES import: rips 18 segments, adds 15 explicit track/via paths (hard-coded waypoints), 29 GND stitching vias, refills the pours. |
-| `silk_pcb.py` | Copies the routed board to **`fairy-light-driver.silk.kicad_pcb`** with the silkscreen redesign (black mask, KiCad stroke-font labels, the product name as Greybeard polygons). `--minimal` = no bottom block diagram. |
+| `silk_pcb.py` | Copies the routed board to **`string-light-driver.silk.kicad_pcb`** with the silkscreen redesign (black mask, KiCad stroke-font labels, the product name as Greybeard polygons). `--minimal` = no bottom block diagram. |
 | `j3_vertical.py` | On the silk copy: J3 → vertical top-entry JST-PH (B2B-PH-SM4-TB, LCSC C160352, latch to the top edge), its re-routes, and M2 hole H3 at the USB-C end. |
 | `isen_h4.py` | On the silk copy (v0.3): DRV8833 sense resistors R17/R18 (0R68 0805) + their routes, R11/R12 boost-divider fields (470k/68k) (U1 on a trimmed-exposed-pad footprint), TP1 moved, M2 hole H4 in the bottom-left corner. |
 | `export.sh` | Works on the **silk copy = board of record**: DRC (with schematic parity), Gerbers + drill + JLC BOM/CPL to `fab/`, renders (`board-top`, `-top-noxiao`, `-bottom`, `-iso`.png, transparent) + GLBs (`board.glb`, `board-noxiao.glb`) to `renders/`, `schematic.pdf`. |
@@ -33,10 +33,10 @@ The decision and its evidence (Seeed netlists, reference designs, the comparison
 
 Rebuild everything:
 ```
-python3 gen_sch.py && kicad-cli sch erc --severity-all -o erc.rpt fairy-light-driver.kicad_sch
-python3 build_pcb.py --no-route && python3 build_pcb.py --import-ses route/fairy-light-driver.ses
+python3 gen_sch.py && kicad-cli sch erc --severity-all -o erc.rpt string-light-driver.kicad_sch
+python3 build_pcb.py --no-route && python3 build_pcb.py --import-ses route/string-light-driver.ses
 python3 route_fix.py          # hand-finished routing on top of that SES (a fresh Freerouting run would need new waypoints)
-python3 silk_pcb.py && python3 j3_vertical.py && python3 isen_h4.py   # -> fairy-light-driver.silk.kicad_pcb, the board of record
+python3 silk_pcb.py && python3 j3_vertical.py && python3 isen_h4.py   # -> string-light-driver.silk.kicad_pcb, the board of record
 ./export.sh && ./silk_render.sh
 python3 sim/run_sims.py
 ```
@@ -192,8 +192,9 @@ boost, LDO and divider.
 - **Rules (JLC standard 2-layer):** default track 0.2 mm; Power class (VM, VSYS, VBAT_SW, VBUS_F, 3V3, 3V3_LDO,
   BAT_*, GND, XIAO_5V, BST_SW, outputs) 0.3 mm. Clearance 0.15 mm. Vias 0.6/0.3 mm. Copper to edge 0.3 mm.
   Silkscreen (silk copy): **KiCad's built-in stroke font** for every label (no font dependency), 1.2 mm tall where
-  there is room and never under 1.0 mm, 0.15 mm strokes (JLC minimums). Only the product name "Fairy Light Driver"
-  is Greybeard, converted to silkscreen polygons by `silk_pcb.py`. GND poured on both layers. Reference designators are on the fab layer only (Seeed-style
+  there is room and never under 1.0 mm, 0.15 mm strokes (JLC minimums). Only the product name "String Light Driver"
+  is Greybeard, converted to silkscreen polygons by `silk_pcb.py`. The v0.3 prototypes ordered 2026-12-03 still carry the old "Fairy Light Driver" silkscreen (the project was renamed
+  after the order; nothing else on the board changed). GND poured on both layers. Reference designators are on the fab layer only (Seeed-style
   clean silkscreen); `schematic.pdf` and the CPL carry them.
 - **Routing:** Freerouting 2.1.0 autoroute on both layers (no pour during routing: with the bottom pour in the DSN,
   Freerouting treats B.Cu as a plane and won't use it), boost loop pre-routed, then GND poured on both layers.
@@ -227,10 +228,10 @@ boost, LDO and divider.
 ## DRC
 `kicad-cli pcb drc --severity-all --schematic-parity` (JLC rules) on 2026-12-02 on the v0.3 board of record (after `isen_h4.py`): **clean: 0 violations,
 0 unconnected, 0 footprint errors, no warnings** (`drc.rpt`). GND has no isolated pour islands (island removal on; every
-GND pad connected). Fab files are in `fab/`: `fairy-light-driver-gerbers.zip` (Gerbers + Excellon), `-bom.csv`, `-cpl.csv`
+GND pad connected). Fab files are in `fab/`: `string-light-driver-gerbers.zip` (Gerbers + Excellon), `-bom.csv`, `-cpl.csv`
 (KiCad rotations: check them in JLC's placement preview).
 - History: Freerouting 2.1.0's SES writer dropped whole nets on this board (no `(net ...)` block for them, 3 runs);
-  the best run (`route/fairy-light-driver.ses`) lost 11, now finished by `route_fix.py`.
+  the best run (`route/string-light-driver.ses`) lost 11, now finished by `route_fix.py`.
 
 ## Cost (JLC, qty 100, LCSC prices 2026-12-02)
 - 47 BOM parts on 33 lines: **US$3.11 per board** in parts (`bom.csv`). Biggest: BQ24072 $0.67, DRV8833 $0.65, TPS61023 $0.22.

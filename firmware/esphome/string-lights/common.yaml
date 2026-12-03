@@ -1,0 +1,144 @@
+# String lights (ESPHome): everything both boards share. Not a device file: string-lights-diy.yaml / string-lights-pcb.yaml
+# include it with the board package (string-lights/board-<board>.yaml). See ../README.md.
+#
+# "Ready-made project" style: no secrets in here. A freshly flashed device (web flasher or a release .factory.bin) has
+# no Wi-Fi: give it Wi-Fi over USB (Improv serial, the web flasher asks right after installing), over Bluetooth
+# (Improv BLE, e.g. the HA companion app) or from its own "String Lights Setup" hotspot (captive portal). Home Assistant
+# then discovers it. "Take control" in the ESPHome dashboard (dashboard_import) adopts it as your own YAML.
+substitutions:
+  name: string-lights
+  friendly_name: String Lights
+  project_version: "1.2.1"   # keep equal to firmware/zigbee/main/version.h FW_VERSION_STR (one firmware version)
+  antenna: ALWAYS_OFF        # GPIO14: ALWAYS_OFF = onboard ceramic antenna, ALWAYS_ON = external U.FL antenna
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  name_add_mac_suffix: true   # several units on one network: string-lights-pcb-1a2b3c, ...
+  min_version: 2026.9.0
+  project:
+    name: mrdarrengriffin.string-light-driver
+    version: ${project_version}
+  includes:
+    - fx.h   # effect helpers: fx::level(), fx::time(), shapes, classic modes, Morse (beside this file)
+
+esp32:
+  board: seeed_xiao_esp32c6
+  variant: esp32c6
+  framework:
+    type: esp-idf
+
+logger:   # USB-Serial-JTAG (the XIAO's USB-C port); UART0 pins are free (the PCB uses them)
+
+# No encryption key here: a published image can't carry a per-device secret. Home Assistant connects without one;
+# after "Take control" in the ESPHome dashboard, add `encryption: key:` (it generates one per device) and flash.
+api:
+
+# No password for the same reason; add one in your adopted YAML if you want it.
+ota:
+  - platform: esphome
+
+wifi:
+  # No credentials: set over Improv (USB / BLE) or the fallback hotspot below. Adopted configs add ssid / password.
+  ap:
+    ssid: ${friendly_name} Setup
+
+captive_portal:
+
+improv_serial:
+
+esp32_improv:   # Wi-Fi setup over Bluetooth (optional; remove it to save ~150 KB and the BLE stack)
+  authorizer: none
+
+dashboard_import:
+  package_import_url: ${import_url}
+  import_full_config: false
+
+# ---- XIAO ESP32-C6 RF switch (Seeed wiki: GPIO3 LOW enables the RF switch; GPIO14 LOW = onboard antenna,
+# HIGH = external). gpio switches with a fixed restore_mode are set in setup(), before Wi-Fi starts.
+switch:
+  - platform: gpio
+    id: rf_switch_enable
+    pin: GPIO3
+    restore_mode: ALWAYS_OFF
+    internal: true
+  - platform: gpio
+    id: rf_antenna_select
+    pin: GPIO14
+    restore_mode: ${antenna}
+    internal: true
+
+# Sunset finished -> turn its light off (from outside the effect, so the effect isn't stopped mid-frame)
+interval:
+  - interval: 1s
+    then:
+      - lambda: 'fx::process_off();'
+
+# ---- auto-off, on the device (works with HA offline). 0 = never. Restarts when a light turns on or the value changes.
+number:
+  - platform: template
+    id: auto_off_hours
+    name: Auto-off (hours)
+    icon: mdi:timer-off-outline
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    initial_value: 6
+    min_value: 0
+    max_value: 24
+    step: 0.5
+    mode: box
+    on_value:
+      - script.execute: auto_off_start
+  - platform: template
+    id: fx_speed
+    name: Effect speed
+    icon: mdi:speedometer
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    initial_value: 1
+    min_value: 0.25
+    max_value: 4
+    step: 0.25
+    mode: slider
+
+text:
+  - platform: template
+    id: morse_text
+    name: Morse message
+    icon: mdi:message-text-outline
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    initial_value: MERRY XMAS
+    max_length: 40
+    mode: text
+
+script:
+  # (re)starts the timer if any light is on and auto-off is set; the board package's lights call it on turn-on
+  - id: auto_off_start
+    then:
+      - if:
+          condition:
+            lambda: 'return id(auto_off_hours).state > 0 && fx::any_on();'
+          then:
+            - script.execute: auto_off
+          else:
+            - script.stop: auto_off
+  - id: auto_off
+    mode: restart
+    then:
+      - delay: !lambda 'return (uint32_t) (id(auto_off_hours).state * 3600000.0f);'
+      - logger.log: "Auto-off: time is up"
+      - lambda: 'fx::all_off();'
+
+sensor:
+  - platform: wifi_signal
+    name: Wi-Fi signal
+    entity_category: diagnostic
+
+button:
+  - platform: restart
+    name: Restart
+    entity_category: config

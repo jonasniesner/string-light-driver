@@ -1,4 +1,4 @@
-// Fairy lights, Zigbee build: Seeed XIAO ESP32-C6 + DRV8833. Two boards (board.h, Kconfig "Board"):
+// String lights, Zigbee build: Seeed XIAO ESP32-C6 + DRV8833. Two boards (board.h, Kconfig "Board"):
 //   diy  hand-wired, one one-direction 2-wire string on A
 //   pcb  the v0.3 carrier: two strings (A, B) or one 3-wire string (set 1, set 2), boost, battery + USB sensing
 // Zigbee End Device (Sleepy by default) for ZHA:
@@ -15,7 +15,7 @@
 //   ep 9  Analog Output "Wiring"          0 = two 2-wire strings, 1 = one 3-wire common +, 2 = one 3-wire common -
 //   ep 10 Binary Input  "USB power"
 //   ep 11 Binary Input  "Driver fault"   DRV8833 nFAULT
-// Settings + last brightness persist in NVS (namespace "fairy"). See README.md.
+// Settings + last brightness persist in NVS (namespace "fairy", kept from the old project name so settings survive an OTA update). See README.md.
 #include <math.h>
 #include <string.h>
 
@@ -39,10 +39,10 @@
 #include "ota_file_parser.h"
 #include "version.h"
 
-static const char *TAG = "fairy";
+static const char *TAG = "sld";
 
 // bool Kconfig options are undefined when off: 0/1 versions for use in expressions
-#ifdef CONFIG_FAIRY_SLEEPY
+#ifdef CONFIG_SLD_SLEEPY
 #define SLEEPY 1
 #else
 #define SLEEPY 0
@@ -65,10 +65,10 @@ static const char *TAG = "fairy";
 #define EP_FAULT    11
 #define ALL_CHANNELS_MASK 0x07FFF800U   // 11..26
 #define MANUFACTURER "\x0f" "mrdarrengriffin"
-#if CONFIG_FAIRY_BOARD_PCB
-#define MODEL "\x0f" "FairyLights-PCB"
+#if CONFIG_SLD_BOARD_PCB
+#define MODEL "\x0f" "StringLights-PCB"
 #else
-#define MODEL "\x0e" "FairyLights-C6"   // the hand-wired build keeps its v1.x model id (existing pairings, OTA)
+#define MODEL "\x0e" "StringLights-C6"   // the hand-wired build keeps its v1.x model id (existing pairings, OTA)
 #endif
 #define SW_BUILD "\x05" FW_VERSION_STR
 
@@ -152,8 +152,8 @@ static const char *KEY_CELLS[2] = {"cells_a", "cells_b"};
 
 // ---- Zigbee helpers (run in the Zigbee task via esp_zigbee_task_queue_post) -------------------------------------------
 static void set_poll_interval(bool on) {
-#if CONFIG_FAIRY_SLEEPY
-  ezb_nwk_set_keepalive_interval(on ? CONFIG_FAIRY_POLL_ON_MS : CONFIG_FAIRY_POLL_OFF_MS);   // = long poll interval
+#if CONFIG_SLD_SLEEPY
+  ezb_nwk_set_keepalive_interval(on ? CONFIG_SLD_POLL_ON_MS : CONFIG_SLD_POLL_OFF_MS);   // = long poll interval
 #else
   (void) on;
 #endif
@@ -269,13 +269,13 @@ static void identify_effect(uint8_t effect_id) {
   }
 }
 
-// String profile duty cap (PCB): 2 cells = BOARD_CAP_2XAA, 3 cells = 100 %. DIY: CONFIG_FAIRY_MAX_POWER_PCT.
+// String profile duty cap (PCB): 2 cells = BOARD_CAP_2XAA, 3 cells = 100 %. DIY: CONFIG_SLD_MAX_POWER_PCT.
 static float out_cap(int o) {
-#if CONFIG_FAIRY_BOARD_PCB
-  return (s_out[o].cells == 2 ? BOARD_CAP_2XAA : 1.0f) * (CONFIG_FAIRY_MAX_POWER_PCT / 100.0f);
+#if CONFIG_SLD_BOARD_PCB
+  return (s_out[o].cells == 2 ? BOARD_CAP_2XAA : 1.0f) * (CONFIG_SLD_MAX_POWER_PCT / 100.0f);
 #else
   (void) o;
-  return CONFIG_FAIRY_MAX_POWER_PCT / 100.0f;
+  return CONFIG_SLD_MAX_POWER_PCT / 100.0f;
 #endif
 }
 
@@ -305,7 +305,7 @@ static void light_task(void *arg) {
       out_t *s = &s_out[o];
       if (s->fx_restart) { s->fx_restart = false; fx_start(&s->fx, s->effect); }
       // on/off fade (linear in perceived brightness, like ESPHome's transition)
-      const float step = (float) TICK_MS / (CONFIG_FAIRY_ONOFF_FADE_MS > 0 ? CONFIG_FAIRY_ONOFF_FADE_MS : 1);
+      const float step = (float) TICK_MS / (CONFIG_SLD_ONOFF_FADE_MS > 0 ? CONFIG_SLD_ONOFF_FADE_MS : 1);
       gain[o] = s->on ? fminf(1, gain[o] + step) : fmaxf(0, gain[o] - step);
       // level: the stack steps CurrentLevel during Level Control transitions; smooth the steps (tau ~60 ms)
       lv[o] += (s->level / 254.0f - lv[o]) * 0.15f;
@@ -404,7 +404,7 @@ static void button_task(void *arg) {
 }
 
 // ---- sensing (PCB): battery, USB, power switch, driver fault -------------------------------------------------------------
-#if CONFIG_FAIRY_BOARD_PCB
+#if CONFIG_SLD_BOARD_PCB
 static void zb_set_bi(uint8_t ep, bool v) {
   ezb_zcl_set_attr_value(ep, EZB_ZCL_CLUSTER_ID_BINARY_INPUT, EZB_ZCL_CLUSTER_SERVER,
                          EZB_ZCL_ATTR_BINARY_INPUT_PRESENT_VALUE_ID, EZB_ZCL_STD_MANUF_CODE, &v, false);
@@ -627,8 +627,8 @@ static void ota_busy(bool busy) {   // stay awake and poll fast while downloadin
 #if CONFIG_PM_ENABLE
   busy ? esp_pm_lock_acquire(s_pm_lock) : esp_pm_lock_release(s_pm_lock);
 #endif
-#if CONFIG_FAIRY_SLEEPY
-  ezb_nwk_set_keepalive_interval(busy ? 100 : (any_on() ? CONFIG_FAIRY_POLL_ON_MS : CONFIG_FAIRY_POLL_OFF_MS));
+#if CONFIG_SLD_SLEEPY
+  ezb_nwk_set_keepalive_interval(busy ? 100 : (any_on() ? CONFIG_SLD_POLL_ON_MS : CONFIG_SLD_POLL_OFF_MS));
 #endif
 }
 static void ota_cleanup(void) {
@@ -769,7 +769,7 @@ static ezb_af_ep_desc_t analog_output_ep(uint8_t ep_id, const char *zcl_desc, fl
   return ep;
 }
 
-#if CONFIG_FAIRY_BOARD_PCB
+#if CONFIG_SLD_BOARD_PCB
 static ezb_af_ep_desc_t binary_input_ep(uint8_t ep_id, const char *zcl_desc) {
   ezb_af_ep_config_t cfg = {.ep_id = ep_id, .app_profile_id = EZB_AF_HA_PROFILE_ID,
                             .app_device_id = EZB_ZHA_SIMPLE_SENSOR_DEVICE_ID, .app_device_version = 0};
@@ -796,7 +796,7 @@ static ezb_af_ep_desc_t light_ep(uint8_t ep_id, uint8_t level) {
 
   // Level Control: OnOffTransitionTime = the plain on/off fade (1/10 s), for controllers that read it
   ezb_zcl_cluster_desc_t lvl = ezb_af_endpoint_get_cluster_desc(light, EZB_ZCL_CLUSTER_ID_LEVEL, EZB_ZCL_CLUSTER_SERVER);
-  uint16_t onoff_tt = CONFIG_FAIRY_ONOFF_FADE_MS / 100;
+  uint16_t onoff_tt = CONFIG_SLD_ONOFF_FADE_MS / 100;
   ezb_zcl_level_cluster_desc_add_attr(lvl, EZB_ZCL_ATTR_LEVEL_ON_OFF_TRANSITION_TIME_ID, &onoff_tt);
   return light;
 }
@@ -832,7 +832,7 @@ static void create_device(void) {
       dev, analog_output_ep(EP_SPEED, "\x0c" "Effect speed", s_speed, 0.25f, 4, 0.25f, UNITS_NONE)));
   ESP_ERROR_CHECK(ezb_af_device_add_endpoint_desc(
       dev, analog_output_ep(EP_AUTOOFF, "\x0e" "Auto-off hours", s_autooff_h, 0, 24, 0.5f, UNITS_HOURS)));
-#if CONFIG_FAIRY_BOARD_PCB
+#if CONFIG_SLD_BOARD_PCB
   ESP_ERROR_CHECK(ezb_af_device_add_endpoint_desc(dev, light_ep(EP_LIGHT_B, s_out[1].level)));
   ESP_ERROR_CHECK(ezb_af_device_add_endpoint_desc(
       dev, analog_output_ep(EP_EFFECT_B, "\x08" "Effect B", (float) s_out[1].effect, 0, FX_COUNT, 1, UNITS_NONE)));
@@ -859,8 +859,8 @@ static void zigbee_task(void *arg) {
           .device_type = EZB_NWK_DEVICE_TYPE_END_DEVICE,
           .install_code_policy = false,
           .zed_config = {.ed_timeout = EZB_NWK_ED_TIMEOUT_64MIN,
-#if CONFIG_FAIRY_SLEEPY
-                         .keep_alive = CONFIG_FAIRY_POLL_OFF_MS},
+#if CONFIG_SLD_SLEEPY
+                         .keep_alive = CONFIG_SLD_POLL_OFF_MS},
 #else
                          .keep_alive = 3000},
 #endif
@@ -900,12 +900,12 @@ void app_main(void) {
   s_wiring = w < WIRING_COUNT ? (board_wiring_t) w : WIRING_TWO_2WIRE;
   s_speed = fminf(4, fmaxf(0.25f, load_float("speed", 1)));
   s_autooff_h = fminf(24, fmaxf(0, load_float("autooff", 6)));
-  ESP_LOGI(TAG, "Fairy lights (Zigbee) " FW_VERSION_STR " board %s: level %u, effect %d %s, speed %.2f, auto-off %.1f h, "
+  ESP_LOGI(TAG, "String lights (Zigbee) " FW_VERSION_STR " board %s: level %u, effect %d %s, speed %.2f, auto-off %.1f h, "
            "sleepy %d", BOARD_NAME, s_out[0].level, s_out[0].effect, fx_name(s_out[0].effect), s_speed, s_autooff_h,
            SLEEPY);
 
   gpio_install_isr_service(0);
-#if CONFIG_FAIRY_BOARD_PCB
+#if CONFIG_SLD_BOARD_PCB
   board_sense_changed_isr = sense_changed_isr;
 #endif
   board_init();
@@ -913,10 +913,10 @@ void app_main(void) {
   s_switch_on = s_sense.switch_on;
 
 #if CONFIG_PM_ENABLE
-  ESP_ERROR_CHECK(esp_pm_lock_create(ESP_PM_NO_LIGHT_SLEEP, 0, "fairy_on", &s_pm_lock));
+  ESP_ERROR_CHECK(esp_pm_lock_create(ESP_PM_NO_LIGHT_SLEEP, 0, "lights_on", &s_pm_lock));
   esp_pm_config_t pm = {.max_freq_mhz = CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ,
                         .min_freq_mhz = CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ,
-#if CONFIG_FAIRY_LIGHT_SLEEP && CONFIG_FREERTOS_USE_TICKLESS_IDLE
+#if CONFIG_SLD_LIGHT_SLEEP && CONFIG_FREERTOS_USE_TICKLESS_IDLE
                         .light_sleep_enable = true
 #else
                         .light_sleep_enable = false
@@ -936,7 +936,7 @@ void app_main(void) {
 
   xTaskCreate(light_task, "light", 4096, NULL, 6, &s_light_task);
   xTaskCreate(button_task, "button", 3072, NULL, 4, &s_button_task);
-#if CONFIG_FAIRY_BOARD_PCB
+#if CONFIG_SLD_BOARD_PCB
   xTaskCreate(sense_task, "sense", 4096, NULL, 4, &s_sense_task);
 #endif
   xTaskCreate(zigbee_task, "zigbee", 8192, NULL, 5, NULL);

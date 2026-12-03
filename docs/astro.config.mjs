@@ -3,7 +3,7 @@ import { defineConfig } from 'astro/config';
 import mdx from '@astrojs/mdx';
 import rehypeDocs from './src/lib/rehype-docs.mjs';
 
-const base = '/fairy-light-driver';
+const base = '/string-light-driver';
 
 export default defineConfig({
   site: 'https://mrdarrengriffin.github.io',

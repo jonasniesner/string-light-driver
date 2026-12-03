@@ -15,7 +15,7 @@ import os, re, sys
 import pcbnew
 import route_fix as rf
 
-PCB = sys.argv[1] if len(sys.argv) > 1 else 'fairy-light-driver.silk.kicad_pcb'
+PCB = sys.argv[1] if len(sys.argv) > 1 else 'string-light-driver.silk.kicad_pcb'
 FP_LIB = '/usr/share/kicad/footprints/Connector_JST.pretty'
 FP = 'JST_PH_B2B-PH-SM4-TB_1x02-1MP_P2.00mm_Vertical'
 POS, ROT = (126.3, 105.0), 0       # pads y 102.75-108.25, MPs x 122.1-123.7 / 128.9-130.5 (y 101.75-104.75), body y 100.64-105.86
@@ -94,7 +94,7 @@ def main():
             continue
         h = pcbnew.Cast_to_FOOTPRINT(h1.Duplicate())
         h.SetReference(ref)
-        sch = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fairy-light-driver.kicad_sch')).read()
+        sch = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'string-light-driver.kicad_sch')).read()
         i = sch.index('"Reference" "%s"' % ref)
         h.SetPath(pcbnew.KIID_PATH('/' + re.findall(r'\(uuid "([0-9a-f-]+)"\)', sch[:i])[-1]))   # schematic parity
         h.SetPosition(pcbnew.VECTOR2I(rf.mm(x), rf.mm(y)))

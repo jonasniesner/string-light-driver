@@ -8,7 +8,7 @@ import Flasher from '../../../components/Flasher.astro';
 
 Install the firmware straight from this page with [ESP Web Tools](https://esphome.github.io/esp-web-tools/): no
 toolchain, nothing to install. The builds are the ones attached to the latest
-[GitHub release](https://github.com/mrdarrengriffin/fairy-light-driver/releases).
+[GitHub release](https://github.com/mrdarrengriffin/string-light-driver/releases).
 
 ## Requirements
 
@@ -37,12 +37,12 @@ cable and another USB port, and close any other program using the serial port (A
 
 - **Zigbee:** every USB flash wipes the Zigbee network data, so the device has to be **paired again**, even if it was
   paired before. Remove the old entry from ZHA or Zigbee2MQTT first, then add it again:
-  [Pairing & Home Assistant](/fairy-light-driver/firmware/pairing/).
+  [Pairing & Home Assistant](/string-light-driver/firmware/pairing/).
 - **ESPHome:** the flasher offers to set up Wi-Fi straight away (Improv). Afterwards Home Assistant discovers it; see
-  [ESPHome adoption](/fairy-light-driver/firmware/pairing/#esphome).
+  [ESPHome adoption](/string-light-driver/firmware/pairing/#esphome).
 - Later updates don't need USB: Zigbee updates over the air from Home Assistant, ESPHome over Wi-Fi.
 
 <Aside type="tip">
 Prefer the command line? `esptool.py --chip esp32c6 write_flash 0x0 <factory.bin>` does the same job; see
-[Building from source](/fairy-light-driver/firmware/from-source/).
+[Building from source](/string-light-driver/firmware/from-source/).
 </Aside>

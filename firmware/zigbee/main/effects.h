@@ -1,5 +1,5 @@
-// Fairy-light effects (per one-direction string or LED set): a C port of firmware/esphome/fairy-lights/fx.h + the effect
-// list in firmware/esphome/fairy-lights-single.yaml. Same order, same maths. Index 0 = no effect (plain level).
+// String-light effects (per one-direction string or LED set): a C port of firmware/esphome/string-lights/fx.h + the effect
+// list in firmware/esphome/string-lights-single.yaml. Same order, same maths. Index 0 = no effect (plain level).
 #pragma once
 #include <stdbool.h>
 #include <stdint.h>

@@ -17,8 +17,8 @@ import pcbnew
 import route_fix as rf
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PCB = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, 'fairy-light-driver.silk.kicad_pcb')
-LIB = os.path.join(HERE, 'lib', 'fairy-light-driver.pretty')
+PCB = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, 'string-light-driver.silk.kicad_pcb')
+LIB = os.path.join(HERE, 'lib', 'string-light-driver.pretty')
 U1_FP = 'HTSSOP-16-1EP_4.4x5mm_P0.65mm_EP2.46x5mm_Mask2.46x2.31mm'
 R_LIB, R_FP = '/usr/share/kicad/footprints/Resistor_SMD.pretty', 'R_0805_2012Metric'
 R_VAL, R_LCSC, R_MPN = '0R68 1% 0805 250mW', 'C912570', 'RL10FTNR680'
@@ -56,7 +56,7 @@ ROUTES = [
 
 
 def sch_path(ref):
-    sch = open(os.path.join(HERE, 'fairy-light-driver.kicad_sch')).read()
+    sch = open(os.path.join(HERE, 'string-light-driver.kicad_sch')).read()
     i = sch.index('"Reference" "%s"' % ref)
     return pcbnew.KIID_PATH('/' + re.findall(r'\(uuid "([0-9a-f-]+)"\)', sch[:i])[-1])
 
@@ -73,7 +73,7 @@ def main():
     nets['3'], nets['6'] = '/AISEN', '/BISEN'
     new = pcbnew.FootprintLoad(LIB, U1_FP)
     new.SetParent(board)
-    new.SetFPIDAsString('fairy-light-driver:' + U1_FP)
+    new.SetFPIDAsString('string-light-driver:' + U1_FP)
     new.SetPath(old.GetPath())
     for f in old.GetFields():
         if new.GetFieldByName(f.GetName()) is None:

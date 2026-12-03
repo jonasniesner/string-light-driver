@@ -1,4 +1,4 @@
-# Fairy lights, Zigbee build. Board: Seeed XIAO ESP32-C6 (4 MB flash).
+# String lights, Zigbee build. Board: Seeed XIAO ESP32-C6 (4 MB flash).
 CONFIG_IDF_TARGET="esp32c6"
 CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
 CONFIG_PARTITION_TABLE_CUSTOM=y
@@ -9,7 +9,7 @@ CONFIG_COMPILER_OPTIMIZATION_SIZE=y
 CONFIG_ZB_ENABLED=y
 CONFIG_ZB_ZED=y
 
-# Light sleep (used while the light is off; FAIRY_LIGHT_SLEEP in main/Kconfig.projbuild switches it at runtime)
+# Light sleep (used while the light is off; SLD_LIGHT_SLEEP in main/Kconfig.projbuild switches it at runtime)
 CONFIG_PM_ENABLE=y
 CONFIG_FREERTOS_USE_TICKLESS_IDLE=y
 CONFIG_IEEE802154_SLEEP_ENABLE=y

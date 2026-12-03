@@ -1,4 +1,4 @@
-# Fairy-light driver: power and wiring review (2026-12-02)
+# String Light Driver: power and wiring review (2026-12-02)
 
 A review of the v0.2 carrier (`DESIGN.md`, `sim/SIM.md`, `bom.csv`, schematic), written as the review a Seeed product team would give.
 

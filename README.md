@@ -1,16 +1,16 @@
-# Fairy-light driver
+# String Light Driver
 
 [![Hardware: CERN-OHL-P-2.0](https://img.shields.io/badge/hardware-CERN--OHL--P--2.0-555?style=flat-square)](hardware/LICENSE)
 [![Firmware: MIT](https://img.shields.io/badge/firmware-MIT-555?style=flat-square)](firmware/LICENSE)
-[![Docs](https://img.shields.io/badge/docs-mrdarrengriffin.github.io-555?style=flat-square)](https://mrdarrengriffin.github.io/fairy-light-driver/)
+[![Docs](https://img.shields.io/badge/docs-mrdarrengriffin.github.io-555?style=flat-square)](https://mrdarrengriffin.github.io/string-light-driver/)
 
-Battery fairy lights aren't smart. You forget to turn them off, and changing the mode means finding the box and
+Battery string lights (fairy lights) aren't smart. You forget to turn them off, and changing the mode means finding the box and
 pressing its button. Putting an ESP32 on them fixes that, and I did that first (a XIAO ESP32-C6 and a DRV8833 breakout
 on ESPHome), but on Wi-Fi the battery lasts days.
 
 This is a carrier board for the Seeed XIAO ESP32-C6 that runs it as a sleepy Zigbee end device, charges a single-cell
 LiPo over the XIAO's USB-C, and drives two 2-wire strings (or one 3-wire string) with a DRV8833. Write-up and docs:
-**https://mrdarrengriffin.github.io/fairy-light-driver/**
+**https://mrdarrengriffin.github.io/string-light-driver/**
 
 <img src="hardware/renders/board-top.png" alt="Top of the v0.3 board: black solder mask, white labels, XIAO sockets on the left, a 4-way terminal block on the right" width="720">
 
@@ -29,14 +29,14 @@ LiPo over the XIAO's USB-C, and drives two 2-wire strings (or one 3-wire string)
 ## Status
 v0.3 is designed and passes DRC, and the JLCPCB files are in `hardware/fab/`, but I haven't ordered it yet. The
 hand-wired prototype works with both the ESPHome and the Zigbee firmware. Both firmwares now build for both boards
-(`diy` and `pcb`, firmware 1.2.0; ready-made images on the
-[releases](https://github.com/mrdarrengriffin/fairy-light-driver/releases) and in the web flasher); the PCB builds are
+(`diy` and `pcb`, firmware 1.2.1; ready-made images on the
+[releases](https://github.com/mrdarrengriffin/string-light-driver/releases) and in the web flasher); the PCB builds are
 untested until a board is assembled. Open items are on the
-[status page](https://mrdarrengriffin.github.io/fairy-light-driver/status/).
+[status page](https://mrdarrengriffin.github.io/string-light-driver/status/).
 
 ## Layout
 ```
-hardware/    KiCad 9 project (board of record: fairy-light-driver.silk.kicad_pcb), fab files, sims, notes
+hardware/    KiCad 9 project (board of record: string-light-driver.silk.kicad_pcb), fab files, sims, notes
 firmware/    zigbee/ (ESP-IDF + esp-zigbee-sdk) and esphome/ (ESPHome package)
 case/pcb/    3D-printed case for the PCB (OpenSCAD, dimensions read from the KiCad file)
 case/prototype/  OpenSCAD case for the hand-wired prototype

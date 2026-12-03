@@ -1,6 +1,6 @@
 # Fonts
 
-The silkscreen on `fairy-light-driver.silk.kicad_pcb` uses **Greybeard 11px** (Regular + Bold), a pixel font by
+The silkscreen on `string-light-driver.silk.kicad_pcb` uses **Greybeard 11px** (Regular + Bold), a pixel font by
 Andy Walker based on UW ttyp0 by Uwe Waldmann: <https://github.com/flowchartsman/greybeard>. MIT licence, see
 `LICENSE` in this folder (it covers these two files only, not the rest of `hardware/`).
 

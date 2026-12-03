@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Silkscreen redesign (Home Assistant hardware style: matte black mask, white labels, lots of air).
 
-Reads the DRC-clean fairy-light-driver.kicad_pcb, drops its board-level silk texts, sets a black-mask / white-silk
-stackup, and writes fairy-light-driver.silk.kicad_pcb with the new silkscreen. The original board is not touched.
+Reads the DRC-clean string-light-driver.kicad_pcb, drops its board-level silk texts, sets a black-mask / white-silk
+stackup, and writes string-light-driver.silk.kicad_pcb with the new silkscreen. The original board is not touched.
 Usage: python3 silk_pcb.py [--minimal]      (--minimal: no block diagram on the bottom)
 Labels use KiCad's built-in stroke font (no font dependency), >= 1.0 mm tall with 0.15 mm strokes (JLC minimums),
 1.2 mm where there is room. Only the product name is Greybeard: it is placed as text and then converted to
@@ -13,9 +13,9 @@ import os, re, subprocess, sys, uuid
 import pcbnew
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = os.path.join(HERE, 'fairy-light-driver.kicad_pcb')
+SRC = os.path.join(HERE, 'string-light-driver.kicad_pcb')
 MINIMAL = '--minimal' in sys.argv
-OUT = os.path.join(HERE, 'fairy-light-driver.silk%s.kicad_pcb' % ('-minimal' if MINIMAL else ''))
+OUT = os.path.join(HERE, 'string-light-driver.silk%s.kicad_pcb' % ('-minimal' if MINIMAL else ''))
 OX, OY, W, H = 100.0, 100.0, 55.0, 30.0
 TITLE_FONT = 'Greybeard 11px'   # product name only; converted to polygons below
 MIN = 1.0                       # JLC min text height
@@ -149,7 +149,7 @@ def top():
 
 
 # ---------------------------------------------------------------- bottom -------------------------------------------
-def fairy_icon(x0, y0, wdt, side='B'):
+def string_icon(x0, y0, wdt, side='B'):
     """A sagging light string with small bulbs (bottom view coords)."""
     n = 16
     pts = [(x0 + wdt * i / n, y0 + 1.0 * (1 - (2 * i / n - 1) ** 2)) for i in range(n + 1)]
@@ -163,11 +163,11 @@ def fairy_icon(x0, y0, wdt, side='B'):
 
 def bottom():
     S = 'B'
-    # product name: Greybeard, converted to polygons in main(); clear of J3 (bottom view x 24.5-33)
-    text('Fairy Light Driver', 5.6, 2.75, 1.5, S, bold=True, face=TITLE_FONT)
+    # product name: Greybeard, converted to polygons in main(); ends at bottom view x 27.2 (J3 there is top-side SMD only)
+    text('String Light Driver', 5.6, 2.75, 1.5, S, bold=True, face=TITLE_FONT)
     text('XIAO ESP32-C6 CARRIER', 5.6, 5.2, MIN, side=S)
     text('github.com/mrdarrengriffin', 5.6, 7.55, side=S)   # 1.2 mm, ends before the XIAO socket pins (x 36)
-    fairy_icon(39.5, 1.7, 11.5)
+    string_icon(39.5, 1.7, 11.5)
     text('v0.3', 45.25, 5.0, MIN, side=S, just='center')
 
     if not MINIMAL:   # power path: USB -> charger (+ cell) -> boost -> driver -> strings; VSYS -> LDO -> XIAO

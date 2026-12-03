@@ -9,13 +9,13 @@
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
-#if CONFIG_FAIRY_BOARD_PCB
+#if CONFIG_SLD_BOARD_PCB
 #include "esp_adc/adc_cali.h"
 #include "esp_adc/adc_cali_scheme.h"
 #include "esp_adc/adc_oneshot.h"
 #endif
 
-#ifdef CONFIG_FAIRY_ANTENNA_EXTERNAL
+#ifdef CONFIG_SLD_ANTENNA_EXTERNAL
 #define ANT_EXTERNAL 1
 #else
 #define ANT_EXTERNAL 0
@@ -29,7 +29,7 @@ static const char *TAG = "board";
 #define PIN_RF_EN   GPIO_NUM_3    // LOW = RF switch powered (Seeed wiki)
 #define PIN_ANT_SEL GPIO_NUM_14   // LOW = onboard ceramic antenna, HIGH = external U.FL
 #define PIN_LED     GPIO_NUM_15   // XIAO user LED (yellow), active LOW
-#if CONFIG_FAIRY_BOARD_PCB
+#if CONFIG_SLD_BOARD_PCB
 #define PIN_VBAT    GPIO_NUM_2    // D2 VBAT_SENSE = VBAT_SW / 2 (ADC1_CH2)
 #define PIN_SLEEP   GPIO_NUM_21   // D3 nSLEEP (R3 pull-down)
 #define PIN_BIN1    GPIO_NUM_22   // D4
@@ -50,7 +50,7 @@ static const char *TAG = "board";
 void (*board_sense_changed_isr)(void);
 static bool s_awake;
 
-#if CONFIG_FAIRY_BOARD_PCB
+#if CONFIG_SLD_BOARD_PCB
 static const gpio_num_t PWM_PINS[] = {PIN_AIN1, PIN_AIN2, PIN_BIN1, PIN_BIN2};
 #else
 static const gpio_num_t PWM_PINS[] = {PIN_AIN1};
@@ -65,7 +65,7 @@ static void pwm_set(int ch, float duty01, float hpoint01) {
   ledc_update_duty(LEDC_LOW_SPEED_MODE, (ledc_channel_t) ch);
 }
 
-#if CONFIG_FAIRY_BOARD_PCB
+#if CONFIG_SLD_BOARD_PCB
 static void IRAM_ATTR sense_isr(void *arg) {
   if (board_sense_changed_isr) board_sense_changed_isr();
 }
@@ -74,7 +74,7 @@ static void IRAM_ATTR sense_isr(void *arg) {
 void board_init(void) {
   // RF switch + antenna first (before the radio starts)
   uint64_t outs = BIT64(PIN_RF_EN) | BIT64(PIN_ANT_SEL) | BIT64(PIN_SLEEP) | BIT64(PIN_LED);
-#if CONFIG_FAIRY_BOARD_PCB
+#if CONFIG_SLD_BOARD_PCB
   outs |= BIT64(PIN_BOOST) | BIT64(PIN_STAT);
 #else
   outs |= BIT64(PIN_AIN2);
@@ -85,7 +85,7 @@ void board_init(void) {
   gpio_set_level(PIN_ANT_SEL, ANT_EXTERNAL);
   gpio_set_level(PIN_SLEEP, 0);
   gpio_set_level(PIN_LED, 1);   // off
-#if CONFIG_FAIRY_BOARD_PCB
+#if CONFIG_SLD_BOARD_PCB
   gpio_set_level(PIN_BOOST, 0);
   gpio_set_level(PIN_STAT, 0);
   const gpio_num_t keep[] = {PIN_ANT_SEL, PIN_AIN1, PIN_AIN2, PIN_BIN1, PIN_BIN2, PIN_SLEEP, PIN_LED, PIN_BOOST, PIN_STAT};
@@ -105,7 +105,7 @@ void board_init(void) {
   gpio_sleep_set_pull_mode(PIN_RF_EN, GPIO_FLOATING);
 
   ledc_timer_config_t t = {.speed_mode = LEDC_LOW_SPEED_MODE, .duty_resolution = PWM_BITS,
-                           .timer_num = LEDC_TIMER_0, .freq_hz = CONFIG_FAIRY_PWM_HZ, .clk_cfg = LEDC_USE_XTAL_CLK};
+                           .timer_num = LEDC_TIMER_0, .freq_hz = CONFIG_SLD_PWM_HZ, .clk_cfg = LEDC_USE_XTAL_CLK};
   ESP_ERROR_CHECK(ledc_timer_config(&t));
   for (size_t i = 0; i < NPWM; i++) {
     ledc_channel_config_t c = {.gpio_num = PWM_PINS[i], .speed_mode = LEDC_LOW_SPEED_MODE, .channel = (ledc_channel_t) i,
@@ -113,7 +113,7 @@ void board_init(void) {
     ESP_ERROR_CHECK(ledc_channel_config(&c));
   }
 
-#if CONFIG_FAIRY_BOARD_PCB
+#if CONFIG_SLD_BOARD_PCB
   gpio_config_t in = {.pin_bit_mask = BIT64(PIN_FAULT) | BIT64(PIN_SW) | BIT64(PIN_USB), .mode = GPIO_MODE_INPUT,
                       .pull_up_en = GPIO_PULLUP_ENABLE, .intr_type = GPIO_INTR_ANYEDGE};
   gpio_config(&in);
@@ -124,14 +124,14 @@ void board_init(void) {
     gpio_isr_handler_add(sense[i], sense_isr, NULL);   // needs gpio_install_isr_service() first (app_main)
   }
 #endif
-  ESP_LOGI(TAG, "board %s: %d output(s), PWM %d Hz", BOARD_NAME, BOARD_OUTPUTS, CONFIG_FAIRY_PWM_HZ);
+  ESP_LOGI(TAG, "board %s: %d output(s), PWM %d Hz", BOARD_NAME, BOARD_OUTPUTS, CONFIG_SLD_PWM_HZ);
 }
 
 // Pins latched low while idle (light off) so nothing floats or glitches in light sleep.
 static void hold(bool on) {
   for (size_t i = 0; i < NPWM; i++) on ? gpio_hold_en(PWM_PINS[i]) : gpio_hold_dis(PWM_PINS[i]);
   on ? gpio_hold_en(PIN_SLEEP) : gpio_hold_dis(PIN_SLEEP);
-#if CONFIG_FAIRY_BOARD_PCB
+#if CONFIG_SLD_BOARD_PCB
   on ? gpio_hold_en(PIN_BOOST) : gpio_hold_dis(PIN_BOOST);
 #else
   on ? gpio_hold_en(PIN_AIN2) : gpio_hold_dis(PIN_AIN2);
@@ -142,7 +142,7 @@ void board_wake(bool awake) {
   s_awake = awake;
   if (awake) {
     hold(false);
-#if CONFIG_FAIRY_BOARD_PCB
+#if CONFIG_SLD_BOARD_PCB
     gpio_set_level(PIN_BOOST, 1);                    // boost first: VM up before the bridge wakes
     vTaskDelay(pdMS_TO_TICKS(BOOST_SETTLE_MS));
 #endif
@@ -151,7 +151,7 @@ void board_wake(bool awake) {
   } else {
     for (size_t i = 0; i < NPWM; i++) pwm_set(i, 0, 0);
     gpio_set_level(PIN_SLEEP, 0);                    // bridge off first, then the boost
-#if CONFIG_FAIRY_BOARD_PCB
+#if CONFIG_SLD_BOARD_PCB
     gpio_set_level(PIN_BOOST, 0);
 #endif
     hold(true);
@@ -159,7 +159,7 @@ void board_wake(bool awake) {
 }
 
 void board_drive(const float *duty, board_wiring_t wiring) {
-#if CONFIG_FAIRY_BOARD_PCB
+#if CONFIG_SLD_BOARD_PCB
   const float a = duty[0], b = duty[1];
   const bool any = a > 0 || b > 0;
   switch (wiring) {
@@ -195,7 +195,7 @@ void board_led_pairing(bool on) {
 }
 
 void board_status_led(bool on) {
-#if CONFIG_FAIRY_BOARD_PCB
+#if CONFIG_SLD_BOARD_PCB
   gpio_hold_dis(PIN_STAT);
   gpio_set_level(PIN_STAT, on);
   gpio_hold_en(PIN_STAT);
@@ -218,7 +218,7 @@ float board_lipo_percent(float v) {
   return 100;
 }
 
-#if CONFIG_FAIRY_BOARD_PCB
+#if CONFIG_SLD_BOARD_PCB
 static adc_oneshot_unit_handle_t s_adc;
 static adc_cali_handle_t s_cali;
 
@@ -245,7 +245,7 @@ static float read_vbat(void) {
 #endif
 
 void board_sense(board_sense_t *s, bool read_battery) {
-#if CONFIG_FAIRY_BOARD_PCB
+#if CONFIG_SLD_BOARD_PCB
   s->valid = true;
   s->usb = gpio_get_level(PIN_USB) == 0;
   s->switch_on = gpio_get_level(PIN_SW) == 1;

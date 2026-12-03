@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Renders of the silkscreen copy (black mask) for review: renders/silk-*.png.
-# Usage: ./silk_render.sh [board.kicad_pcb] [name-prefix]     (default: fairy-light-driver.silk.kicad_pcb, "silk")
+# Usage: ./silk_render.sh [board.kicad_pcb] [name-prefix]     (default: string-light-driver.silk.kicad_pcb, "silk")
 set -euo pipefail
 cd "$(dirname "$0")"
-B=${1:-fairy-light-driver.silk.kicad_pcb}; N=${2:-silk}
+B=${1:-string-light-driver.silk.kicad_pcb}; N=${2:-silk}
 OUT=renders; mkdir -p $OUT
 R="--width 2400 --height 1500 --quality high --background opaque --floor"
 T=$(mktemp -d); cp "${B%.kicad_pcb}.kicad_pro" $T/b.kicad_pro; ln -s "$PWD/lib" $T/lib

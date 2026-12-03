@@ -4,6 +4,31 @@ Releases are tagged `vX.Y.Z` (the project / PCB version). Each release carries b
 firmware version (Zigbee `main/version.h`, ESPHome `project.version`) is listed per release. The CI release
 workflow (`.github/workflows/firmware.yml`) uses the section below that matches the tag as the release notes.
 
+## v0.3.1
+
+The project is now **String Light Driver** (was Fairy Light Driver): repo `mrdarrengriffin/string-light-driver`, docs
+at https://mrdarrengriffin.github.io/string-light-driver/ (the old `/fairy-light-driver/` Pages URL no longer works).
+Firmware **1.2.1**: the rename only, no functional changes.
+
+**Both firmwares**
+- Release assets are now `string-lights-<fw>-<board>.*` (were `fairy-lights-*`).
+
+**Zigbee 1.2.1**
+- Model ids `StringLights-C6` (hand-wired) and `StringLights-PCB` (were `FairyLights-C6` / `FairyLights-PCB`).
+  Manufacturer `mrdarrengriffin`, manufacturer code 0x131B and OTA image types 0x0F01 / 0x0F02 are unchanged, so OTA
+  updates still reach existing devices. Devices paired with the old model name show the old model in ZHA until they
+  are re-paired or reconfigured.
+- The OTA index entries no longer carry `modelId` (they match on manufacturer code, image type and manufacturer
+  name), so devices still showing the old model get the update.
+
+**ESPHome 1.2.1**
+- Project `mrdarrengriffin.string-light-driver`, device name `string-lights-<board>-<mac>`, "String Lights Setup"
+  hotspot; YAML files renamed to `string-lights-*.yaml`. A device on an older image keeps its `fairy-lights-*` name
+  until it is reflashed.
+
+**Hardware:** KiCad files renamed to `string-light-driver.*`, silkscreen product name "String Light Driver". The v0.3
+prototypes ordered on 2026-12-03 still carry the old "Fairy Light Driver" silkscreen.
+
 ## v0.3.0
 
 First firmware release with images, for the hand-wired build (`diy`) and the v0.3 PCB (`pcb`). Firmware **1.2.0**.

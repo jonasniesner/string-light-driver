@@ -1,5 +1,5 @@
 // =====================================================================
-// Smart battery fairy-light controller: 2-layer case
+// Smart battery string-light controller: 2-layer case
 //   TOP layer    = LiPo bay (sliding dovetail lid with click detent),
 //                  slide switch in the far end wall, screw bosses,
 //                  pass-through hole down to the electronics.

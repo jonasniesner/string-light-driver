@@ -61,7 +61,7 @@ jobs:
         id: build
         uses: esphome/build-action@v8.2.0
         with:
-          yaml-file: firmware/esphome/fairy-lights-${{ matrix.board }}.yaml
+          yaml-file: firmware/esphome/string-lights-${{ matrix.board }}.yaml
           version: ${{ env.ESPHOME_VERSION }}
       - name: Stable file names
         env:
@@ -70,8 +70,8 @@ jobs:
           BOARD: ${{ matrix.board }}
         run: |
           mkdir -p out
-          cp "$NAME/$NAME.factory.bin" "out/fairy-lights-esphome-$BOARD.factory.bin"
-          cp "$NAME/$NAME.ota.bin" "out/fairy-lights-esphome-$BOARD.ota.bin"
+          cp "$NAME/$NAME.factory.bin" "out/string-lights-esphome-$BOARD.factory.bin"
+          cp "$NAME/$NAME.ota.bin" "out/string-lights-esphome-$BOARD.ota.bin"
           printf '{"version": "%s", "board": "%s"}\n' "$VERSION" "$BOARD" > out/info.json
           ls -l out
       - uses: actions/upload-artifact@v7

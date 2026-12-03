@@ -7,8 +7,8 @@ const nm = new URL('../node_modules/', import.meta.url);
 mkdirSync(new URL('kicad/', pub), { recursive: true });
 mkdirSync(new URL('vendor/', pub), { recursive: true });
 mkdirSync(new URL('fonts/', pub), { recursive: true });
-cpSync(new URL('fairy-light-driver.kicad_sch', hw), new URL('kicad/fairy-light-driver.kicad_sch', pub));
-cpSync(new URL('fairy-light-driver.silk.kicad_pcb', hw), new URL('kicad/fairy-light-driver.kicad_pcb', pub));
+cpSync(new URL('string-light-driver.kicad_sch', hw), new URL('kicad/string-light-driver.kicad_sch', pub));
+cpSync(new URL('string-light-driver.silk.kicad_pcb', hw), new URL('kicad/string-light-driver.kicad_pcb', pub));
 cpSync(new URL('@google/model-viewer/dist/model-viewer.min.js', nm), new URL('vendor/model-viewer.min.js', pub));
 mkdirSync(new URL('vendor/draco/', pub), { recursive: true });
 for (const f of ['draco_decoder.js', 'draco_decoder.wasm', 'draco_wasm_wrapper.js'])

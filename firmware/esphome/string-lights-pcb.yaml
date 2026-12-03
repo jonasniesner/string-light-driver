@@ -1,0 +1,12 @@
+# String lights (ESPHome), String Light Driver PCB v0.3 (hardware/DESIGN.md): two strings or one 3-wire string, boost,
+# battery / USB / switch sensing, status LED.
+# Ready-made project: this is what CI builds and the web flasher installs. No secrets: Wi-Fi is set over Improv
+# (USB / BLE) or the setup hotspot. "Take control" in the ESPHome dashboard imports it via dashboard_import.
+substitutions:
+  name: string-lights-pcb
+  friendly_name: String Lights
+  import_url: github://mrdarrengriffin/string-light-driver/firmware/esphome/string-lights-pcb.yaml@main
+
+packages:
+  common: !include string-lights/common.yaml
+  board: !include string-lights/board-pcb.yaml

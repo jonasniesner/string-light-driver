@@ -5,24 +5,24 @@ description: Upload the Gerbers, BOM and placement file, check the part rotation
 
 import { Aside, Steps } from '../../../components/ui';
 
-The fab files are in [`hardware/fab/`](https://github.com/mrdarrengriffin/fairy-light-driver/tree/main/hardware/fab).
+The fab files are in [`hardware/fab/`](https://github.com/mrdarrengriffin/string-light-driver/tree/main/hardware/fab).
 Download the three files below (on GitHub: open each, then **Download raw file**).
 
 | File in `hardware/fab/` | What it is |
 |---|---|
-| `fairy-light-driver-gerbers.zip` | Gerbers and drill |
-| `fairy-light-driver-bom.csv` | BOM with LCSC part numbers |
-| `fairy-light-driver-cpl.csv` | Placement (positions and rotations) |
+| `string-light-driver-gerbers.zip` | Gerbers and drill |
+| `string-light-driver-bom.csv` | BOM with LCSC part numbers |
+| `string-light-driver-cpl.csv` | Placement (positions and rotations) |
 
 <Aside type="caution">
 I ordered the first v0.3 prototypes with these files on 3 December 2026; they haven't arrived yet. Check the
-placement preview carefully and tell me how it went in an [issue](https://github.com/mrdarrengriffin/fairy-light-driver/issues).
+placement preview carefully and tell me how it went in an [issue](https://github.com/mrdarrengriffin/string-light-driver/issues).
 </Aside>
 
 <Steps>
 
 1. **Upload the Gerbers.** On [jlcpcb.com](https://jlcpcb.com), click *Order now* and upload
-   `fairy-light-driver-gerbers.zip`. It should detect **2 layers** and **55 × 30 mm**.
+   `string-light-driver-gerbers.zip`. It should detect **2 layers** and **55 × 30 mm**.
 
 2. **Set the PCB options.** FR-4, 1.6 mm, **black** solder mask (the silkscreen is designed for it; any colour works),
    HASL lead-free or ENIG. Leave the rest at the defaults.
@@ -34,7 +34,7 @@ placement preview carefully and tell me how it went in an [issue](https://github
 
 5. **Decide about the through-hole parts.** The XIAO sockets J1/J2 and the terminal blocks J4/J5 are through-hole:
    select JLC's THT assembly for them, or untick them and solder them yourself (easy, see the
-   [build guide](/fairy-light-driver/build/pcb/)).
+   [build guide](/string-light-driver/build/pcb/)).
 
 6. **Check rotations in the placement preview.** The CPL carries KiCad's rotations and JLC's library sometimes uses a
    different zero. For each part, compare the pin-1 marker on the part image with the dot on the footprint:
@@ -52,4 +52,4 @@ placement preview carefully and tell me how it went in an [issue](https://github
 
 </Steps>
 
-When the boards arrive, carry on with the [PCB build guide](/fairy-light-driver/build/pcb/).
+When the boards arrive, carry on with the [PCB build guide](/string-light-driver/build/pcb/).

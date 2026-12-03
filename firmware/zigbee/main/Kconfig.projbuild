@@ -1,60 +1,60 @@
-menu "Fairy lights (Zigbee)"
+menu "String lights (Zigbee)"
 
-    choice FAIRY_BOARD
+    choice SLD_BOARD
         prompt "Board"
-        default FAIRY_BOARD_DIY
+        default SLD_BOARD_DIY
         help
             diy: the hand-wired XIAO ESP32-C6 + DRV8833 module (one string on D0/D1, EEP on D2).
             pcb: the v0.3 carrier board (two outputs, boost, battery / USB / switch sensing, status LED; hardware/DESIGN.md).
             build.sh picks it with sdkconfig.board.<board>.
 
-        config FAIRY_BOARD_DIY
+        config SLD_BOARD_DIY
             bool "diy (hand-wired)"
-        config FAIRY_BOARD_PCB
+        config SLD_BOARD_PCB
             bool "pcb (v0.3 carrier)"
     endchoice
 
-    config FAIRY_SLEEPY
+    config SLD_SLEEPY
         bool "Sleepy End Device (rx off when idle, polls its parent)"
         default y
         help
             On: joins as a Sleepy End Device (radio off between polls; battery friendly). Commands arrive when the
-            device polls its parent: every FAIRY_POLL_OFF_MS while the light is off, FAIRY_POLL_ON_MS while it is on.
+            device polls its parent: every SLD_POLL_OFF_MS while the light is off, SLD_POLL_ON_MS while it is on.
             Off: an always-listening (rx-on) End Device, no sleep. Decided at join time: re-pair after changing it.
 
-    config FAIRY_LIGHT_SLEEP
+    config SLD_LIGHT_SLEEP
         bool "Automatic light sleep while the light is off"
-        depends on FAIRY_SLEEPY
+        depends on SLD_SLEEPY
         default y
         help
             esp_pm automatic light sleep (tickless idle) between polls while the light is off. While the light is
             on (or fading) a PM lock keeps the chip awake so the LEDC PWM runs.
 
-    config FAIRY_POLL_OFF_MS
+    config SLD_POLL_OFF_MS
         int "Poll interval while the light is off (ms)"
-        depends on FAIRY_SLEEPY
+        depends on SLD_SLEEPY
         default 1000
 
-    config FAIRY_POLL_ON_MS
+    config SLD_POLL_ON_MS
         int "Poll interval while the light is on (ms)"
-        depends on FAIRY_SLEEPY
+        depends on SLD_SLEEPY
         default 250
 
-    config FAIRY_MAX_POWER_PCT
+    config SLD_MAX_POWER_PCT
         int "Max H-bridge duty in % (diy: 88 on USB 5 V, 100 on the 1S LiPo; pcb: 100, VM is a fixed 4.71 V)"
         range 10 100
-        default 100 if FAIRY_BOARD_PCB
+        default 100 if SLD_BOARD_PCB
         default 88
 
-    config FAIRY_PWM_HZ
+    config SLD_PWM_HZ
         int "PWM frequency (Hz)"
         default 4000
 
-    config FAIRY_ONOFF_FADE_MS
+    config SLD_ONOFF_FADE_MS
         int "Fade time for plain On / Off (ms)"
         default 2000
 
-    config FAIRY_ANTENNA_EXTERNAL
+    config SLD_ANTENNA_EXTERNAL
         bool "Use the external U.FL antenna (GPIO14 high)"
         default n
 

@@ -1,0 +1,264 @@
+# String lights, string_type dual: a 2-wire anti-parallel string (group A lights one way, B the other).
+# Not a device file: string-lights/board-diy.yaml includes it when the unit sets `string_type: dual`. See README.md.
+esphome:
+  on_boot:
+    - lambda: 'fx::add_light(id(string_light));'   # for auto-off (fx::any_on / fx::all_off)
+
+light:
+  # One HA light for the whole string. hbridge = a cold/warm-white light: "cold" = group A (AOUT1->AOUT2),
+  # "warm" = group B. The colour-temperature slider in HA therefore balances A vs B.
+  - platform: hbridge
+    id: string_light
+    name: None              # the device's main light, shows as "String Lights N"
+    pin_a: out_a
+    pin_b: out_b
+    update_interval: ${mux_interval}
+    gamma_correct: 2.8      # keep equal to fx::GAMMA in string-lights/fx.h
+    restore_mode: RESTORE_DEFAULT_OFF
+    default_transition_length: 2s   # slow fade on / off
+    on_turn_on:
+      - script.execute: auto_off_start
+    on_turn_off:
+      - script.execute: auto_off_start
+    on_state:
+      # an effect changed A/B (publish off); switching back to "None" restores both groups to full
+      - if:
+          condition:
+            lambda: 'return id(string_light).get_current_effect_index() == 0 && fx::dirty();'
+          then:
+            - lambda: 'fx::dirty() = false;'
+            - light.turn_on:
+                id: string_light
+                cold_white: 100%
+                warm_white: 100%
+                transition_length: 500ms
+    effects:
+      # ---------------------------------------------------------------------------------------------------------------
+      # HOW TO ADD AN EFFECT (copy this, give it a new name, compile, flash). Each frame:
+      #   t        = effect time in seconds (starts at 0, runs at the "Effect speed" number: 0.25x..4x)
+      #   a, b     = level 0..1 for group A and group B
+      #   fx::ab(id(string_light), a, b)   writes them (the HA brightness slider still scales the result)
+      # Shapes (0..1): fx::sine(t, period[, phase]), fx::tri(t, period), fx::square(t, period[, duty]),
+      #   fx::phase(t, period) (0..1 saw), fx::pulse(p, start, len), fx::smooth(x), fx::rnd(), fx::rnd(lo, hi),
+      #   fx::approach(cur, target, k) (smoothing), fx::mix(x, y, k). Keep state in `static` locals; reset them when
+      #   initial_run is true. Full list + notes: string-lights/fx.h and string-lights.md "Making your own effects".
+      #
+      # - lambda:
+      #     name: My Effect
+      #     update_interval: 30ms
+      #     lambda: |-
+      #       const float t = fx::time(initial_run, id(fx_speed).state);
+      #       const float a = fx::sine(t, 4);          // A breathes every 4 s
+      #       const float b = 1 - a;                   // B does the opposite
+      #       fx::ab(id(string_light), a, b);
+      # ---------------------------------------------------------------------------------------------------------------
+
+      # ---- steady -----------------------------------------------------------------------------------------------------
+      - lambda:
+          name: Steady
+          update_interval: 1s
+          lambda: 'fx::ab(id(string_light), 1, 1);'
+      - lambda:
+          name: A only
+          update_interval: 1s
+          lambda: 'fx::solo(id(string_light), 1, 0);'   # solo = full power, one group (no multiplexing)
+      - lambda:
+          name: B only
+          update_interval: 1s
+          lambda: 'fx::solo(id(string_light), 0, 1);'
+
+      # ---- the classic 8-mode controller (fx::classic in fx.h) --------------------------------------------------------
+      - lambda:
+          name: Combination        # cycles the other classic modes, 8 s each
+          update_interval: 30ms
+          lambda: |-
+            const float t = fx::time(initial_run, id(fx_speed).state);
+            float a, b; fx::classic(1 + ((int) (t / 8)) % 6, t, a, b); fx::ab(id(string_light), a, b);
+      - lambda:
+          name: In Waves
+          update_interval: 30ms
+          lambda: |-
+            const float t = fx::time(initial_run, id(fx_speed).state);
+            float a, b; fx::classic(1, t, a, b); fx::ab(id(string_light), a, b);
+      - lambda:
+          name: Sequential
+          update_interval: 30ms
+          lambda: |-
+            const float t = fx::time(initial_run, id(fx_speed).state);
+            float a, b; fx::classic(2, t, a, b); fx::ab(id(string_light), a, b);
+      - lambda:
+          name: Slo-Glo
+          update_interval: 30ms
+          lambda: |-
+            const float t = fx::time(initial_run, id(fx_speed).state);
+            float a, b; fx::classic(3, t, a, b); fx::ab(id(string_light), a, b);
+      - lambda:
+          name: Chasing Flash
+          update_interval: 20ms
+          lambda: |-
+            const float t = fx::time(initial_run, id(fx_speed).state);
+            float a, b; fx::classic(4, t, a, b); fx::ab(id(string_light), a, b);
+      - lambda:
+          name: Slow Fade
+          update_interval: 30ms
+          lambda: |-
+            const float t = fx::time(initial_run, id(fx_speed).state);
+            float a, b; fx::classic(5, t, a, b); fx::ab(id(string_light), a, b);
+      - lambda:
+          name: Twinkle Flash
+          update_interval: 20ms
+          lambda: |-
+            const float t = fx::time(initial_run, id(fx_speed).state);
+            float a, b; fx::classic(6, t, a, b); fx::ab(id(string_light), a, b);
+
+      # ---- smooth -----------------------------------------------------------------------------------------------------
+      - lambda:
+          name: Breathe
+          update_interval: 30ms
+          lambda: |-
+            const float t = fx::time(initial_run, id(fx_speed).state);
+            const float v = fx::mix(0.05f, 1, fx::sine(t, 5)); fx::ab(id(string_light), v, v);
+      - lambda:
+          name: Crossfade
+          update_interval: 30ms
+          lambda: |-
+            const float t = fx::time(initial_run, id(fx_speed).state);
+            const float a = fx::sine(t, 6); fx::ab(id(string_light), a, 1 - a);
+      - lambda:
+          name: Wave
+          update_interval: 30ms
+          lambda: |-
+            // ebb and flow: both stay lit, B trails A like a wave running along the string
+            const float t = fx::time(initial_run, id(fx_speed).state);
+            fx::ab(id(string_light), fx::mix(0.2f, 1, fx::sine(t, 8)), fx::mix(0.2f, 1, fx::sine(t, 8, 0.15f)));
+      - lambda:
+          name: Heartbeat
+          update_interval: 20ms
+          lambda: |-
+            const float t = fx::time(initial_run, id(fx_speed).state);
+            const float p = fx::phase(t, 1.2f);
+            const float b1 = p >= 0 ? expf(-p * 18) : 0, b2 = p >= 0.22f ? 0.6f * expf(-(p - 0.22f) * 14) : 0;
+            const float v = fx::mix(0.05f, 1, b1 > b2 ? b1 : b2); fx::ab(id(string_light), v, v);
+      - lambda:
+          name: Pulse
+          update_interval: 20ms
+          lambda: |-
+            // sharp attack, slow decay, every 2 s
+            const float t = fx::time(initial_run, id(fx_speed).state);
+            const float v = fx::mix(0.05f, 1, expf(-fx::phase(t, 2) * 4)); fx::ab(id(string_light), v, v);
+      - lambda:
+          name: Sunrise
+          update_interval: 500ms
+          lambda: |-
+            // 0 -> full over 30 min (at 1x speed), then stays on
+            const float t = fx::time(initial_run, id(fx_speed).state);
+            const float v = fx::smooth(t / 1800); fx::ab(id(string_light), v, v);
+      - lambda:
+          name: Sunset
+          update_interval: 500ms
+          lambda: |-
+            // full -> 0 over 30 min (at 1x speed), then the light turns off (fx::process_off, common.yaml)
+            const float t = fx::time(initial_run, id(fx_speed).state);
+            const float v = 1 - fx::smooth(t / 1800); fx::ab(id(string_light), v, v);
+            if (t >= 1800) fx::request_off(id(string_light));
+
+      # ---- flicker / random -------------------------------------------------------------------------------------------
+      - lambda:
+          name: Candle
+          update_interval: 50ms
+          lambda: |-
+            // each group flickers on its own: mostly bright, small quick dips
+            static float a = 1, b = 1, ta = 1, tb = 1;
+            if (initial_run) { a = b = ta = tb = 1; }
+            const float k = 0.25f * id(fx_speed).state;
+            if (fx::rnd() < 0.3f * k) ta = fx::rnd() < 0.1f ? fx::rnd(0.35f, 0.6f) : fx::rnd(0.7f, 1);
+            if (fx::rnd() < 0.3f * k) tb = fx::rnd() < 0.1f ? fx::rnd(0.35f, 0.6f) : fx::rnd(0.7f, 1);
+            a = fx::approach(a, ta, 0.4f); b = fx::approach(b, tb, 0.4f); fx::ab(id(string_light), a, b);
+      - lambda:
+          name: Fireplace
+          update_interval: 40ms
+          lambda: |-
+            // slower, deeper, rolling glow; the groups drift independently
+            static float a = 0.7f, b = 0.7f, ta = 0.7f, tb = 0.7f;
+            if (initial_run) { a = b = ta = tb = 0.7f; }
+            const float s = id(fx_speed).state;
+            if (fx::rnd() < 0.12f * s) ta = fx::rnd(0.25f, 1);
+            if (fx::rnd() < 0.12f * s) tb = fx::rnd(0.25f, 1);
+            a = fx::approach(a, ta, 0.12f); b = fx::approach(b, tb, 0.12f);
+            fx::ab(id(string_light), a * fx::rnd(0.9f, 1), b * fx::rnd(0.9f, 1));
+      - lambda:
+          name: Sparkle
+          update_interval: 30ms
+          lambda: |-
+            // soft glow with random bright sparkles on either group
+            static float a = 0.3f, b = 0.3f;
+            if (initial_run) { a = b = 0.3f; }
+            const float s = id(fx_speed).state;
+            if (fx::rnd() < 0.06f * s) a = 1;
+            if (fx::rnd() < 0.06f * s) b = 1;
+            a = fx::approach(a, 0.3f, 0.2f); b = fx::approach(b, 0.3f, 0.2f); fx::ab(id(string_light), a, b);
+      - lambda:
+          name: Random Flash
+          update_interval: 30ms
+          lambda: |-
+            // nearly dark, random hard flashes on A, B or both
+            static float a = 0, b = 0;
+            if (initial_run) { a = b = 0; }
+            if (fx::rnd() < 0.04f * id(fx_speed).state) { const float r = fx::rnd(); if (r < 0.4f) a = 1; else if (r < 0.8f) b = 1; else a = b = 1; }
+            a = fx::approach(a, 0.03f, 0.35f); b = fx::approach(b, 0.03f, 0.35f); fx::ab(id(string_light), a, b);
+      - lambda:
+          name: Lightning
+          update_interval: 25ms
+          lambda: |-
+            // dark sky, strikes of 1-4 quick flashes, 3-10 s apart
+            static float a = 0, b = 0, next = 2;
+            const float t = fx::time(initial_run, id(fx_speed).state);
+            if (initial_run) { a = b = 0; next = fx::rnd(1, 4); }
+            if (t >= next) {
+              const float r = fx::rnd(); if (r < 0.35f) a = 1; else if (r < 0.7f) b = 1; else a = b = 1;
+              next = t + (fx::rnd() < 0.6f ? fx::rnd(0.06f, 0.2f) : fx::rnd(3, 10));   // another flash soon, or a new strike
+            }
+            a = fx::approach(a, 0.02f, 0.4f); b = fx::approach(b, 0.02f, 0.4f); fx::ab(id(string_light), a, b);
+      - lambda:
+          name: Disco
+          update_interval: 20ms
+          lambda: |-
+            // "music-free disco": every beat (0.25 s) a random look; now and then a burst of a classic chase/strobe
+            static int beat = -1, mode = 0; static float a = 0, b = 0;
+            const float t = fx::time(initial_run, id(fx_speed).state);
+            if (initial_run) beat = -1;
+            const int nb = (int) (t / 0.25f);
+            if (nb != beat) {
+              beat = nb;
+              if (nb % 16 == 0) mode = fx::rnd() < 0.4f ? (fx::rnd() < 0.5f ? 4 : 6) : 0;   // 4 bars: chase / flash / random
+              a = fx::rnd() < 0.5f ? 1 : fx::rnd(0, 0.4f); b = fx::rnd() < 0.5f ? 1 : fx::rnd(0, 0.4f);
+              if (a < 0.5f && b < 0.5f) (fx::rnd() < 0.5f ? a : b) = 1;
+            }
+            if (mode) { float ca, cb; fx::classic(mode, t, ca, cb); fx::ab(id(string_light), ca, cb); }
+            else { a = fx::approach(a, 0, 0.06f); b = fx::approach(b, 0, 0.06f); fx::ab(id(string_light), a, b); }
+
+      # ---- flashing ---------------------------------------------------------------------------------------------------
+      - lambda:
+          name: Strobe
+          update_interval: 10ms
+          lambda: |-
+            const float t = fx::time(initial_run, id(fx_speed).state);
+            const float v = fx::square(t, 0.1f, 0.3f); fx::ab(id(string_light), v, v);
+      - lambda:
+          name: Police
+          update_interval: 10ms
+          lambda: |-
+            // double flash A, then double flash B
+            const float t = fx::time(initial_run, id(fx_speed).state);
+            const float p = fx::phase(t, 1);
+            fx::ab(id(string_light), fx::pulse(p, 0, 0.08f) + fx::pulse(p, 0.15f, 0.08f), fx::pulse(p, 0.5f, 0.08f) + fx::pulse(p, 0.65f, 0.08f));
+      - lambda:
+          name: Morse
+          update_interval: 20ms
+          lambda: |-
+            // spells the "Morse message" text entity; 1 unit = 0.2 s at 1x speed
+            const float t = fx::time(initial_run, id(fx_speed).state);
+            const auto &seq = fx::morse(id(morse_text).state);
+            const float v = seq.empty() ? 0 : (seq[((size_t) (t / 0.2f)) % seq.size()] ? 1 : 0);
+            fx::ab(id(string_light), v, v);
+

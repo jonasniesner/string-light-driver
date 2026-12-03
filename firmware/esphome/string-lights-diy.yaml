@@ -1,0 +1,14 @@
+# String lights (ESPHome), hand-wired board: XIAO ESP32-C6 + DRV8833 module, one 2-wire string (README.md "Wiring").
+# Ready-made project: this is what CI builds and the web flasher installs. No secrets: Wi-Fi is set over Improv
+# (USB / BLE) or the setup hotspot. "Take control" in the ESPHome dashboard imports it via dashboard_import.
+# To build your own units instead, see string-lights-example.yaml.
+substitutions:
+  name: string-lights-diy
+  friendly_name: String Lights
+  import_url: github://mrdarrengriffin/string-light-driver/firmware/esphome/string-lights-diy.yaml@main
+  # string_type: dual   # anti-parallel A/B string (README.md "String types"); default single
+  # max_power: "1.0"    # VM on the LiPo (BAT+) instead of USB 5 V
+
+packages:
+  common: !include string-lights/common.yaml
+  board: !include string-lights/board-diy.yaml

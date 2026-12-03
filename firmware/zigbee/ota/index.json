@@ -3,7 +3,7 @@
     "fileName": "fairy-lights-zigbee-diy-1.2.0.ota",
     "fileVersion": 16908288,
     "fileSize": 579710,
-    "url": "https://github.com/mrdarrengriffin/fairy-light-driver/releases/download/v0.3.0/fairy-lights-zigbee-diy-1.2.0.ota",
+    "url": "https://github.com/mrdarrengriffin/string-light-driver/releases/download/v0.3.0/fairy-lights-zigbee-diy-1.2.0.ota",
     "imageType": 3841,
     "manufacturerCode": 4891,
     "sha512": "6a946619178fb86780b4c7848131ee4438937674fac62fcadcebbe68cb9faa9cb6e5852d08b55b6cd5267cd5bacddd5b1174413b9e9c59df72fa841f341ae732",
@@ -12,13 +12,13 @@
     "manufacturerName": [
       "mrdarrengriffin"
     ],
-    "releaseNotes": "https://github.com/mrdarrengriffin/fairy-light-driver/releases/tag/v0.3.0"
+    "releaseNotes": "https://github.com/mrdarrengriffin/string-light-driver/releases/tag/v0.3.0"
   },
   {
     "fileName": "fairy-lights-zigbee-pcb-1.2.0.ota",
     "fileVersion": 16908288,
     "fileSize": 583870,
-    "url": "https://github.com/mrdarrengriffin/fairy-light-driver/releases/download/v0.3.0/fairy-lights-zigbee-pcb-1.2.0.ota",
+    "url": "https://github.com/mrdarrengriffin/string-light-driver/releases/download/v0.3.0/fairy-lights-zigbee-pcb-1.2.0.ota",
     "imageType": 3842,
     "manufacturerCode": 4891,
     "sha512": "81d6e3094b408cd6cfaa41be0734608557ab00433ce2713e13cafca3d39c147d05003fd5d98eb3e6e2fe56c3bd64b433c742d2867ba158f5f82180b7871f709e",
@@ -27,6 +27,6 @@
     "manufacturerName": [
       "mrdarrengriffin"
     ],
-    "releaseNotes": "https://github.com/mrdarrengriffin/fairy-light-driver/releases/tag/v0.3.0"
+    "releaseNotes": "https://github.com/mrdarrengriffin/string-light-driver/releases/tag/v0.3.0"
   }
 ]

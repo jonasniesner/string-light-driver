@@ -4,8 +4,8 @@ import Icon from '../components/Icon.astro';
 import Wordmark from '../components/Wordmark.astro';
 import { url, repo } from '../lib/site';
 interface Props { title: string; description?: string; active?: 'docs' | 'hardware' | 'firmware' | 'flasher' | 'home'; }
-const { title, description = 'An open-source carrier board for the Seeed XIAO ESP32-C6 that turns battery-box fairy lights into Zigbee or ESPHome smart lights.', active } = Astro.props;
-const full = active === 'home' ? `Fairy-light driver: ${title}` : `${title} · Fairy-light driver`;
+const { title, description = 'An open-source carrier board for the Seeed XIAO ESP32-C6 that turns battery-box string lights into Zigbee or ESPHome smart lights.', active } = Astro.props;
+const full = active === 'home' ? `String Light Driver: ${title}` : `${title} · String Light Driver`;
 const ogImage = new URL(url('social-preview.png'), Astro.site).href;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 const nav = [
@@ -73,7 +73,7 @@ const nav = [
         <div class="ft-top">
           <div class="ft-brand">
             <Wordmark />
-            <p>An open-source carrier board for the Seeed XIAO ESP32-C6 that turns battery-box fairy lights into Zigbee or ESPHome smart lights.</p>
+            <p>An open-source carrier board for the Seeed XIAO ESP32-C6 that turns battery-box string lights into Zigbee or ESPHome smart lights.</p>
           </div>
           <div class="ft-cols">
             <div><p class="label">Docs</p><a href={url('getting-started/')}>Getting started</a><a href={url('build/pcb/')}>Build guide</a><a href={url('reference/troubleshooting/')}>Troubleshooting</a></div>

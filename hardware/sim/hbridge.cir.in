@@ -1,4 +1,4 @@
-* One DRV8833 bridge (behavioural: 4 switches, Ron 0.18 Ohm each = 0.36 Ohm HS+LS) driving a fairy string.
+* One DRV8833 bridge (behavioural: 4 switches, Ron 0.18 Ohm each = 0.36 Ohm HS+LS) driving a light string.
 * Firmware 'single' mode: AIN1 = 4 kHz PWM (duty DUTY), AIN2 = 0 -> forward / coast (fast decay).
 * String: NLED warm-white LEDs in parallel (one diode, area NLED) + RWIRE of wire + RSTR built-in resistor.
 .include ../models.lib

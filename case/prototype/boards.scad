@@ -1,5 +1,5 @@
 // =====================================================================
-// Reference models of the parts inside the fairy-light controller case.
+// Reference models of the parts inside the string-light controller case.
 // Included by case.scad. Every model is in its own local frame (see each
 // module); case.scad places them. Dims marked [UNVERIFIED] are typical
 // values, not from a drawing: measure the real part.

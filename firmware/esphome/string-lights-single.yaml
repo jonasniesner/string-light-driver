@@ -1,0 +1,20 @@
+# String lights, string_type single (default): a one-direction string. Forward (IN1 PWM, IN2 low) lights
+# it, reverse is dark, so the light is a plain dimmable (monochromatic) light on out_a; out_b stays at 0.
+# Not a device file: string-lights/board-diy.yaml includes it. See README.md.
+esphome:
+  on_boot:
+    - lambda: 'fx::bind(id(string_light), id(out_a));'   # fx::level() writes here
+
+light:
+  - platform: monochromatic
+    id: string_light
+    name: None              # the device's main light, shows as "String Lights N"
+    output: out_a
+    gamma_correct: 2.8      # keep equal to fx::GAMMA in string-lights/fx.h
+    restore_mode: RESTORE_DEFAULT_OFF
+    default_transition_length: 2s   # slow fade on / off
+    on_turn_on:
+      - script.execute: auto_off_start
+    on_turn_off:
+      - script.execute: auto_off_start
+    effects: !include {file: string-lights/effects.yaml, vars: {light: string_light}}   # the 24 effects + how to add one

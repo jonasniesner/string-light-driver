@@ -7,10 +7,10 @@ const { height = 'min(78vh, 760px)' } = Astro.props;
 ---
 <div class="kc not-content" style={`--kc-h:${height}`}>
   <kicanvas-embed controls="full" controlslist="nodownload" theme="kicad" zoom="objects">
-    <kicanvas-source src={url('kicad/fairy-light-driver.kicad_pcb')}></kicanvas-source>
-    <kicanvas-source src={url('kicad/fairy-light-driver.kicad_sch')}></kicanvas-source>
+    <kicanvas-source src={url('kicad/string-light-driver.kicad_pcb')}></kicanvas-source>
+    <kicanvas-source src={url('kicad/string-light-driver.kicad_sch')}></kicanvas-source>
   </kicanvas-embed>
-  <noscript>The interactive viewer needs JavaScript. Download the <a href={url('kicad/fairy-light-driver.kicad_sch')}>schematic</a> and <a href={url('kicad/fairy-light-driver.kicad_pcb')}>board</a> and open them in KiCad 9.</noscript>
+  <noscript>The interactive viewer needs JavaScript. Download the <a href={url('kicad/string-light-driver.kicad_sch')}>schematic</a> and <a href={url('kicad/string-light-driver.kicad_pcb')}>board</a> and open them in KiCad 9.</noscript>
 </div>
 <script is:inline type="module" src={url('vendor/kicanvas/kicanvas.js')}></script>
 <script>

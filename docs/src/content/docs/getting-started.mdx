@@ -13,14 +13,14 @@ There are two ways to build one. Both run the same firmware and show up in Home 
 | Battery | LiPo charging, power switch, battery and USB sensing | XIAO's own charger (about 120 mA), pads on its underside |
 | Strings | two 2-wire or one 3-wire, at a steady 4.71 V | one 2-wire string |
 | Status | designed, not built yet | working today |
-| Guide | [Build the PCB](/fairy-light-driver/build/pcb/) | [Hand-wire one](/fairy-light-driver/build/diy/) |
+| Guide | [Build the PCB](/string-light-driver/build/pcb/) | [Hand-wire one](/string-light-driver/build/diy/) |
 
 ## What you need
 
 - A **Seeed XIAO ESP32-C6** (either build).
-- Battery fairy lights: ordinary 2-wire or 3-wire LED strings that run from a 2xAA or 3xAA box. Check yours on
-  [Supported string lights](/fairy-light-driver/guides/string-lights/).
-- For battery use, a **1S LiPo** with a JST-PH 2.0 mm plug. Read [Battery & safety](/fairy-light-driver/guides/battery/) first.
+- Battery string lights: ordinary 2-wire or 3-wire LED strings that run from a 2xAA or 3xAA box. Check yours on
+  [Supported string lights](/string-light-driver/guides/string-lights/).
+- For battery use, a **1S LiPo** with a JST-PH 2.0 mm plug. Read [Battery & safety](/string-light-driver/guides/battery/) first.
 - A USB-C data cable and Chrome or Edge on a computer, to flash the firmware.
 - For **Zigbee**: a Zigbee coordinator in Home Assistant (ZHA or Zigbee2MQTT). For **ESPHome**: Wi-Fi.
 
@@ -28,26 +28,26 @@ There are two ways to build one. Both run the same firmware and show up in Home 
 
 <Steps>
 
-1. **Pick the firmware.** Zigbee for battery, ESPHome if it lives on USB power. [Zigbee or ESPHome?](/fairy-light-driver/firmware/)
+1. **Pick the firmware.** Zigbee for battery, ESPHome if it lives on USB power. [Zigbee or ESPHome?](/string-light-driver/firmware/)
 
-2. **Get the hardware.** Order the PCB ([ordering from JLCPCB](/fairy-light-driver/hardware/ordering/)) or gather the
-   parts for the [hand-wired build](/fairy-light-driver/build/diy/).
+2. **Get the hardware.** Order the PCB ([ordering from JLCPCB](/string-light-driver/hardware/ordering/)) or gather the
+   parts for the [hand-wired build](/string-light-driver/build/diy/).
 
-3. **Flash the XIAO before you fit it.** Use the [web flasher](/fairy-light-driver/firmware/flash/): choose the
+3. **Flash the XIAO before you fit it.** Use the [web flasher](/string-light-driver/firmware/flash/): choose the
    hardware, choose the firmware, click Install.
 
-4. **Build it.** Follow the [PCB build guide](/fairy-light-driver/build/pcb/) or the
-   [DIY guide](/fairy-light-driver/build/diy/), testing the power rails before the XIAO goes in.
+4. **Build it.** Follow the [PCB build guide](/string-light-driver/build/pcb/) or the
+   [DIY guide](/string-light-driver/build/diy/), testing the power rails before the XIAO goes in.
 
-5. **Pair it** with Home Assistant: [Pairing & Home Assistant](/fairy-light-driver/firmware/pairing/).
+5. **Pair it** with Home Assistant: [Pairing & Home Assistant](/string-light-driver/firmware/pairing/).
 
-6. **Set the string type** on the device in Home Assistant, and pick an [effect](/fairy-light-driver/firmware/effects/).
+6. **Set the string type** on the device in Home Assistant, and pick an [effect](/string-light-driver/firmware/effects/).
 
-7. **Print a case** if you want one: [Case](/fairy-light-driver/hardware/case/).
+7. **Print a case** if you want one: [Case](/string-light-driver/hardware/case/).
 
 </Steps>
 
 <Aside>
-Stuck? [Troubleshooting & FAQ](/fairy-light-driver/reference/troubleshooting/) covers the usual problems. Build
-reports and issues are welcome on [GitHub](https://github.com/mrdarrengriffin/fairy-light-driver/issues).
+Stuck? [Troubleshooting & FAQ](/string-light-driver/reference/troubleshooting/) covers the usual problems. Build
+reports and issues are welcome on [GitHub](https://github.com/mrdarrengriffin/string-light-driver/issues).
 </Aside>

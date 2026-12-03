@@ -5,7 +5,7 @@ description: Build and flash the Zigbee firmware with ESP-IDF, build your own ES
 
 import { Aside, Steps } from '../../../components/ui';
 
-You don't need this to use the light: the [web flasher](/fairy-light-driver/firmware/flash/) installs ready-made
+You don't need this to use the light: the [web flasher](/string-light-driver/firmware/flash/) installs ready-made
 builds. This is for changing the firmware.
 
 ## Zigbee (ESP-IDF)
@@ -15,15 +15,15 @@ ESP-IDF **5.5.1** with target `esp32c6`, and **esp-zigbee-sdk 2.1.0** (pulled fr
 ```bash
 cd firmware/zigbee
 . ~/esp/esp-idf/export.sh    # ESP-IDF 5.5.x
-./build.sh                   # -> dist/fairy-lights-zigbee.factory.bin, dist/fairy-lights-zigbee-<ver>.ota
+./build.sh                   # -> dist/string-lights-zigbee.factory.bin, dist/string-lights-zigbee-<ver>.ota
 esptool.py --chip esp32c6 --port /dev/ttyACM0 erase_flash
-esptool.py --chip esp32c6 --port /dev/ttyACM0 write_flash 0x0 dist/fairy-lights-zigbee.factory.bin
+esptool.py --chip esp32c6 --port /dev/ttyACM0 write_flash 0x0 dist/string-lights-zigbee.factory.bin
 ```
 
 If the port doesn't appear (the chip sleeps while the light is off), hold **BOOT** while plugging in USB. Every USB
 flash wipes the Zigbee network data, so re-pair afterwards.
 
-Options are in `idf.py menuconfig` → *Fairy lights (Zigbee)*: sleepy on/off, light sleep, poll intervals, max duty,
+Options are in `idf.py menuconfig` → *String lights (Zigbee)*: sleepy on/off, light sleep, poll intervals, max duty,
 PWM frequency, fade time, external antenna.
 
 ### Zigbee OTA updates
@@ -48,7 +48,7 @@ update entity.
              warning: "I understand I can *destroy* my devices by enabling OTA updates from files. Some OTA updates can be mistakenly applied to the wrong device, breaking it. I am consciously using this at my own risk."
    ```
 
-3. Copy `dist/fairy-lights-zigbee-<version>.ota` into `/config/zigpy_ota/`, then click **Install** on the Firmware
+3. Copy `dist/string-lights-zigbee-<version>.ota` into `/config/zigpy_ota/`, then click **Install** on the Firmware
    entity. The download takes about 10 minutes; pairing and settings survive, and a failed download keeps the old
    firmware.
 
@@ -56,20 +56,20 @@ update entity.
 
 ## ESPHome
 
-The firmware is an ESPHome package: a shared `fairy-lights.yaml`, the light and its effects, effect helpers in
-`fairy-lights/fx.h`, and a tiny file per unit.
+The firmware is an ESPHome package: a shared `string-lights.yaml`, the light and its effects, effect helpers in
+`string-lights/fx.h`, and a tiny file per unit.
 
 ```bash
 cd firmware/esphome
 cp secrets.example.yaml secrets.yaml                  # Wi-Fi, API key, OTA password
-cp fairy-lights-example.yaml fairy-lights-1.yaml      # set name and friendly_name
-esphome run fairy-lights-1.yaml                       # first time over USB, then OTA
+cp string-lights-example.yaml string-lights-1.yaml      # set name and friendly_name
+esphome run string-lights-1.yaml                       # first time over USB, then OTA
 ```
 
 - **Substitutions** in the unit file: `max_power` (0.88 on USB, 1.0 on a LiPo), `pwm_frequency` (4 kHz), `antenna`
   (`ALWAYS_ON` for an external U.FL antenna).
 - **Your own effects** are a few lines of C++ in a `lambda` effect: see the
-  [ESPHome README](https://github.com/mrdarrengriffin/fairy-light-driver/tree/main/firmware/esphome#making-your-own-effects).
+  [ESPHome README](https://github.com/mrdarrengriffin/string-light-driver/tree/main/firmware/esphome#making-your-own-effects).
 - If it can't reach Wi-Fi it opens a fallback hotspot; Improv over serial and Bluetooth works for first-time setup.
 
 <Aside>

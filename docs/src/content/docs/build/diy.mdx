@@ -16,9 +16,9 @@ one 2-wire string. It has no boost or current limit, so the strings run straight
 | Seeed XIAO ESP32-C6 | 1 | |
 | DRV8833 breakout | 1 | any 2-channel DRV8833 board with an EEP/nSLEEP pin |
 | Hook-up wire | | 26-30 AWG |
-| Fairy-light string | 1 | 2-wire, see [Supported string lights](/fairy-light-driver/guides/string-lights/) |
+| Light string | 1 | 2-wire, see [Supported string lights](/string-light-driver/guides/string-lights/) |
 | 1S LiPo, JST-PH, and a slide switch | 1 | optional, for battery use |
-| Case | 1 | optional, OpenSCAD in [`case/prototype/`](https://github.com/mrdarrengriffin/fairy-light-driver/tree/main/case/prototype) |
+| Case | 1 | optional, OpenSCAD in [`case/prototype/`](https://github.com/mrdarrengriffin/string-light-driver/tree/main/case/prototype) |
 
 ## Wiring
 
@@ -35,14 +35,14 @@ one 2-wire string. It has no boost or current limit, so the strings run straight
 
 <Steps>
 
-1. **Flash the XIAO first** with the [web flasher](/fairy-light-driver/firmware/flash/), *DIY hand-wired* selected.
+1. **Flash the XIAO first** with the [web flasher](/string-light-driver/firmware/flash/), *DIY hand-wired* selected.
 
 2. **Wire the XIAO to the DRV8833** as in the table. Keep the wires short; on the castellated pads of both boards a
    little flux helps.
 
 3. **Connect the string** to AOUT1/AOUT2.
 
-4. **Test on USB.** Pair it ([Pairing & Home Assistant](/fairy-light-driver/firmware/pairing/)) and turn the light
+4. **Test on USB.** Pair it ([Pairing & Home Assistant](/string-light-driver/firmware/pairing/)) and turn the light
    on. If the string stays dark, swap its two wires: most strings only light one way round.
 
 5. **Battery (optional).** Solder a JST-PH lead to the XIAO's BAT+/BAT− pads on its underside, with the switch in the

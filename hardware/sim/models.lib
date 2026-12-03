@@ -1,4 +1,4 @@
-* Behavioural / fitted models for the fairy-light driver sims (no vendor models used; see SIM.md).
+* Behavioural / fitted models for the String Light Driver sims (no vendor models used; see SIM.md).
 * P-MOSFET (AO3401A, also stands in for the XIAO's LP0404N3T5G): level-1 fit,
 * Vth -0.9 V, Rds(on) ~60 mOhm @ Vgs -4.5 V, ~85 mOhm @ -2.5 V, explicit body diode drain->source.
 .subckt PFET d g s
@@ -12,7 +12,7 @@ Cgs g s 600p
 .model RB160M D (IS=2.3e-7 N=1.05 RS=0.1 CJO=110p BV=40)
 * LMBR4010 (XIAO VBUS diode): similar 1 A 40 V Schottky.
 .model LMBR D (IS=1e-6 N=1.05 RS=0.08 CJO=150p BV=40)
-* Warm-white micro LED (fairy string): ~2.7 V @ 1 mA, ~2.95 V @ 10 mA, ~3.1 V @ 20 mA.
+* Warm-white micro LED (light string): ~2.7 V @ 1 mA, ~2.95 V @ 10 mA, ~3.1 V @ 20 mA.
 .model WWLED D (IS=1.9e-15 N=3.9 RS=4 CJO=20p)
 * 2N7002 N-MOSFET: level-1 fit, Vth ~1.6 V, ~1-2 Ohm at Vgs 4.5-5 V, body diode source->drain.
 .subckt NFET d g s
@@ -35,7 +35,7 @@ Ron on 0 1G
 Rpo po 0 1G
 Rc c 0 1G
 .ends
-* Fairy string (one): 30 warm-white LEDs in parallel + 12 Ohm built-in + 4 Ohm wire (~100 mA at 4.5 V)
+* Light string (one): 30 warm-white LEDs in parallel + 12 Ohm built-in + 4 Ohm wire (~100 mA at 4.5 V)
 .subckt STRING a k
 Rw a s1 4
 Rs s1 s2 12

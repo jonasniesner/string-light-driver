@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Generate fairy-light-driver.kicad_sch (schematic source of truth = this file).
+"""Generate string-light-driver.kicad_sch (schematic source of truth = this file).
 
 Every pin gets a net label at its connection point (no wires): readable per block, and the
 netlist is exactly the PARTS table below. Re-run after edits, then ERC:
-    python3 gen_sch.py && kicad-cli sch erc --exit-code-violations fairy-light-driver.kicad_sch
+    python3 gen_sch.py && kicad-cli sch erc --exit-code-violations string-light-driver.kicad_sch
 """
 import os
 import uuid
@@ -12,12 +12,12 @@ import sexp
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SYMDIR = '/usr/share/kicad/symbols'
-PROJECT = 'fairy-light-driver'
-ROOT = str(uuid.uuid5(uuid.NAMESPACE_URL, 'fairy-light-driver/root'))
+PROJECT = 'string-light-driver'
+ROOT = str(uuid.uuid5(uuid.NAMESPACE_URL, 'string-light-driver/root'))
 
 
 def uid(*k):
-    return str(uuid.uuid5(uuid.NAMESPACE_URL, 'fairy-light-driver/' + '/'.join(map(str, k))))
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, 'string-light-driver/' + '/'.join(map(str, k))))
 
 
 FP = {
@@ -36,12 +36,12 @@ FP = {
     'QFN16': 'Package_DFN_QFN:VQFN-16-1EP_3x3mm_P0.5mm_EP1.6x1.6mm',
     'F1206': 'Fuse:Fuse_1206_3216Metric',
     'L3015': 'Inductor_SMD:L_Changjiang_FNR3015S',
-    'HTSSOP16': 'fairy-light-driver:HTSSOP-16-1EP_4.4x5mm_P0.65mm_EP2.46x5mm_Mask2.46x2.31mm',
+    'HTSSOP16': 'string-light-driver:HTSSOP-16-1EP_4.4x5mm_P0.65mm_EP2.46x5mm_Mask2.46x2.31mm',
     'SOCK7': 'Connector_PinSocket_2.54mm:PinSocket_1x07_P2.54mm_Vertical',
     'JSTPH': 'Connector_JST:JST_PH_B2B-PH-SM4-TB_1x02-1MP_P2.00mm_Vertical',
-    'TB35': 'fairy-light-driver:TerminalBlock_KF350-3.5-2P_Stackable',
+    'TB35': 'string-light-driver:TerminalBlock_KF350-3.5-2P_Stackable',
     'MSK12': 'Button_Switch_SMD:SW_SPDT_PCM12',
-    'XIAOM': 'fairy-light-driver:XIAO_ESP32C6_Model',
+    'XIAOM': 'string-light-driver:XIAO_ESP32C6_Model',
     'SJ': 'Jumper:SolderJumper-2_P1.3mm_Bridged_RoundedPad1.0x1.5mm',
     'TP1': 'TestPoint:TestPoint_Pad_D1.0mm',
     'TP15': 'TestPoint:TestPoint_Pad_D1.5mm',
@@ -75,7 +75,7 @@ PARTS = [
     ('J2', 'Connector:Conn_01x07_Socket', 'XIAO pins 8-14', 'SOCK7', 'C54876729', 0.1145, (246.38, 50.8),
      {'1': 'BOOST_CTL', '2': 'nFAULT', '3': 'SW_SENSE', '4': 'USB_SENSE', '5': '3V3', '6': 'GND', '7': 'XIAO_5V'},
      'PM2.54-1x7PZZ-H8.5'),
-    ('MOD1', 'fairy-light-driver:XIAO_Model', 'XIAO ESP32-C6 (3D only)', 'XIAOM', '', None, (218.44, 81.28), {}, 'Seeed 113991254'),
+    ('MOD1', 'string-light-driver:XIAO_Model', 'XIAO ESP32-C6 (3D only)', 'XIAOM', '', None, (218.44, 81.28), {}, 'Seeed 113991254'),
     ('JP1', 'Jumper:SolderJumper_2_Bridged', '3V3 INJ (closed)', 'SJ', '', None, (269.24, 60.96),
      {'1': '3V3_LDO', '2': '3V3'}, 'PCB solder jumper'),
     ('C13', 'Device:C', '10uF 25V', 'C0805', 'C15850', 0.0773, (284.48, 71.12),
@@ -109,7 +109,7 @@ PARTS = [
     ('C12', 'Device:C', '1uF 25V', 'C0402', 'C52923', 0.0143, (160.02, 152.4),
      {'1': '3V3_LDO', '2': 'GND'}, 'CL05A105KA5NQNC'),
     # --- 5 V boost: VSYS -> VM, on whenever lit (USB or battery) -------------------------------------
-    ('U2', 'fairy-light-driver:TPS61023', 'TPS61023DRLR', 'SOT563', 'C919459', 0.2154, (60.96, 220.98),
+    ('U2', 'string-light-driver:TPS61023', 'TPS61023DRLR', 'SOT563', 'C919459', 0.2154, (60.96, 220.98),
      {'3': 'VSYS', '2': 'BOOST_CTL', '5': 'BST_SW', '6': 'VM', '1': 'BST_FB', '4': 'GND'}, 'TPS61023DRLR'),
     ('L1', 'Device:L', '1uH 2.5A', 'L3015', 'C167743', 0.0376, (40.64, 213.36),
      {'1': 'VSYS', '2': 'BST_SW'}, 'FNR3015S1R0MT'),
@@ -229,8 +229,8 @@ TEXTPOS = {
     'Connector_Generic:Conn_01x02': (0, -3.81, 0, 5.08, ''), 'Connector:Screw_Terminal_01x02': (0, -3.81, 0, 5.08, ''),
     'Switch:SW_SPDT': (0, -5.08, 0, 5.08, ''), 'Driver_Motor:DRV8833PWP': (-10.16, -19.05, 0, 21.59, ''),
     'power:PWR_FLAG': (0, -6.35, 0, -5.08, ''),
-    'fairy-light-driver:TPS61023': (2.54, -11.43, 8.89, 8.89, 'left'),
-    'fairy-light-driver:XIAO_Model': (0, -7.62, 0, 7.62, ''),
+    'string-light-driver:TPS61023': (2.54, -11.43, 8.89, 8.89, 'left'),
+    'string-light-driver:XIAO_Model': (0, -7.62, 0, 7.62, ''),
     'Battery_Management:BQ24072RGT': (-2.54, -17.78, 2.54, 17.78, ''),
     'Regulator_Linear:AP2204K-1.5': (0, -6.35, 0, 10.16, ''),
     'Power_Protection:SRV05-4': (6.35, -10.16, 6.35, 10.16, 'left'),
@@ -242,7 +242,7 @@ TEXTPOS = {
 
 def lib_block(lib_id):
     lib, name = lib_id.split(':')
-    path = os.path.join(HERE, 'lib', lib + '.kicad_sym') if lib == 'fairy-light-driver' else os.path.join(SYMDIR, lib + '.kicad_sym')
+    path = os.path.join(HERE, 'lib', lib + '.kicad_sym') if lib == 'string-light-driver' else os.path.join(SYMDIR, lib + '.kicad_sym')
     text = open(path).read()
     blk = sexp.block(text, name)
     while '(extends' in blk:      # derived symbol: inline the parent's graphics + pins under this name
@@ -318,7 +318,7 @@ def main():
 
     out = ['(kicad_sch\n\t(version 20250114)\n\t(generator "gen_sch.py")\n\t(generator_version "9.0")\n',
            '\t(uuid "%s")\n\t(paper "A3")\n' % ROOT,
-           '\t(title_block\n\t\t(title "Fairy-light driver (XIAO ESP32-C6 carrier)")\n\t\t(date "2026-12-02")\n'
+           '\t(title_block\n\t\t(title "String Light Driver (XIAO ESP32-C6 carrier)")\n\t\t(date "2026-12-02")\n'
            '\t\t(rev "0.2 (architecture C)")\n\t\t(comment 1 "Generated by gen_sch.py: edit the script, not this file")\n\t)\n',
            '\t(lib_symbols\n']
     for blk in libs.values():

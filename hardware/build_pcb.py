@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build fairy-light-driver.kicad_pcb from the schematic netlist + the PLACE table below, then
+"""Build string-light-driver.kicad_pcb from the schematic netlist + the PLACE table below, then
 autoroute with Freerouting and pour GND on both layers.
 
     python3 build_pcb.py            # place + route + pour (needs java + Freerouting jar, see FREEROUTING)
@@ -17,7 +17,7 @@ import pcbnew
 import sexp
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-NAME = 'fairy-light-driver'
+NAME = 'string-light-driver'
 PCB = os.path.join(HERE, NAME + '.kicad_pcb')
 FPDIR = '/usr/share/kicad/footprints'
 FREEROUTING = os.path.expanduser('~/.local/share/freerouting/freerouting-2.1.0.jar')
@@ -145,7 +145,7 @@ def load_fp(fpid):
 XIAO_TOP = ['5V', 'GND', '3V3', 'D10', 'D9', 'D8', 'D7']        # J2 row, left (USB end) to right
 XIAO_BOT = ['D0', 'D1', 'D2', 'D3', 'D4', 'D5', 'D6']          # J1 row
 FRONT = [  # text, (x, y), size mm, bold
-    ('FAIRY-LIGHT DRIVER', (10.0, 27.2), 1.0, True), ('for XIAO ESP32-C6  v0.2', (10.0, 28.6), 0.8, False),
+    ('STRING LIGHT DRIVER', (10.0, 27.2), 1.0, True), ('for XIAO ESP32-C6  v0.2', (10.0, 28.6), 0.8, False),
     ('CHARGE VIA XIAO USB-C', (10.5, 2.0), 0.8, False),
     ('+', (25.0, 10.9), 1.2, True), ('-', (27.0, 10.9), 1.2, True), ('BAT', (27.0, 0.0), 0.0, False),
     ('ON', (28.2, 24.4), 0.8, True), ('OFF', (35.8, 24.4), 0.8, True),
@@ -155,7 +155,7 @@ FRONT = [  # text, (x, y), size mm, bold
     ('ALT+', (22.5, 11.3), 0.8, False), ('ALT-', (22.5, 18.7), 0.8, False), ('JP1', (12.2, 8.6), 0.0, False),
 ]
 BACK = [
-    ('FAIRY-LIGHT DRIVER v0.2', (35.5, 2.6), 1.0, True),
+    ('STRING LIGHT DRIVER v0.2', (35.5, 2.6), 1.0, True),
     ('XIAO ESP32-C6 carrier  2026-12', (35.5, 4.2), 0.8, False),
     ('D0 AIN1   D4 BIN1   D8 nFAULT', (35.5, 6.6), 0.8, False),
     ('D1 AIN2   D5 BIN2   D9 SW (L=OFF)', (35.5, 7.8), 0.8, False),

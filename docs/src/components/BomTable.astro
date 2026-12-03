@@ -1,8 +1,8 @@
 ---
-// The board BOM, generated at build time from hardware/fab/fairy-light-driver-bom.csv (JLCPCB format:
+// The board BOM, generated at build time from hardware/fab/string-light-driver-bom.csv (JLCPCB format:
 // Comment, Designator, Footprint, LCSC Part #), so the page can never drift from the fab files.
 import { parseCsv } from '../lib/csv';
-import csv from '../../../hardware/fab/fairy-light-driver-bom.csv?raw';
+import csv from '../../../hardware/fab/string-light-driver-bom.csv?raw';
 
 const [head, ...body] = parseCsv(csv);
 const col = (name: string) => head.findIndex((h) => h.trim().toLowerCase() === name.toLowerCase());
@@ -37,7 +37,7 @@ const total = rows.reduce((n, r) => n + r.qty, 0);
 const extra = [
   { refs: ['—'], value: 'Seeed XIAO ESP32-C6', pkg: 'Module', qty: '1', note: 'Plugs into J1/J2. Flash it first.', href: 'https://wiki.seeedstudio.com/xiao_esp32c6_getting_started/' },
   { refs: ['—'], value: '1S LiPo, 3.7 V, JST-PH 2.0', pkg: 'Cell', qty: '1', note: '1000-2500 mAh, with its own protection (PCM). 1S only.' },
-  { refs: ['—'], value: 'Fairy-light string', pkg: '2- or 3-wire', qty: '1-2', note: 'See Supported string lights.' },
+  { refs: ['—'], value: 'Light string', pkg: '2- or 3-wire', qty: '1-2', note: 'See Supported string lights.' },
   { refs: ['—'], value: 'M2 × 6 pan-head self-tapper', pkg: 'Screw', qty: '4', note: 'Board to case lid (optional case)' },
   { refs: ['—'], value: 'M2 × 8 countersunk self-tapper', pkg: 'Screw', qty: '3', note: 'Case lid to base (optional case)' },
 ];
@@ -45,7 +45,7 @@ const extra = [
 <div class="bom not-content">
   <div class="bom-meta">
     <span class="label">{rows.length} lines · {total} parts</span>
-    <a class="label" href="https://github.com/mrdarrengriffin/fairy-light-driver/blob/main/hardware/fab/fairy-light-driver-bom.csv">Source CSV</a>
+    <a class="label" href="https://github.com/mrdarrengriffin/string-light-driver/blob/main/hardware/fab/string-light-driver-bom.csv">Source CSV</a>
   </div>
   <div class="bom-scroll" tabindex="0" role="region" aria-label="Bill of materials">
     <table>

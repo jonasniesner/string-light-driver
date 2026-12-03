@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Fab + review outputs for fairy-light-driver: Gerbers/drill/BOM/CPL for JLCPCB in fab/, renders + GLB in renders/.
-# Board of record = the silk copy fairy-light-driver.silk.kicad_pcb (silk_pcb.py + j3_vertical.py + isen_h4.py; no font
-# needed: labels use KiCad's stroke font, the product name is polygons). The plain fairy-light-driver.kicad_pcb is only
+# Fab + review outputs for string-light-driver: Gerbers/drill/BOM/CPL for JLCPCB in fab/, renders + GLB in renders/.
+# Board of record = the silk copy string-light-driver.silk.kicad_pcb (silk_pcb.py + j3_vertical.py + isen_h4.py; no font
+# needed: labels use KiCad's stroke font, the product name is polygons). The plain string-light-driver.kicad_pcb is only
 # its routing source.
 # Usage: ./export.sh            (DRC report goes to drc.rpt)
 set -euo pipefail
 cd "$(dirname "$0")"
-P=fairy-light-driver
+P=string-light-driver
 B=$P.silk.kicad_pcb
 mkdir -p fab/gerbers renders
 
@@ -33,7 +33,7 @@ kicad-cli pcb export pos -o fab/pos.csv --format csv --units mm --side both --ex
 python3 - <<'EOF'
 import csv
 rows = list(csv.DictReader(open('fab/pos.csv')))
-with open('fab/%s-cpl.csv' % 'fairy-light-driver', 'w', newline='') as f:
+with open('fab/%s-cpl.csv' % 'string-light-driver', 'w', newline='') as f:
     w = csv.writer(f); w.writerow(['Designator', 'Mid X', 'Mid Y', 'Layer', 'Rotation'])
     for r in rows:
         w.writerow([r['Ref'], r['PosX'] + 'mm', r['PosY'] + 'mm', 'Top' if r['Side'] == 'top' else 'Bottom', r['Rot']])
@@ -47,7 +47,7 @@ kicad-cli sch export bom -o fab/bom-raw.csv --fields 'Value,Reference,Footprint,
 python3 - <<'EOF'
 import csv
 rows = [r for r in csv.DictReader(open('fab/bom-raw.csv')) if r['LCSC Part #']]
-with open('fab/fairy-light-driver-bom.csv', 'w', newline='') as f:
+with open('fab/string-light-driver-bom.csv', 'w', newline='') as f:
     w = csv.DictWriter(f, fieldnames=['Comment', 'Designator', 'Footprint', 'LCSC Part #']); w.writeheader()
     for r in rows:
         r['Footprint'] = r['Footprint'].split(':')[-1]; w.writerow(r)

@@ -15,7 +15,7 @@ edges, no visible fasteners on the sides. Print it in black to match the board.
 | `case.scad` | The case, parametric (OpenSCAD 2021). `part` = `base`, `lid`, `assembly`, `exploded`. |
 | `board.json` | Board numbers read from KiCad: outline, the four holes, the USB-C, switch actuator, LEDs, J3, terminals, pin depth. |
 | `board.scad` | The same numbers as OpenSCAD variables (OpenSCAD 2021 can't read JSON). Generated: don't edit. |
-| `export_board.py` | Writes `board.json` + `board.scad` from `hardware/fairy-light-driver.silk.kicad_pcb` (pcbnew) and the KiCad 3D models in `hardware/renders/board-noxiao.glb`. |
+| `export_board.py` | Writes `board.json` + `board.scad` from `hardware/string-light-driver.silk.kicad_pcb` (pcbnew) and the KiCad 3D models in `hardware/renders/board-noxiao.glb`. |
 | `base.stl`, `lid.stl` | Print files, already in print orientation. |
 | `make_glb.py` | The site's 3D preview (case + board, lid lifted). |
 
@@ -67,7 +67,7 @@ PLA or PETG (PETG if it lives in a warm window), 0.2 mm layers, 3 walls (the sta
    the standoffs. Snug, not tight: they cut their own thread.
 3. **String leads:** thread them in through the window in the base's terminal end, zip-tie them to the bar (leave about
    6 cm to the terminals), then wire **A1 A2 B1 B2** with the lid upside down beside the base
-   ([Supported fairy lights](https://mrdarrengriffin.github.io/fairy-light-driver/fairy-lights/)).
+   ([Supported string lights](https://mrdarrengriffin.github.io/string-light-driver/guides/string-lights/)).
 4. **Cell:** tape over its top face, then lay it in the bay with the lead end toward the terminal end. Check the
    polarity (pin 1 −, pin 2 +, printed by J3) and plug the JST into **J3** (top entry). The lead runs up through the gap
    along the board's top edge.

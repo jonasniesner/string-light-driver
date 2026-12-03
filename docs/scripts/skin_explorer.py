@@ -32,7 +32,7 @@ h1{font-weight:600;letter-spacing:-.02em}
 '''
 s = re.sub(r'^<meta charset="utf-8">\n', '', s)
 s = '<meta charset="utf-8">\n' + s
-BAR = '<nav id="site-bar" aria-label="Site"><a class="wm" href="../">fairy-light driver</a><span><a href="../hardware/">Hardware docs</a> &nbsp;·&nbsp; <a href="../hardware/schematic-pcb/">Schematic &amp; PCB</a></span></nav>\n'
+BAR = '<nav id="site-bar" aria-label="Site"><a class="wm" href="../">String Light Driver</a><span><a href="../hardware/">Hardware docs</a> &nbsp;·&nbsp; <a href="../hardware/schematic-pcb/">Schematic &amp; PCB</a></span></nav>\n'
 j = s.index('<div class="wrap">')
 s = s[:j] + BAR + s[j:]
 i = s.index('</style>') + len('</style>')
