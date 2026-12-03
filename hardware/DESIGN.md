@@ -233,9 +233,12 @@ GND pad connected). Fab files are in `fab/`: `fairy-light-driver-gerbers.zip` (G
   the best run (`route/fairy-light-driver.ses`) lost 11, now finished by `route_fix.py`.
 
 ## Cost (JLC, qty 100, LCSC prices 2026-12-02)
-- 47 BOM parts on 33 lines: **US$3.10 per board** in parts (`bom.csv`). Biggest: BQ24072 $0.67, DRV8833 $0.65, TPS61023 $0.22.
+- 47 BOM parts on 33 lines: **US$3.11 per board** in parts (`bom.csv`). Biggest: BQ24072 $0.67, DRV8833 $0.65, TPS61023 $0.22.
 - R17/R18 (C912570, 0.68 Ω 0805 250 mW) are extended: JLC has no basic 0.68 Ω. 1,850 in stock on LCSC 2026-12-02; fallback with the same footprint: Uniroyal 0805W8F680LT5E C47389 (125 mW, ~40k stock; 85 mW worst case). R11/R12 (C25790/C36871) are JLC preferred (no feeder fee).
-- 16 extended part types add about $3 each per order in feeder fees: about **$0.50 per board at 100**, so about $3.55.
+- D4 is the JLC preferred SMF5.0A (C19077497, same 5 V / 9.2 V clamp / 200 W, SOD-123FL): no feeder fee.
+- 13 extended part types (D3, F1, J3, L1, R13, R17/R18, SW1, TH1, U1-U5) add about $3 each per order in feeder fees:
+  about **$0.39 per board at 100**, so about $3.50. Checked 2026-12-03: JLC has no basic or preferred 0603 green LED,
+  1206 PTC, 3x3 mm 1 µH power inductor, 0402 1.8 kΩ, 0.68 Ω 0805 or 0402 10 k NTC, so those stay.
 - The THT parts (2 sockets, 2 terminals) need JLC THT assembly or hand soldering.
 - Stock checked on LCSC 2026-12-02: BQ24072RGTR C140288 2,749; RT9080-33GJ5 C841192 19,895; SRV05-4 C2972082 4,960;
   TPS61023 22,680; DRV8833 35,396. Same-footprint fallback for the charger: BQ24073RGTR C15220 (7,262).

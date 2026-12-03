@@ -107,7 +107,7 @@ Costs are the change vs the v0.2 BOM (US$2.61 per board @100, JLC). Idle is **ca
 | H-bridge (keep) | DRV8833PWPR | C50506 | Built-in OCP + TSD covers a shorted string; report nFAULT to HA. |
 | Rev. polarity + soft switch (keep) | AO3401A ×2, 2N7002 | C15127, C8545 | Now carries charge current (≤ 0.5 A) as well as load: ≈ 70 mΩ each, fine. |
 | VBUS input fuse | PTC 1206L075 (0.75 A hold) | C7542951 | Covers a carrier fault upstream of the charger's limit. The XIAO's own VBUS crowbar (D3/Q2) is the OVP backstop. |
-| VM / string ESD | SMF5.0A on VM | C46956403 | String ESD goes through the DRV8833 body diodes into VM, and this TVS plus 20 µF absorbs it. VM = 0 V when off, so there is no idle leakage. |
+| VM / string ESD | SMF5.0A on VM | C19077497 | String ESD goes through the DRV8833 body diodes into VM, and this TVS plus 20 µF absorbs it. VM = 0 V when off, so there is no idle leakage. |
 | NTC | NCP15XH103F03RC (0402, 10 k, B 3380) | C77131 | Placed beside the JST/cell, the EE04 approach. BQ TS window is about 0-50 °C: **no charging in a cold garden**, which matters for outdoor Christmas lights. |
 | Charge LED | KT-0603G green + 1 k | C12624 | On BQ CHG (the XIAO's own CHG LED will just blink for 30 s on plug-in: say so in the docs). |
 | Battery connector (keep) | JST S2B-PH-SM4-TB | C295747 | Silkscreen **+ / −** next to the pins. Keep Q1 (JST polarity is not standardised). |
