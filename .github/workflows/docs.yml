@@ -10,6 +10,11 @@ on:
       - 'hardware/*.kicad_pcb'
       - 'case/assembly.png'
       - '.github/workflows/docs.yml'
+      - 'firmware/tools/release.py'
+  # a Firmware run finished (a tag = a new release): redeploy so /firmware/ serves the latest release
+  workflow_run:
+    workflows: [Firmware]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -23,9 +28,22 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      # The web flasher's images + ESP Web Tools manifests (docs/public/firmware/, git-ignored): the latest GitHub
+      # Release's assets, served from Pages because release downloads have no CORS. No release yet = no /firmware/
+      # files (the flasher shows "coming soon").
+      - name: Firmware for the web flasher (latest release)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release download --repo "$GITHUB_REPOSITORY" --dir release; then
+            python3 firmware/tools/release.py site release docs/public/firmware
+          else
+            echo "No release yet: skipping docs/public/firmware"
+          fi
       - uses: withastro/action@v6
         with:
           path: docs

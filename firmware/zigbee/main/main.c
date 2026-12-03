@@ -1,16 +1,25 @@
-// Fairy lights, Zigbee build: Seeed XIAO ESP32-C6 + DRV8833, one-direction 2-wire fairy string on OUT1.
+// Fairy lights, Zigbee build: Seeed XIAO ESP32-C6 + DRV8833. Two boards (board.h, Kconfig "Board"):
+//   diy  hand-wired, one one-direction 2-wire string on A
+//   pcb  the v0.3 carrier: two strings (A, B) or one 3-wire string (set 1, set 2), boost, battery + USB sensing
 // Zigbee End Device (Sleepy by default) for ZHA:
-//   ep 1  Dimmable Light (Basic, Identify, Groups, Scenes, On/Off, Level Control) + Power Configuration (battery TODO)
-//         + OTA Upgrade client (updates over Zigbee from ZHA, README "OTA")
-//   ep 2  Analog Output "Effect"          0 = none, 1..24 = effect (list in README.md / effects.c)
-//   ep 3  Analog Output "Effect speed"    0.25..4
-//   ep 4  Analog Output "Auto-off hours"  0..24 (0 = never), on-device timer
+//   ep 1  Dimmable Light A (Basic, Identify, Groups, Scenes, On/Off, Level Control) + Power Configuration (battery,
+//         PCB) + OTA Upgrade client (updates over Zigbee, README "OTA")
+//   ep 2  Analog Output "Effect"          0 = none, 1..24 = effect (list in README.md / effects.c), output A
+//   ep 3  Analog Output "Effect speed"    0.25..4 (both outputs)
+//   ep 4  Analog Output "Auto-off hours"  0..24 (0 = never), on-device timer (both outputs)
+// PCB only:
+//   ep 5  Dimmable Light B (string B, or set 2 of a 3-wire string)
+//   ep 6  Analog Output "Effect B"
+//   ep 7  Analog Output "String A cells"  2 = 2xAA (no resistor, duty capped), 3 = 3xAA (100 %, default)
+//   ep 8  Analog Output "String B cells"
+//   ep 9  Analog Output "Wiring"          0 = two 2-wire strings, 1 = one 3-wire common +, 2 = one 3-wire common -
+//   ep 10 Binary Input  "USB power"
+//   ep 11 Binary Input  "Driver fault"   DRV8833 nFAULT
 // Settings + last brightness persist in NVS (namespace "fairy"). See README.md.
 #include <math.h>
 #include <string.h>
 
 #include "driver/gpio.h"
-#include "driver/ledc.h"
 #include "esp_check.h"
 #include "esp_log.h"
 #include "esp_pm.h"
@@ -24,6 +33,7 @@
 #include "esp_zigbee.h"
 #include "ezbee/zha.h"
 
+#include "board.h"
 #include "effects.h"
 #include "esp_ota_ops.h"
 #include "ota_file_parser.h"
@@ -37,30 +47,30 @@ static const char *TAG = "fairy";
 #else
 #define SLEEPY 0
 #endif
-#ifdef CONFIG_FAIRY_ANTENNA_EXTERNAL
-#define ANT_EXTERNAL 1
-#else
-#define ANT_EXTERNAL 0
-#endif
 
-// ---- pins (XIAO ESP32-C6) ------------------------------------------------------------------------------------------
-#define PIN_AIN1    GPIO_NUM_0    // D0 -> DRV8833 AIN1, LEDC PWM (forward = string lit)
-#define PIN_AIN2    GPIO_NUM_1    // D1 -> DRV8833 AIN2, held LOW (one-direction string)
-#define PIN_EEP     GPIO_NUM_2    // D2 -> DRV8833 EEP / nSLEEP, high only while lit
-#define PIN_RF_EN   GPIO_NUM_3    // LOW = RF switch powered (Seeed wiki)
-#define PIN_ANT_SEL GPIO_NUM_14   // LOW = onboard ceramic antenna, HIGH = external U.FL
-#define PIN_LED     GPIO_NUM_15   // onboard user LED (yellow), active LOW
-#define PIN_BOOT    GPIO_NUM_9    // BOOT button, active LOW (external pull-up on the board)
+#define PIN_BOOT GPIO_NUM_9   // BOOT button, active LOW (external pull-up on the XIAO)
+#define NOUT BOARD_OUTPUTS
 
 // ---- Zigbee --------------------------------------------------------------------------------------------------------
-#define EP_LIGHT   1
-#define EP_EFFECT  2
-#define EP_SPEED   3
-#define EP_AUTOOFF 4
+#define EP_LIGHT    1
+#define EP_EFFECT   2
+#define EP_SPEED    3
+#define EP_AUTOOFF  4
+#define EP_LIGHT_B  5
+#define EP_EFFECT_B 6
+#define EP_CELLS_A  7
+#define EP_CELLS_B  8
+#define EP_WIRING   9
+#define EP_USB      10
+#define EP_FAULT    11
 #define ALL_CHANNELS_MASK 0x07FFF800U   // 11..26
 #define MANUFACTURER "\x0f" "mrdarrengriffin"
-#define MODEL        "\x0e" "FairyLights-C6"
-#define SW_BUILD     "\x05" FW_VERSION_STR
+#if CONFIG_FAIRY_BOARD_PCB
+#define MODEL "\x0f" "FairyLights-PCB"
+#else
+#define MODEL "\x0e" "FairyLights-C6"   // the hand-wired build keeps its v1.x model id (existing pairings, OTA)
+#endif
+#define SW_BUILD "\x05" FW_VERSION_STR
 
 // BACnet engineering units (Analog Output 0x0075): 95 = no units, 71 = hours
 #define UNITS_NONE  95
@@ -69,14 +79,33 @@ static const char *TAG = "fairy";
 #define GAMMA 2.8f   // same as the ESPHome build (gamma_correct: 2.8)
 #define TICK_MS 10
 
+// Low battery (PCB, on battery only): below LOWBAT_CAP_V the brightness is capped at LOWBAT_CAP; below CUTOFF_V
+// (two readings in a row) the lights turn off and stay off until the cell is back above RECOVER_V or USB is plugged in.
+#define LOWBAT_CAP_V 3.40f
+#define LOWBAT_CAP   0.5f
+#define CUTOFF_V     3.30f
+#define RECOVER_V    3.50f
+#define SENSE_PERIOD_MS 60000
+
 // ---- state (written in the Zigbee task, read by the light task) -----------------------------------------------------
-static volatile bool    s_on;
-static volatile uint8_t s_level = 254;   // ZCL CurrentLevel 1..254
-static volatile int     s_effect;        // 0..FX_COUNT
+typedef struct {
+  volatile bool    on;
+  volatile uint8_t level;      // ZCL CurrentLevel 1..254
+  volatile int     effect;     // 0..FX_COUNT
+  volatile bool    fx_restart;
+  volatile uint8_t cells;      // 2 or 3 (PCB string profile)
+  fx_state_t       fx;
+} out_t;
+static out_t s_out[NOUT];
 static volatile float   s_speed = 1;     // 0.25..4
 static volatile float   s_autooff_h = 6; // 0..24, 0 = never
-static volatile bool    s_fx_restart;
+static volatile board_wiring_t s_wiring = WIRING_TWO_2WIRE;
 static volatile bool    s_joined;
+// battery / sensing (PCB)
+static volatile bool    s_cutoff;        // battery cut-off active: lights forced off
+static volatile float   s_cap = 1;       // brightness cap from the battery level
+static volatile bool    s_switch_on = true;
+static board_sense_t    s_sense;
 // Identify / joined: flash the string 3 times (250 ms on / 250 ms off) until s_identify_until (esp_timer_get_time() us);
 // the light state is untouched
 static volatile int64_t s_identify_until, s_identify_start;
@@ -84,10 +113,18 @@ static uint16_t         s_identify_time_attr;   // last IdentifyTime seen (start
 
 static TaskHandle_t       s_light_task;
 static TaskHandle_t       s_button_task;
+static TaskHandle_t       s_sense_task __attribute__((unused));
 static esp_timer_handle_t s_autooff_timer, s_led_timer, s_steer_timer, s_ota_query_timer;
 #if CONFIG_PM_ENABLE
 static esp_pm_lock_handle_t s_pm_lock;
 #endif
+
+static const uint8_t EP_LIGHTS[2] = {EP_LIGHT, EP_LIGHT_B};
+static int out_of_ep(uint8_t ep) { return (NOUT > 1 && (ep == EP_LIGHT_B || ep == EP_EFFECT_B || ep == EP_CELLS_B)) ? 1 : 0; }
+static bool any_on(void) {
+  for (int i = 0; i < NOUT; i++) if (s_out[i].on) return true;
+  return false;
+}
 
 // ---- NVS ------------------------------------------------------------------------------------------------------------
 static void nvs_put_u32(const char *key, uint32_t v) {
@@ -109,52 +146,9 @@ static float load_float(const char *key, float dflt) {
   float f; memcpy(&f, &u, 4);
   return isfinite(f) ? f : dflt;
 }
-
-// ---- hardware -------------------------------------------------------------------------------------------------------
-static void hw_init(void) {
-  // RF switch + antenna first (before the radio starts)
-  gpio_config_t out = {.pin_bit_mask = BIT64(PIN_RF_EN) | BIT64(PIN_ANT_SEL) | BIT64(PIN_AIN2) | BIT64(PIN_EEP) |
-                                       BIT64(PIN_LED),
-                       .mode = GPIO_MODE_OUTPUT};
-  gpio_config(&out);
-  gpio_set_level(PIN_RF_EN, 0);
-  gpio_set_level(PIN_ANT_SEL, ANT_EXTERNAL);
-  gpio_set_level(PIN_AIN2, 0);
-  gpio_set_level(PIN_EEP, 0);
-  gpio_set_level(PIN_LED, 1);   // off
-  // keep their normal (driven) config during light sleep instead of the default sleep config
-  const gpio_num_t keep[] = {PIN_ANT_SEL, PIN_AIN1, PIN_AIN2, PIN_EEP, PIN_LED};
-  for (size_t i = 0; i < sizeof keep / sizeof keep[0]; i++) gpio_sleep_sel_dis(keep[i]);
-  // RF-switch power in light sleep: input, floating. On the XIAO C6 (Seeed v1.0 schematic, sheet 04) GPIO3 drives the
-  // gate of Q3 (LP0404 P-FET) that powers the FM8625H RF switch, with R21 10k to +3V3 (R22 10k to GND is DNP). Driven
-  // LOW = switch powered but 330 uA through R21; released, R21 pulls the gate high = switch off, 0 uA. The pad's sleep
-  // select is switched by hardware: the active config (output LOW) comes back as the chip wakes, before the Zigbee
-  // stack re-enables the 802.15.4 radio, so every TX/RX has the switch powered. Radio is off in light sleep anyway.
-  gpio_sleep_sel_en(PIN_RF_EN);
-  gpio_sleep_set_direction(PIN_RF_EN, GPIO_MODE_INPUT);
-  gpio_sleep_set_pull_mode(PIN_RF_EN, GPIO_FLOATING);
-
-  ledc_timer_config_t t = {.speed_mode = LEDC_LOW_SPEED_MODE, .duty_resolution = LEDC_TIMER_13_BIT,
-                           .timer_num = LEDC_TIMER_0, .freq_hz = CONFIG_FAIRY_PWM_HZ, .clk_cfg = LEDC_USE_XTAL_CLK};
-  ESP_ERROR_CHECK(ledc_timer_config(&t));
-  ledc_channel_config_t c = {.gpio_num = PIN_AIN1, .speed_mode = LEDC_LOW_SPEED_MODE, .channel = LEDC_CHANNEL_0,
-                             .timer_sel = LEDC_TIMER_0, .duty = 0, .hpoint = 0};
-  ESP_ERROR_CHECK(ledc_channel_config(&c));
-}
-
-// Pins latched low while idle (light off) so nothing floats or glitches in light sleep.
-static void hw_hold(bool hold) {
-  const gpio_num_t pins[] = {PIN_AIN1, PIN_AIN2, PIN_EEP};
-  for (size_t i = 0; i < sizeof pins / sizeof pins[0]; i++) hold ? gpio_hold_en(pins[i]) : gpio_hold_dis(pins[i]);
-}
-
-static void pwm_write(float duty01) {
-  const uint32_t max = (1u << 13) - 1;
-  uint32_t d = (uint32_t) lroundf(duty01 * max);
-  if (d > max) d = max;
-  ledc_set_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_0, d);
-  ledc_update_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_0);
-}
+static const char *KEY_LEVEL[2] = {"level", "level_b"};
+static const char *KEY_EFFECT[2] = {"effect", "effect_b"};
+static const char *KEY_CELLS[2] = {"cells_a", "cells_b"};
 
 // ---- Zigbee helpers (run in the Zigbee task via esp_zigbee_task_queue_post) -------------------------------------------
 static void set_poll_interval(bool on) {
@@ -165,22 +159,24 @@ static void set_poll_interval(bool on) {
 #endif
 }
 
-static void light_set_on(bool on);
+static void light_set_on(int o, bool on);
 static void ota_query_schedule(void);
 
-static void zb_turn_off(void *ctx) {
-  (void) ctx;
-  uint8_t off = 0;
-  ezb_zcl_set_attr_value(EP_LIGHT, EZB_ZCL_CLUSTER_ID_ON_OFF, EZB_ZCL_CLUSTER_SERVER, EZB_ZCL_ATTR_ON_OFF_ON_OFF_ID,
-                         EZB_ZCL_STD_MANUF_CODE, &off, false);
-  light_set_on(false);
+static void zb_set_onoff(int o, bool v) {
+  uint8_t u = v;
+  ezb_zcl_set_attr_value(EP_LIGHTS[o], EZB_ZCL_CLUSTER_ID_ON_OFF, EZB_ZCL_CLUSTER_SERVER, EZB_ZCL_ATTR_ON_OFF_ON_OFF_ID,
+                         EZB_ZCL_STD_MANUF_CODE, &u, false);
+  light_set_on(o, v);
 }
-static void zb_toggle(void *ctx) {
+static void zb_turn_off(void *ctx) {   // ctx: output index, or (void *) -1 = all
+  const int which = (int) (intptr_t) ctx;
+  for (int o = 0; o < NOUT; o++)
+    if (which < 0 || which == o) zb_set_onoff(o, false);
+}
+static void zb_toggle(void *ctx) {   // BOOT short press: all outputs follow output A
   (void) ctx;
-  uint8_t v = s_on ? 0 : 1;
-  ezb_zcl_set_attr_value(EP_LIGHT, EZB_ZCL_CLUSTER_ID_ON_OFF, EZB_ZCL_CLUSTER_SERVER, EZB_ZCL_ATTR_ON_OFF_ON_OFF_ID,
-                         EZB_ZCL_STD_MANUF_CODE, &v, false);
-  light_set_on(v);
+  const bool v = !s_out[0].on;
+  for (int o = 0; o < NOUT; o++) zb_set_onoff(o, v);
 }
 static void zb_set_ao(uint8_t ep, float v) {
   ezb_zcl_set_attr_value(ep, EZB_ZCL_CLUSTER_ID_ANALOG_OUTPUT, EZB_ZCL_CLUSTER_SERVER,
@@ -189,7 +185,22 @@ static void zb_set_ao(uint8_t ep, float v) {
 // write back a clamped/rounded value (ctx = endpoint)
 static void zb_writeback(void *ctx) {
   const uint8_t ep = (uint8_t) (uintptr_t) ctx;
-  zb_set_ao(ep, ep == EP_EFFECT ? (float) s_effect : ep == EP_SPEED ? s_speed : s_autooff_h);
+  float v = 0;
+  switch (ep) {
+    case EP_EFFECT: case EP_EFFECT_B: v = (float) s_out[out_of_ep(ep)].effect; break;
+    case EP_SPEED: v = s_speed; break;
+    case EP_AUTOOFF: v = s_autooff_h; break;
+    case EP_CELLS_A: case EP_CELLS_B: v = s_out[out_of_ep(ep)].cells; break;
+    case EP_WIRING: v = (float) s_wiring; break;
+    default: return;
+  }
+  zb_set_ao(ep, v);
+}
+static void zb_writeback_off(void *ctx) {   // an On refused (battery cut-off / switch off): report Off again
+  const int o = (int) (intptr_t) ctx;
+  uint8_t u = 0;
+  ezb_zcl_set_attr_value(EP_LIGHTS[o], EZB_ZCL_CLUSTER_ID_ON_OFF, EZB_ZCL_CLUSTER_SERVER, EZB_ZCL_ATTR_ON_OFF_ON_OFF_ID,
+                         EZB_ZCL_STD_MANUF_CODE, &u, false);
 }
 
 static volatile uint8_t s_retry_mode = EZB_BDB_MODE_NETWORK_STEERING;
@@ -203,22 +214,31 @@ static void steer_timer_cb(void *arg) { esp_zigbee_task_queue_post(zb_retry, NUL
 // ---- auto-off -----------------------------------------------------------------------------------------------------------
 static void autooff_cb(void *arg) {
   ESP_LOGI(TAG, "Auto-off: time is up");
-  esp_zigbee_task_queue_post(zb_turn_off, NULL);
+  esp_zigbee_task_queue_post(zb_turn_off, (void *) (intptr_t) -1);
 }
 static void autooff_restart(void) {
   esp_timer_stop(s_autooff_timer);
-  if (s_on && s_autooff_h > 0) esp_timer_start_once(s_autooff_timer, (uint64_t) (s_autooff_h * 3600.0f * 1e6f));
+  if (any_on() && s_autooff_h > 0) esp_timer_start_once(s_autooff_timer, (uint64_t) (s_autooff_h * 3600.0f * 1e6f));
 }
 
 // ---- light state -----------------------------------------------------------------------------------------------------------
-static void light_set_on(bool on) {
-  if (on == s_on) return;
-  s_on = on;
-  if (on) s_fx_restart = true;
-  else nvs_put_u32("level", s_level);   // remembered for the next boot
-  set_poll_interval(on);
-  autooff_restart();
-  ESP_LOGI(TAG, "Light %s (level %u, effect %d %s)", on ? "ON" : "OFF", s_level, s_effect, fx_name(s_effect));
+static void light_set_on(int o, bool on) {
+  out_t *s = &s_out[o];
+  if (on && (s_cutoff || !s_switch_on)) {   // refused: battery cut-off or the power switch is OFF
+    ESP_LOGW(TAG, "Light %c: On refused (%s)", 'A' + o, s_cutoff ? "battery low" : "switch off");
+    esp_zigbee_task_queue_post(zb_writeback_off, (void *) (intptr_t) o);
+    if (s->on) on = false;
+    else return;
+  }
+  if (on == s->on) return;
+  const bool was_any = any_on();
+  s->on = on;
+  if (on) s->fx_restart = true;
+  else nvs_put_u32(KEY_LEVEL[o], s->level);   // remembered for the next boot
+  if (was_any != any_on()) { set_poll_interval(any_on()); autooff_restart(); }
+  else if (on) autooff_restart();
+  ESP_LOGI(TAG, "Light %c %s (level %u, effect %d %s)", 'A' + o, on ? "ON" : "OFF", s->level, s->effect,
+           fx_name(s->effect));
   xTaskNotifyGive(s_light_task);
 }
 
@@ -249,14 +269,24 @@ static void identify_effect(uint8_t effect_id) {
   }
 }
 
-// The light task: fades, effects, PWM, DRV sleep, PM lock. Blocks (lets the chip sleep) while off and idle.
+// String profile duty cap (PCB): 2 cells = BOARD_CAP_2XAA, 3 cells = 100 %. DIY: CONFIG_FAIRY_MAX_POWER_PCT.
+static float out_cap(int o) {
+#if CONFIG_FAIRY_BOARD_PCB
+  return (s_out[o].cells == 2 ? BOARD_CAP_2XAA : 1.0f) * (CONFIG_FAIRY_MAX_POWER_PCT / 100.0f);
+#else
+  (void) o;
+  return CONFIG_FAIRY_MAX_POWER_PCT / 100.0f;
+#endif
+}
+
+// The light task: fades, effects, PWM, driver sleep, PM lock. Blocks (lets the chip sleep) while off and idle.
 static void light_task(void *arg) {
-  float gain = 0;          // on/off fade 0..1
-  float lv = s_level / 254.0f;
-  bool awake = false;      // DRV awake + PM lock held + pins released
-  hw_hold(true);
+  float gain[NOUT] = {0};   // on/off fade 0..1
+  float lv[NOUT];
+  bool awake = false;       // driver awake + PM lock held + pins released
+  board_wake(false);
   for (;;) {
-    if (!awake && !s_on && !identifying()) {
+    if (!awake && !any_on() && !identifying()) {
       ulTaskNotifyTake(pdTRUE, portMAX_DELAY);   // idle: sleep until something changes
       continue;
     }
@@ -264,40 +294,41 @@ static void light_task(void *arg) {
 #if CONFIG_PM_ENABLE
       esp_pm_lock_acquire(s_pm_lock);
 #endif
-      hw_hold(false);
-      gpio_set_level(PIN_EEP, 1);
-      vTaskDelay(pdMS_TO_TICKS(2));   // DRV8833 wake-up ~1 ms
+      board_wake(true);
       awake = true;
-      lv = s_level / 254.0f;
+      for (int o = 0; o < NOUT; o++) lv[o] = s_out[o].level / 254.0f;
     }
-    if (s_fx_restart) { s_fx_restart = false; fx_start(s_effect); }
-
-    // on/off fade (linear in perceived brightness, like ESPHome's transition)
-    const float step = (float) TICK_MS / (CONFIG_FAIRY_ONOFF_FADE_MS > 0 ? CONFIG_FAIRY_ONOFF_FADE_MS : 1);
-    gain = s_on ? fminf(1, gain + step) : fmaxf(0, gain - step);
-    // level: the stack steps CurrentLevel during Level Control transitions; smooth the steps (tau ~60 ms)
-    lv += (s_level / 254.0f - lv) * 0.15f;
-
-    // identify / joined: 3 x full on / off (full duty, ignores brightness and on/off); the effect clock is frozen meanwhile so
-    // the effect resumes exactly where it was
-    if (identifying()) {
-      const bool lit = ((esp_timer_get_time() - s_identify_start) / FLASH_HALF_US) % 2 == 0;
-      pwm_write(lit ? CONFIG_FAIRY_MAX_POWER_PCT / 100.0f : 0);
-      vTaskDelay(pdMS_TO_TICKS(TICK_MS));
-      continue;
+    float duty[NOUT];
+    const bool ident = identifying();
+    bool all_dark = true;
+    for (int o = 0; o < NOUT; o++) {
+      out_t *s = &s_out[o];
+      if (s->fx_restart) { s->fx_restart = false; fx_start(&s->fx, s->effect); }
+      // on/off fade (linear in perceived brightness, like ESPHome's transition)
+      const float step = (float) TICK_MS / (CONFIG_FAIRY_ONOFF_FADE_MS > 0 ? CONFIG_FAIRY_ONOFF_FADE_MS : 1);
+      gain[o] = s->on ? fminf(1, gain[o] + step) : fmaxf(0, gain[o] - step);
+      // level: the stack steps CurrentLevel during Level Control transitions; smooth the steps (tau ~60 ms)
+      lv[o] += (s->level / 254.0f - lv[o]) * 0.15f;
+      if (s->on || gain[o] > 0) all_dark = false;
+      // identify / joined: 3 x full on / off (ignores brightness and on/off); the effect clock is frozen meanwhile so
+      // the effect resumes exactly where it was
+      if (ident) {
+        const bool lit = ((esp_timer_get_time() - s_identify_start) / FLASH_HALF_US) % 2 == 0;
+        duty[o] = lit ? out_cap(o) * s_cap : 0;
+        continue;
+      }
+      bool done = false;
+      const float v = s->effect ? fx_step(&s->fx, TICK_MS, s_speed, &done) : 1.0f;
+      if (done && s->on) {   // Sunset finished -> off (the effect stays selected: next On runs the sunset again)
+        esp_zigbee_task_queue_post(zb_turn_off, (void *) (intptr_t) o);
+      }
+      const float b = gain[o] * lv[o] * v;
+      duty[o] = s_switch_on ? powf(b, GAMMA) * out_cap(o) * s_cap : 0;
     }
-    bool done = false;
-    const float v = s_effect ? fx_step(TICK_MS, s_speed, &done) : 1.0f;
-    if (done && s_on) {   // Sunset finished -> off (the effect stays selected: next On runs the sunset again)
-      esp_zigbee_task_queue_post(zb_turn_off, NULL);
-    }
-    const float b = gain * lv * v;
-    pwm_write(powf(b, GAMMA) * (CONFIG_FAIRY_MAX_POWER_PCT / 100.0f));
+    board_drive(duty, s_wiring);
 
-    if (!s_on && gain <= 0) {   // fade-out finished: driver to sleep, pins latched, allow light sleep
-      pwm_write(0);
-      gpio_set_level(PIN_EEP, 0);
-      hw_hold(true);
+    if (!ident && all_dark) {   // fade-out finished: driver to sleep, pins latched, allow light sleep
+      board_wake(false);
 #if CONFIG_PM_ENABLE
       esp_pm_lock_release(s_pm_lock);
 #endif
@@ -312,17 +343,14 @@ static void light_task(void *arg) {
 static void led_timer_cb(void *arg) {
   static bool lit;
   lit = !lit;
-  gpio_hold_dis(PIN_LED);
-  gpio_set_level(PIN_LED, lit ? 0 : 1);
+  board_led_pairing(lit);
 }
 static void led_pairing(bool pairing) {
   if (pairing) {
     if (!esp_timer_is_active(s_led_timer)) esp_timer_start_periodic(s_led_timer, 250 * 1000);
   } else {
     esp_timer_stop(s_led_timer);
-    gpio_hold_dis(PIN_LED);
-    gpio_set_level(PIN_LED, 1);
-    gpio_hold_en(PIN_LED);
+    board_led_pairing(false);
   }
 }
 
@@ -348,7 +376,6 @@ static void button_task(void *arg) {
   gpio_config_t in = {.pin_bit_mask = BIT64(PIN_BOOT), .mode = GPIO_MODE_INPUT, .pull_up_en = GPIO_PULLUP_ENABLE};
   gpio_config(&in);
   gpio_sleep_sel_dis(PIN_BOOT);
-  gpio_install_isr_service(0);
   gpio_isr_handler_add(PIN_BOOT, boot_isr, NULL);
   gpio_wakeup_enable(PIN_BOOT, GPIO_INTR_LOW_LEVEL);   // also sets the interrupt to low level
   esp_sleep_enable_gpio_wakeup();
@@ -365,8 +392,7 @@ static void button_task(void *arg) {
     if (reset) {
       ESP_LOGW(TAG, "BOOT held 5 s: factory reset");
       esp_timer_stop(s_led_timer);
-      gpio_hold_dis(PIN_LED);
-      for (int i = 0; i < 10; i++) { gpio_set_level(PIN_LED, i & 1); vTaskDelay(pdMS_TO_TICKS(60)); }
+      for (int i = 0; i < 10; i++) { board_led_pairing(i & 1); vTaskDelay(pdMS_TO_TICKS(60)); }
       esp_zigbee_task_queue_post(zb_factory_reset, NULL);
       while (gpio_get_level(PIN_BOOT) == 0) vTaskDelay(pdMS_TO_TICKS(50));
     } else if (held > 30000 && held < 1500000) {
@@ -376,6 +402,84 @@ static void button_task(void *arg) {
     gpio_intr_enable(PIN_BOOT);
   }
 }
+
+// ---- sensing (PCB): battery, USB, power switch, driver fault -------------------------------------------------------------
+#if CONFIG_FAIRY_BOARD_PCB
+static void zb_set_bi(uint8_t ep, bool v) {
+  ezb_zcl_set_attr_value(ep, EZB_ZCL_CLUSTER_ID_BINARY_INPUT, EZB_ZCL_CLUSTER_SERVER,
+                         EZB_ZCL_ATTR_BINARY_INPUT_PRESENT_VALUE_ID, EZB_ZCL_STD_MANUF_CODE, &v, false);
+}
+static void zb_report_sense(void *ctx) {
+  (void) ctx;
+  const board_sense_t s = s_sense;
+  zb_set_bi(EP_USB, s.usb);
+  zb_set_bi(EP_FAULT, s.fault);
+  if (isfinite(s.vbat)) {
+    uint8_t v100mv = (uint8_t) lroundf(fminf(25.5f, fmaxf(0, s.vbat * 10)));
+    uint8_t pct2 = (uint8_t) lroundf(board_lipo_percent(s.vbat) * 2);
+    ezb_zcl_set_attr_value(EP_LIGHT, EZB_ZCL_CLUSTER_ID_POWER_CONFIG, EZB_ZCL_CLUSTER_SERVER,
+                           EZB_ZCL_ATTR_POWER_CONFIG_BATTERY_VOLTAGE_ID, EZB_ZCL_STD_MANUF_CODE, &v100mv, false);
+    ezb_zcl_set_attr_value(EP_LIGHT, EZB_ZCL_CLUSTER_ID_POWER_CONFIG, EZB_ZCL_CLUSTER_SERVER,
+                           EZB_ZCL_ATTR_POWER_CONFIG_BATTERY_PERCENTAGE_REMAINING_ID, EZB_ZCL_STD_MANUF_CODE, &pct2,
+                           false);
+  }
+}
+static void sense_changed_isr(void) {
+  BaseType_t woken = pdFALSE;
+  if (s_sense_task) vTaskNotifyGiveFromISR(s_sense_task, &woken);
+  portYIELD_FROM_ISR(woken);
+}
+static void status_blink(int n) {
+  for (int i = 0; i < n; i++) {
+    board_status_led(true); vTaskDelay(pdMS_TO_TICKS(80));
+    board_status_led(false); vTaskDelay(pdMS_TO_TICKS(160));
+  }
+}
+static void sense_task(void *arg) {
+  vTaskDelay(pdMS_TO_TICKS(2000));   // divider settles in 120 ms; let the stack come up first
+  int64_t last_bat = -SENSE_PERIOD_MS * 1000LL;
+  int low_count = 0;
+  bool last_fault = false;
+  for (;;) {
+    const int64_t now = esp_timer_get_time();
+    const bool bat_due = now - last_bat >= (SENSE_PERIOD_MS - 500) * 1000LL;
+    board_sense_t s = s_sense;
+    board_sense(&s, bat_due);
+    if (bat_due) last_bat = now;
+    s_sense = s;
+    s_switch_on = s.switch_on;
+    if (s.fault != last_fault) {
+      last_fault = s.fault;
+      ESP_LOGW(TAG, "DRV8833 nFAULT %s", s.fault ? "LOW (overcurrent / overtemperature): check the string" : "cleared");
+    }
+    if (bat_due && isfinite(s.vbat)) {
+      // low-battery handling only on battery: on USB the charger feeds the system rail
+      if (s.usb) { low_count = 0; s_cutoff = false; s_cap = 1; }
+      else {
+        low_count = s.vbat < CUTOFF_V ? low_count + 1 : 0;
+        if (!s_cutoff && low_count >= 2) {
+          s_cutoff = true;
+          ESP_LOGW(TAG, "Battery %.2f V: cut-off, lights off", s.vbat);
+          esp_zigbee_task_queue_post(zb_turn_off, (void *) (intptr_t) -1);
+          status_blink(3);
+        } else if (s_cutoff && s.vbat > RECOVER_V) {
+          s_cutoff = false;
+        }
+        s_cap = s.vbat < LOWBAT_CAP_V ? LOWBAT_CAP : 1;
+      }
+      ESP_LOGI(TAG, "Battery %.2f V (%.0f %%), USB %d, switch %d, cap %.2f%s", s.vbat, board_lipo_percent(s.vbat), s.usb,
+               s.switch_on, s_cap, s_cutoff ? ", CUT-OFF" : "");
+    }
+    if (!s.switch_on && any_on()) esp_zigbee_task_queue_post(zb_turn_off, (void *) (intptr_t) -1);
+    if (s.usb) { s_cutoff = false; s_cap = 1; }
+    if (s_joined) esp_zigbee_task_queue_post(zb_report_sense, NULL);
+    xTaskNotifyGive(s_light_task);
+    // wait for a pin change (USB / switch / nFAULT) or the next battery reading
+    ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(SENSE_PERIOD_MS));
+    vTaskDelay(pdMS_TO_TICKS(50));   // debounce
+  }
+}
+#endif
 
 // ---- Zigbee signals ---------------------------------------------------------------------------------------------------------------
 static void steering_failed(void) {
@@ -444,14 +548,15 @@ static void on_set_attr(ezb_zcl_set_attr_value_message_t *m) {
   const ezb_zcl_attribute_t *a = &m->in.attribute;
   if (!a->data.value) return;
   const uint8_t ep = m->info.dst_ep;
+  const int o = out_of_ep(ep);
   switch (m->info.cluster_id) {
     case EZB_ZCL_CLUSTER_ID_ON_OFF:
-      if (a->id == EZB_ZCL_ATTR_ON_OFF_ON_OFF_ID) light_set_on(*(uint8_t *) a->data.value);
+      if (a->id == EZB_ZCL_ATTR_ON_OFF_ON_OFF_ID) light_set_on(o, *(uint8_t *) a->data.value);
       break;
     case EZB_ZCL_CLUSTER_ID_LEVEL:
       if (a->id == EZB_ZCL_ATTR_LEVEL_CURRENT_LEVEL_ID) {
         uint8_t l = *(uint8_t *) a->data.value;
-        s_level = l ? l : 1;
+        s_out[o].level = l ? l : 1;
         xTaskNotifyGive(s_light_task);
       }
       break;
@@ -466,21 +571,41 @@ static void on_set_attr(ezb_zcl_set_attr_value_message_t *m) {
       if (a->id != EZB_ZCL_ATTR_ANALOG_OUTPUT_PRESENT_VALUE_ID) break;
       const float in = *(float *) a->data.value;
       float v = in;
-      if (ep == EP_EFFECT) {
-        int e = (int) lroundf(in);
-        e = e < 0 ? 0 : (e > FX_COUNT ? FX_COUNT : e);
-        v = (float) e;
-        if (e != s_effect) { s_effect = e; s_fx_restart = true; nvs_put_u32("effect", e); }
-        ESP_LOGI(TAG, "Effect %d: %s", e, fx_name(e));
-      } else if (ep == EP_SPEED) {
-        v = fminf(4, fmaxf(0.25f, roundf(in * 4) / 4));
-        s_speed = v; save_float("speed", v);
-        ESP_LOGI(TAG, "Effect speed %.2fx", v);
-      } else if (ep == EP_AUTOOFF) {
-        v = fminf(24, fmaxf(0, roundf(in * 2) / 2));
-        s_autooff_h = v; save_float("autooff", v);
-        autooff_restart();
-        ESP_LOGI(TAG, "Auto-off %.1f h", v);
+      switch (ep) {
+        case EP_EFFECT:
+        case EP_EFFECT_B: {
+          int e = (int) lroundf(in);
+          e = e < 0 ? 0 : (e > FX_COUNT ? FX_COUNT : e);
+          v = (float) e;
+          if (e != s_out[o].effect) { s_out[o].effect = e; s_out[o].fx_restart = true; nvs_put_u32(KEY_EFFECT[o], e); }
+          ESP_LOGI(TAG, "Effect %c %d: %s", 'A' + o, e, fx_name(e));
+        } break;
+        case EP_SPEED:
+          v = fminf(4, fmaxf(0.25f, roundf(in * 4) / 4));
+          s_speed = v; save_float("speed", v);
+          ESP_LOGI(TAG, "Effect speed %.2fx", v);
+          break;
+        case EP_AUTOOFF:
+          v = fminf(24, fmaxf(0, roundf(in * 2) / 2));
+          s_autooff_h = v; save_float("autooff", v);
+          autooff_restart();
+          ESP_LOGI(TAG, "Auto-off %.1f h", v);
+          break;
+        case EP_CELLS_A:
+        case EP_CELLS_B:
+          v = in < 2.5f ? 2 : 3;
+          s_out[o].cells = (uint8_t) v; nvs_put_u32(KEY_CELLS[o], (uint32_t) v);
+          ESP_LOGI(TAG, "String %c: %dxAA (cap %.0f %%)", 'A' + o, (int) v, out_cap(o) * 100);
+          break;
+        case EP_WIRING: {
+          int w = (int) lroundf(in);
+          w = w < 0 ? 0 : (w >= WIRING_COUNT ? WIRING_COUNT - 1 : w);
+          v = (float) w;
+          s_wiring = (board_wiring_t) w; nvs_put_u32("wiring", w);
+          ESP_LOGI(TAG, "Wiring %d", w);
+        } break;
+        default:
+          break;
       }
       if (v != in) esp_zigbee_task_queue_post(zb_writeback, (void *) (uintptr_t) ep);
       xTaskNotifyGive(s_light_task);
@@ -503,7 +628,7 @@ static void ota_busy(bool busy) {   // stay awake and poll fast while downloadin
   busy ? esp_pm_lock_acquire(s_pm_lock) : esp_pm_lock_release(s_pm_lock);
 #endif
 #if CONFIG_FAIRY_SLEEPY
-  ezb_nwk_set_keepalive_interval(busy ? 100 : (s_on ? CONFIG_FAIRY_POLL_ON_MS : CONFIG_FAIRY_POLL_OFF_MS));
+  ezb_nwk_set_keepalive_interval(busy ? 100 : (any_on() ? CONFIG_FAIRY_POLL_ON_MS : CONFIG_FAIRY_POLL_OFF_MS));
 #endif
 }
 static void ota_cleanup(void) {
@@ -644,14 +769,25 @@ static ezb_af_ep_desc_t analog_output_ep(uint8_t ep_id, const char *zcl_desc, fl
   return ep;
 }
 
-static void create_device(void) {
-  ezb_af_device_desc_t dev = ezb_af_create_device_desc();
+#if CONFIG_FAIRY_BOARD_PCB
+static ezb_af_ep_desc_t binary_input_ep(uint8_t ep_id, const char *zcl_desc) {
+  ezb_af_ep_config_t cfg = {.ep_id = ep_id, .app_profile_id = EZB_AF_HA_PROFILE_ID,
+                            .app_device_id = EZB_ZHA_SIMPLE_SENSOR_DEVICE_ID, .app_device_version = 0};
+  ezb_af_ep_desc_t ep = ezb_af_create_endpoint_desc(&cfg);
+  ezb_zcl_binary_input_cluster_server_config_t bi = {.out_of_service = false, .present_value = false, .status_flags = 0};
+  ezb_zcl_cluster_desc_t c = ezb_zcl_binary_input_create_cluster_desc(&bi, EZB_ZCL_CLUSTER_SERVER);
+  ezb_zcl_binary_input_cluster_desc_add_attr(c, EZB_ZCL_ATTR_BINARY_INPUT_DESCRIPTION_ID, zcl_desc);
+  ESP_ERROR_CHECK(ezb_af_endpoint_add_cluster_desc(ep, c));
+  return ep;
+}
+#endif
 
+static ezb_af_ep_desc_t light_ep(uint8_t ep_id, uint8_t level) {
   ezb_zha_dimmable_light_config_t lc = EZB_ZHA_DIMMABLE_LIGHT_CONFIG();
   lc.basic_cfg.power_source = SLEEPY ? EZB_ZCL_BASIC_POWER_SOURCE_BATTERY : EZB_ZCL_BASIC_POWER_SOURCE_DC_SOURCE;
   lc.on_off_cfg.on_off = false;
-  lc.level_cfg.current_level = s_level;
-  ezb_af_ep_desc_t light = ezb_zha_create_dimmable_light(EP_LIGHT, &lc);
+  lc.level_cfg.current_level = level;
+  ezb_af_ep_desc_t light = ezb_zha_create_dimmable_light(ep_id, &lc);
 
   ezb_zcl_cluster_desc_t basic = ezb_af_endpoint_get_cluster_desc(light, EZB_ZCL_CLUSTER_ID_BASIC, EZB_ZCL_CLUSTER_SERVER);
   ezb_zcl_basic_cluster_desc_add_attr(basic, EZB_ZCL_ATTR_BASIC_MANUFACTURER_NAME_ID, MANUFACTURER);
@@ -659,13 +795,18 @@ static void create_device(void) {
   ezb_zcl_basic_cluster_desc_add_attr(basic, EZB_ZCL_ATTR_BASIC_SW_BUILD_ID_ID, SW_BUILD);
 
   // Level Control: OnOffTransitionTime = the plain on/off fade (1/10 s), for controllers that read it
-  ezb_zcl_cluster_desc_t level = ezb_af_endpoint_get_cluster_desc(light, EZB_ZCL_CLUSTER_ID_LEVEL, EZB_ZCL_CLUSTER_SERVER);
+  ezb_zcl_cluster_desc_t lvl = ezb_af_endpoint_get_cluster_desc(light, EZB_ZCL_CLUSTER_ID_LEVEL, EZB_ZCL_CLUSTER_SERVER);
   uint16_t onoff_tt = CONFIG_FAIRY_ONOFF_FADE_MS / 100;
-  ezb_zcl_level_cluster_desc_add_attr(level, EZB_ZCL_ATTR_LEVEL_ON_OFF_TRANSITION_TIME_ID, &onoff_tt);
+  ezb_zcl_level_cluster_desc_add_attr(lvl, EZB_ZCL_ATTR_LEVEL_ON_OFF_TRANSITION_TIME_ID, &onoff_tt);
+  return light;
+}
 
-  // Power Configuration: battery placeholder. TODO(battery): no divider fitted yet, so voltage 0 and percentage 0xFF
-  // (= unknown). Once a 2x200k divider is on an ADC pin (GPIO6 / MTCK pad, or move EEP to D3 and use GPIO2), read it with
-  // adc_oneshot every few minutes and set BatteryVoltage (0x0020, 100 mV units) + BatteryPercentageRemaining (0x0021, 2x %).
+static void create_device(void) {
+  ezb_af_device_desc_t dev = ezb_af_create_device_desc();
+  ezb_af_ep_desc_t light = light_ep(EP_LIGHT, s_out[0].level);
+
+  // Power Configuration. PCB: BatteryVoltage (0x0020, 100 mV) + BatteryPercentageRemaining (0x0021, 2 x %) from the
+  // VBAT divider every minute (sense_task). DIY: no divider, so voltage 0 and percentage 0xFF (= unknown).
   ezb_zcl_power_config_cluster_server_config_t pc = {0};
   ezb_zcl_cluster_desc_t power = ezb_zcl_power_config_create_cluster_desc(&pc, EZB_ZCL_CLUSTER_SERVER);
   uint8_t bv = 0, bp = 0xFF, bq = 1, bs = 0xFF /* unknown size */;
@@ -686,11 +827,24 @@ static void create_device(void) {
   ESP_ERROR_CHECK(ezb_af_device_add_endpoint_desc(dev, light));
 
   ESP_ERROR_CHECK(ezb_af_device_add_endpoint_desc(
-      dev, analog_output_ep(EP_EFFECT, "\x06" "Effect", (float) s_effect, 0, FX_COUNT, 1, UNITS_NONE)));
+      dev, analog_output_ep(EP_EFFECT, "\x06" "Effect", (float) s_out[0].effect, 0, FX_COUNT, 1, UNITS_NONE)));
   ESP_ERROR_CHECK(ezb_af_device_add_endpoint_desc(
       dev, analog_output_ep(EP_SPEED, "\x0c" "Effect speed", s_speed, 0.25f, 4, 0.25f, UNITS_NONE)));
   ESP_ERROR_CHECK(ezb_af_device_add_endpoint_desc(
       dev, analog_output_ep(EP_AUTOOFF, "\x0e" "Auto-off hours", s_autooff_h, 0, 24, 0.5f, UNITS_HOURS)));
+#if CONFIG_FAIRY_BOARD_PCB
+  ESP_ERROR_CHECK(ezb_af_device_add_endpoint_desc(dev, light_ep(EP_LIGHT_B, s_out[1].level)));
+  ESP_ERROR_CHECK(ezb_af_device_add_endpoint_desc(
+      dev, analog_output_ep(EP_EFFECT_B, "\x08" "Effect B", (float) s_out[1].effect, 0, FX_COUNT, 1, UNITS_NONE)));
+  ESP_ERROR_CHECK(ezb_af_device_add_endpoint_desc(
+      dev, analog_output_ep(EP_CELLS_A, "\x0e" "String A cells", s_out[0].cells, 2, 3, 1, UNITS_NONE)));
+  ESP_ERROR_CHECK(ezb_af_device_add_endpoint_desc(
+      dev, analog_output_ep(EP_CELLS_B, "\x0e" "String B cells", s_out[1].cells, 2, 3, 1, UNITS_NONE)));
+  ESP_ERROR_CHECK(ezb_af_device_add_endpoint_desc(
+      dev, analog_output_ep(EP_WIRING, "\x06" "Wiring", (float) s_wiring, 0, WIRING_COUNT - 1, 1, UNITS_NONE)));
+  ESP_ERROR_CHECK(ezb_af_device_add_endpoint_desc(dev, binary_input_ep(EP_USB, "\x09" "USB power")));
+  ESP_ERROR_CHECK(ezb_af_device_add_endpoint_desc(dev, binary_input_ep(EP_FAULT, "\x0c" "Driver fault")));
+#endif
 
   ezb_af_node_desc_set_manuf_code(FW_OTA_MANUF_CODE);
   ESP_ERROR_CHECK(ezb_af_device_desc_register(dev));
@@ -735,16 +889,28 @@ void app_main(void) {
   }
   ESP_ERROR_CHECK(err);
 
-  uint32_t lvl = nvs_get_u32_or("level", 254);
-  s_level = (lvl >= 1 && lvl <= 254) ? lvl : 254;
-  uint32_t e = nvs_get_u32_or("effect", 0);
-  s_effect = e <= FX_COUNT ? (int) e : 0;
+  for (int o = 0; o < NOUT; o++) {
+    uint32_t lvl = nvs_get_u32_or(KEY_LEVEL[o], 254);
+    s_out[o].level = (lvl >= 1 && lvl <= 254) ? lvl : 254;
+    uint32_t e = nvs_get_u32_or(KEY_EFFECT[o], 0);
+    s_out[o].effect = e <= FX_COUNT ? (int) e : 0;
+    s_out[o].cells = nvs_get_u32_or(KEY_CELLS[o], 3) == 2 ? 2 : 3;
+  }
+  uint32_t w = nvs_get_u32_or("wiring", WIRING_TWO_2WIRE);
+  s_wiring = w < WIRING_COUNT ? (board_wiring_t) w : WIRING_TWO_2WIRE;
   s_speed = fminf(4, fmaxf(0.25f, load_float("speed", 1)));
   s_autooff_h = fminf(24, fmaxf(0, load_float("autooff", 6)));
-  ESP_LOGI(TAG, "Fairy lights (Zigbee) " FW_VERSION_STR " level %u, effect %d %s, speed %.2f, auto-off %.1f h, sleepy %d", s_level,
-           s_effect, fx_name(s_effect), s_speed, s_autooff_h, SLEEPY);
+  ESP_LOGI(TAG, "Fairy lights (Zigbee) " FW_VERSION_STR " board %s: level %u, effect %d %s, speed %.2f, auto-off %.1f h, "
+           "sleepy %d", BOARD_NAME, s_out[0].level, s_out[0].effect, fx_name(s_out[0].effect), s_speed, s_autooff_h,
+           SLEEPY);
 
-  hw_init();
+  gpio_install_isr_service(0);
+#if CONFIG_FAIRY_BOARD_PCB
+  board_sense_changed_isr = sense_changed_isr;
+#endif
+  board_init();
+  board_sense(&s_sense, false);
+  s_switch_on = s_sense.switch_on;
 
 #if CONFIG_PM_ENABLE
   ESP_ERROR_CHECK(esp_pm_lock_create(ESP_PM_NO_LIGHT_SLEEP, 0, "fairy_on", &s_pm_lock));
@@ -770,5 +936,8 @@ void app_main(void) {
 
   xTaskCreate(light_task, "light", 4096, NULL, 6, &s_light_task);
   xTaskCreate(button_task, "button", 3072, NULL, 4, &s_button_task);
+#if CONFIG_FAIRY_BOARD_PCB
+  xTaskCreate(sense_task, "sense", 4096, NULL, 4, &s_sense_task);
+#endif
   xTaskCreate(zigbee_task, "zigbee", 8192, NULL, 5, NULL);
 }

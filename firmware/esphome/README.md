@@ -1,13 +1,29 @@
 # Fairy lights: ESPHome firmware
 
-Wi-Fi firmware for the fairy-light controller: Seeed XIAO ESP32-C6 + DRV8833 driving one ordinary 2-wire fairy
-string, as a light in Home Assistant with 24 effects. Simple to set up; for battery life prefer the Zigbee firmware in
-`../zigbee/` (Wi-Fi keeps the C6 at tens of mA even with the lights off).
+Wi-Fi firmware for the fairy-light controller: Seeed XIAO ESP32-C6 + DRV8833 driving ordinary fairy strings, as
+lights in Home Assistant with 24 effects. Simple to set up; for battery life prefer the Zigbee firmware in
+`../zigbee/` (Wi-Fi keeps the C6 at tens of mA even with the lights off). Version **1.2.0** (`project.version`).
 
-> **Pin map:** this config uses the **hand-wired prototype** pin map (Wiring below). The v0.2 PCB in `hardware/` uses
-> a different map (`hardware/DESIGN.md`, "Pin map"): PCB support is on the roadmap.
+## Boards and ready-made images
+| File | Board | Lights |
+|---|---|---|
+| `fairy-lights-diy.yaml` | Hand-wired XIAO ESP32-C6 + DRV8833 module (Wiring below) | one string (`single` or `dual`) |
+| `fairy-lights-pcb.yaml` | The v0.3 PCB (`hardware/DESIGN.md` "Pin map") | String A + String B, or one 3-wire string |
 
-## String types (`string_type` substitution, per unit)
+These two are **ready-made projects** (ESPHome `project` `mrdarrengriffin.fairy-light-driver`): CI builds them on
+every push and each [release](https://github.com/mrdarrengriffin/fairy-light-driver/releases) carries their
+`.factory.bin` / `.ota.bin`. No secrets inside:
+- **Install** with the web flasher on the docs site (Chrome/Edge, USB). It offers **Wi-Fi setup** right after
+  installing (Improv serial) and then "Add to Home Assistant".
+- Or set Wi-Fi over **Bluetooth** (Improv BLE, e.g. the HA companion app finds it), or join the
+  **"Fairy Lights Setup"** hotspot and use the captive portal.
+- Home Assistant discovers it (ESPHome integration). The device name gets a MAC suffix (`fairy-lights-pcb-1a2b3c`) so
+  several units can share a network.
+- **Take control** in the ESPHome dashboard imports it (`dashboard_import` points at this file on GitHub) as your own
+  YAML: then add an API `encryption` key (the dashboard generates one per device) and an OTA password if you like.
+  The images have neither, because a published image can't hold a per-device secret.
+
+## String types, hand-wired board (`string_type` substitution, per unit)
 | Type | String | Light in HA | Config |
 |---|---|---|---|
 | `single` (default) | One-direction: current one way lights it, reversed = dark | Dimmable (monochromatic) on OUT1 only (IN1 PWM, IN2 held low) | `fairy-lights-single.yaml` |
@@ -20,9 +36,13 @@ brightness and every B phase is dark. Set `string_type: dual` in a unit's file o
 ## Files
 | File | What |
 |---|---|
-| `fairy-lights.yaml` | Shared config (everything but the light). Don't flash it directly. Includes `fairy-lights-${string_type}.yaml`. |
-| `fairy-lights-single.yaml` / `-dual.yaml` | The light (`id: fairy`) + its effects for each string type. Not device files. |
-| `fairy-lights-example.yaml` | Template device file: copy one per unit (`fairy-lights-1.yaml`, ...). Sets `name` / `friendly_name` / `string_type`, includes `fairy-lights.yaml` as a package. Override any substitution here (e.g. `max_power: "1.0"` once a unit is on the LiPo, `antenna: ALWAYS_ON` for an external antenna). |
+| `fairy-lights-diy.yaml` / `fairy-lights-pcb.yaml` | Ready-made device configs (above); CI builds these. |
+| `fairy-lights/common.yaml` | Shared by both boards: project, API, OTA, Wi-Fi + Improv + captive portal, RF switch, auto-off, Effect speed, Morse message, Wi-Fi signal, Restart. |
+| `fairy-lights/board-diy.yaml` | Hand-wired board: DRV8833 EEP power supply, D0/D1 outputs, status LED (GPIO15), the string package. |
+| `fairy-lights/board-pcb.yaml` + `pcb.h` | PCB: 2 lights, wiring + string-type selects, boost / nSLEEP sequencing, battery, USB, switch, fault, STAT LED. |
+| `fairy-lights/effects.yaml` | The 24 single-string effects, included once per light (`vars: {light: <id>}`). |
+| `fairy-lights-single.yaml` / `-dual.yaml` | The hand-wired light (`id: fairy`) for each string type. Not device files. |
+| `fairy-lights.yaml` + `fairy-lights-example.yaml` | Your own hand-wired units with your `secrets.yaml` (Your own units below). |
 | `secrets.example.yaml` | Copy to `secrets.yaml` (gitignored): Wi-Fi, API key, OTA password. |
 | `fairy-lights/fx.h` | Effect helpers (`fx::level` (single), `fx::ab` (dual), `fx::time`, shapes, the classic modes, Morse). |
 
@@ -42,7 +62,24 @@ would flash unit 2 with unit 1's name.
 Onboard, set at boot: GPIO3 LOW = RF switch on, GPIO14 LOW = ceramic antenna (HIGH = external U.FL), per the
 Seeed wiki. Note from the wiki: on battery the XIAO's 5V pin is dead, so VM must move to BAT+.
 
-## Home Assistant entities
+## PCB (v0.3)
+- **String A / String B** lights, each with the 24 effects (its own effect, own clock). With a 3-wire string they are
+  the string's two LED sets (set 1 on B1 = String A, set 2 on B2 = String B).
+- **Wiring** (select): *Two 2-wire strings* (A on A1/A2, B on B1/B2; + on A1 / B1), *One 3-wire string, common +*
+  (COM on A1; each set independent over its full range: bridge A holds COM high, BIN2 / BIN1 PWM sets 1 / 2), or
+  *One 3-wire string, common -* (COM low; the two sets are time-sliced in each PWM period, so each tops out at 50 %).
+  Tell them apart with a 3 V cell: if a set lights with + on the common wire, it's common +.
+- **String A type / String B type** (select): *3xAA* (default: 100 % on the 4.71 V boost = stock new-battery
+  brightness) or *2xAA* (a resistorless 2-cell string: duty capped at 72 %, which puts it near its stock ~100 mA;
+  `hardware/sim/SIM.md` sections 4-5).
+- **Battery voltage** (divider on D2, every 60 s) and **Battery** % (LiPo curve, 3.3 V = 0 %), **Low battery**,
+  **USB power** (charger PGOOD), **Power switch**, **Driver fault** (DRV8833 nFAULT).
+- On battery, below 3.4 V brightness is capped at 50 %; below 3.3 V (two readings) both lights turn off and stay off
+  (an On is undone) until the cell is above 3.5 V or USB is plugged in. Switch OFF (on USB) keeps them off too.
+- The boost (D7) goes on 5 ms before the DRV8833 wakes (D3); both go off 2 s after the last lit frame. The red STAT
+  LED (D6) is ESPHome's `status_led` (blinks without Wi-Fi / on errors).
+
+## Home Assistant entities (hand-wired)
 - **Light** "Fairy Lights N": on/off, brightness, 2 s fade on/off, effects. `single`: no colour-temperature slider.
   `dual`: the colour-temperature slider balances A vs B (the `hbridge` light is cold/warm white: cold = A, warm = B).
 - **Auto-off (hours)** (number, 0 = never, default 6, restored): runs on the device, so it works with HA offline.
@@ -66,16 +103,16 @@ Heartbeat, Pulse, Sunrise, Sunset; Candle, Fireplace, Sparkle, Random Flash, Lig
 Picking "None" puts both groups back to full.
 
 ## Making your own effects
-Add a block under `effects:` in `fairy-lights-single.yaml` (or `-dual.yaml`; a commented template sits at the top of
-each list). Single:
+Add a block to `fairy-lights/effects.yaml` (single strings and both PCB outputs) or `fairy-lights-dual.yaml` (a
+commented template sits at the top of each list). Single (`${light}` is the light the list is included for):
 ```yaml
       - lambda:
           name: My Effect
           update_interval: 30ms
           lambda: |-
-            const float t = fx::time(initial_run, id(fx_speed).state);   // seconds since start, x Effect speed
+            const float t = fx::time(id(${light}), initial_run, id(fx_speed).state);   // seconds, x Effect speed
             const float v = fx::mix(0.2f, 1, fx::sine(t, 4));            // level 0..1: breathes, never below 20 %
-            fx::level(id(fairy), v);
+            fx::level(id(${light}), v);
 ```
 Dual:
 ```yaml
@@ -97,7 +134,7 @@ Dual:
 - `update_interval`: 20-30 ms for smooth motion, 10 ms for strobes, seconds for static looks.
 - Reusable shapes go in `fairy-lights/fx.h`. Then `esphome compile fairy-lights-1.yaml` and OTA.
 
-## Flashing
+## Your own units (hand-wired, with your keys)
 1. `cp secrets.example.yaml secrets.yaml` and fill it in; `cp fairy-lights-example.yaml fairy-lights-1.yaml` and set
    the name and string type.
 2. Build: `esphome compile fairy-lights-1.yaml` (a few minutes the first time).
@@ -108,11 +145,10 @@ Dual:
 5. **After that, OTA:** `esphome upload fairy-lights-1.yaml --device <ip or name.local>`. More units: same with their
    own file.
 
-## Battery (later)
+## Battery on the hand-wired build
 - XIAO ESP32-C6 charges a 1-cell LiPo on the BAT pads (red LED flashes while charging, off when full).
-- **No onboard battery divider** (Seeed wiki): add a 1:2 divider (2 x 200k, BAT+ -> ADC -> GND). A0-A2 are used by the
-  driver, so either move EEP from D2 to D3 (GPIO21) and read the battery on A2 (GPIO2), or use the back pad MTCK
-  (GPIO6, ADC1). Commented `adc` sensor in `fairy-lights.yaml` (`multiply: 2.0`, then map ~3.3-4.15 V to %).
+- **No onboard battery divider** (Seeed wiki). The PCB has one (2 x 1 MOhm on D2) and `board-pcb.yaml` reads it; on
+  a hand-wired unit, wire it the PCB's way (EEP on D3, divider on D2) and borrow that `adc` sensor.
 - Move VM to BAT+ and set `max_power: "1.0"` in that unit's file.
 - Rough runtime on Wi-Fi ESPHome: the C6 idles at tens of mA on Wi-Fi, so a 2000 mAh cell lasts only a few days even
   with the lights off; while on, the string itself dominates. Hence the low-power plan below.

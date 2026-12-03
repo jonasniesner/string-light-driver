@@ -28,8 +28,10 @@ LiPo over the XIAO's USB-C, and drives two 2-wire strings (or one 3-wire string)
 
 ## Status
 v0.3 is designed and passes DRC, and the JLCPCB files are in `hardware/fab/`, but I haven't ordered it yet. The
-hand-wired prototype works with both the ESPHome and the Zigbee firmware; its pin map differs from the PCB's, so
-neither firmware supports the PCB yet. Open items are on the
+hand-wired prototype works with both the ESPHome and the Zigbee firmware. Both firmwares now build for both boards
+(`diy` and `pcb`, firmware 1.2.0; ready-made images on the
+[releases](https://github.com/mrdarrengriffin/fairy-light-driver/releases) and in the web flasher); the PCB builds are
+untested until a board is assembled. Open items are on the
 [status page](https://mrdarrengriffin.github.io/fairy-light-driver/status/).
 
 ## Layout

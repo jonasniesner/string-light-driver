@@ -1,5 +1,6 @@
-# Example device file: copy it once per unit (fairy-lights-1.yaml, fairy-lights-2.yaml, ...) and change the name.
-# Everything else lives in fairy-lights.yaml (shared); see README.md.
+# Example device file for your own units: copy it once per unit (fairy-lights-1.yaml, fairy-lights-2.yaml, ...) and
+# change the name. Everything else lives in fairy-lights.yaml (+ secrets.yaml); see README.md "Your own units".
+# For the PCB, include fairy-lights-pcb.yaml the same way and add your api / ota / wifi keys (see fairy-lights.yaml).
 substitutions:
   name: fairy-lights-1
   friendly_name: Fairy Lights 1

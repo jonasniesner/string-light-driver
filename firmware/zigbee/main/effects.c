@@ -73,29 +73,20 @@ static const struct { const char *name; uint16_t interval_ms; } FX[FX_COUNT + 1]
     {"Strobe", 10}, {"Double Flash", 10}, {"Morse", 20},
 };
 
-static struct {
-  int idx;
-  bool initial;
-  uint32_t since;   // ms since the last frame
-  float t;          // effect clock, seconds x speed
-  float out;        // last level
-  float v, tv, next;
-  int beat, mode;
-} S;
 
 const char *fx_name(int idx) { return (idx >= 0 && idx <= FX_COUNT) ? FX[idx].name : "?"; }
 
-void fx_start(int idx) {
-  memset(&S, 0, sizeof S);
-  S.idx = (idx >= 0 && idx <= FX_COUNT) ? idx : 0;
-  S.initial = true;
-  S.out = 1;
-  S.since = FX[S.idx].interval_ms;   // first frame now
+void fx_start(fx_state_t *s, int idx) {
+  memset(s, 0, sizeof *s);
+  s->idx = (idx >= 0 && idx <= FX_COUNT) ? idx : 0;
+  s->initial = true;
+  s->out = 1;
+  s->since = FX[s->idx].interval_ms;   // first frame now
 }
 
-static float frame(float speed, bool initial, bool *done) {
-  const float t = S.t;
-  switch (S.idx) {
+static float frame(fx_state_t *s, float speed, bool initial, bool *done) {
+  const float t = s->t;
+  switch (s->idx) {
     default:
     case 0: case 1: return 1;
     case 2: return classic1(1 + ((int) (t / 8)) % 6, t);
@@ -118,49 +109,49 @@ static float frame(float speed, bool initial, bool *done) {
       if (t >= 1800) *done = true;
       return 1 - smooth(t / 1800);
     case 15:                                                                               // Candle
-      if (initial) S.v = S.tv = 1;
-      if (rnd() < 0.075f * speed) S.tv = rnd() < 0.1f ? rndr(0.35f, 0.6f) : rndr(0.7f, 1);
-      S.v = approach(S.v, S.tv, 0.4f);
-      return S.v;
+      if (initial) s->v = s->tv = 1;
+      if (rnd() < 0.075f * speed) s->tv = rnd() < 0.1f ? rndr(0.35f, 0.6f) : rndr(0.7f, 1);
+      s->v = approach(s->v, s->tv, 0.4f);
+      return s->v;
     case 16:                                                                               // Fireplace
-      if (initial) S.v = S.tv = 0.7f;
-      if (rnd() < 0.12f * speed) S.tv = rndr(0.25f, 1);
-      S.v = approach(S.v, S.tv, 0.12f);
-      return S.v * rndr(0.9f, 1);
+      if (initial) s->v = s->tv = 0.7f;
+      if (rnd() < 0.12f * speed) s->tv = rndr(0.25f, 1);
+      s->v = approach(s->v, s->tv, 0.12f);
+      return s->v * rndr(0.9f, 1);
     case 17:                                                                               // Sparkle
-      if (initial) S.v = 0.3f;
-      if (rnd() < 0.08f * speed) S.v = 1;
-      S.v = approach(S.v, 0.3f, 0.2f);
-      return S.v;
+      if (initial) s->v = 0.3f;
+      if (rnd() < 0.08f * speed) s->v = 1;
+      s->v = approach(s->v, 0.3f, 0.2f);
+      return s->v;
     case 18:                                                                               // Twinkle
-      if (initial) S.v = 1;
-      if (rnd() < 0.05f * speed) S.v = rndr(0.1f, 0.5f);
-      S.v = approach(S.v, 1, 0.15f);
-      return S.v;
+      if (initial) s->v = 1;
+      if (rnd() < 0.05f * speed) s->v = rndr(0.1f, 0.5f);
+      s->v = approach(s->v, 1, 0.15f);
+      return s->v;
     case 19:                                                                               // Random Flash
-      if (initial) S.v = 0;
-      if (rnd() < 0.04f * speed) S.v = rndr(0.6f, 1);
-      S.v = approach(S.v, 0.03f, 0.35f);
-      return S.v;
+      if (initial) s->v = 0;
+      if (rnd() < 0.04f * speed) s->v = rndr(0.6f, 1);
+      s->v = approach(s->v, 0.03f, 0.35f);
+      return s->v;
     case 20:                                                                               // Lightning
-      if (initial) { S.v = 0; S.next = rndr(1, 4); }
-      if (t >= S.next) {
-        S.v = rndr(0.6f, 1);
-        S.next = t + (rnd() < 0.6f ? rndr(0.06f, 0.2f) : rndr(3, 10));
+      if (initial) { s->v = 0; s->next = rndr(1, 4); }
+      if (t >= s->next) {
+        s->v = rndr(0.6f, 1);
+        s->next = t + (rnd() < 0.6f ? rndr(0.06f, 0.2f) : rndr(3, 10));
       }
-      S.v = approach(S.v, 0.02f, 0.4f);
-      return S.v;
+      s->v = approach(s->v, 0.02f, 0.4f);
+      return s->v;
     case 21: {                                                                             // Disco
-      if (initial) S.beat = -1;
+      if (initial) s->beat = -1;
       const int nb = (int) (t / 0.25f);
-      if (nb != S.beat) {
-        S.beat = nb;
-        if (nb % 16 == 0) S.mode = rnd() < 0.4f ? (rnd() < 0.5f ? 4 : 6) : 0;
-        S.v = rnd() < 0.6f ? 1 : rndr(0.2f, 0.6f);
+      if (nb != s->beat) {
+        s->beat = nb;
+        if (nb % 16 == 0) s->mode = rnd() < 0.4f ? (rnd() < 0.5f ? 4 : 6) : 0;
+        s->v = rnd() < 0.6f ? 1 : rndr(0.2f, 0.6f);
       }
-      if (S.mode) return classic1(S.mode, t);
-      S.v = approach(S.v, 0, 0.06f);
-      return S.v;
+      if (s->mode) return classic1(s->mode, t);
+      s->v = approach(s->v, 0, 0.06f);
+      return s->v;
     }
     case 22: return square(t, 0.1f, 0.3f);                                                 // Strobe
     case 23: { const float p = phase(t, 1); return pulse(p, 0, 0.08f) + pulse(p, 0.15f, 0.08f); }  // Double Flash
@@ -170,16 +161,16 @@ static float frame(float speed, bool initial, bool *done) {
   }
 }
 
-float fx_step(uint32_t dt_ms, float speed, bool *done) {
+float fx_step(fx_state_t *s, uint32_t dt_ms, float speed, bool *done) {
   *done = false;
   if (!(speed > 0)) speed = 1;
-  S.since += dt_ms;
-  if (S.since < FX[S.idx].interval_ms) return S.out;
+  s->since += dt_ms;
+  if (s->since < FX[s->idx].interval_ms) return s->out;
   // fx::time(): advance the clock by the real time since the last frame x speed (0 on the first frame)
-  if (S.initial) S.t = 0;
-  else S.t += S.since / 1000.0f * speed;
-  S.since = 0;
-  S.out = clampf(frame(speed, S.initial, done));
-  S.initial = false;
-  return S.out;
+  if (s->initial) s->t = 0;
+  else s->t += s->since / 1000.0f * speed;
+  s->since = 0;
+  s->out = clampf(frame(s, speed, s->initial, done));
+  s->initial = false;
+  return s->out;
 }

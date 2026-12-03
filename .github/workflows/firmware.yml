@@ -1,0 +1,134 @@
+name: Firmware
+
+# Builds both firmwares for both boards on every push / PR that touches them. A tag v* also publishes a GitHub
+# Release (images, Zigbee OTA files, SHA256SUMS, notes from CHANGELOG.md); the Docs workflow then puts that
+# release's images + ESP Web Tools manifests on the Pages site for the web flasher (firmware/tools/release.py).
+on:
+  push:
+    branches: [main]
+    tags: ['v*']          # path filters are not evaluated for tag pushes
+    paths:
+      - 'firmware/**'
+      - 'CHANGELOG.md'
+      - '.github/workflows/firmware.yml'
+  pull_request:
+    paths:
+      - 'firmware/**'
+      - 'CHANGELOG.md'
+      - '.github/workflows/firmware.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  ESP_IDF_VERSION: v5.5.1     # pinned: matches firmware/zigbee/README.md "Toolchain"
+  ESPHOME_VERSION: 2026.9.1   # pinned: common.yaml min_version 2026.9.0
+
+jobs:
+  zigbee:
+    name: zigbee (${{ matrix.board }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        board: [diy, pcb]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build (ESP-IDF ${{ env.ESP_IDF_VERSION }})
+        uses: espressif/esp-idf-ci-action@v1.2.0
+        with:
+          esp_idf_version: ${{ env.ESP_IDF_VERSION }}
+          target: esp32c6
+          path: firmware/zigbee
+          command: ./build.sh ${{ matrix.board }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: zigbee-${{ matrix.board }}
+          path: firmware/zigbee/dist/${{ matrix.board }}/
+          if-no-files-found: error
+
+  esphome:
+    name: esphome (${{ matrix.board }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        board: [diy, pcb]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build (ESPHome ${{ env.ESPHOME_VERSION }})
+        id: build
+        uses: esphome/build-action@v8.2.0
+        with:
+          yaml-file: firmware/esphome/fairy-lights-${{ matrix.board }}.yaml
+          version: ${{ env.ESPHOME_VERSION }}
+      - name: Stable file names
+        env:
+          NAME: ${{ steps.build.outputs.name }}
+          VERSION: ${{ steps.build.outputs.project-version }}
+          BOARD: ${{ matrix.board }}
+        run: |
+          mkdir -p out
+          cp "$NAME/$NAME.factory.bin" "out/fairy-lights-esphome-$BOARD.factory.bin"
+          cp "$NAME/$NAME.ota.bin" "out/fairy-lights-esphome-$BOARD.ota.bin"
+          printf '{"version": "%s", "board": "%s"}\n' "$VERSION" "$BOARD" > out/info.json
+          ls -l out
+      - uses: actions/upload-artifact@v7
+        with:
+          name: esphome-${{ matrix.board }}
+          path: out/
+          if-no-files-found: error
+
+  # Release assets + the web-flasher tree, built on every run so a broken release is caught before tagging.
+  package:
+    needs: [zigbee, esphome]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+      - name: Release assets
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          [[ "$GITHUB_REF" == refs/tags/v* ]] || tag="untagged"
+          python3 firmware/tools/release.py collect artifacts release --tag "$tag" --repo "$GITHUB_REPOSITORY"
+      - name: Web flasher tree (smoke test)
+        run: |
+          python3 firmware/tools/release.py site release site/firmware
+          find site -type f | sort
+      - name: Versions agree
+        run: |
+          python3 - <<'PY'
+          import json, re
+          rel = json.load(open("release/release.json"))
+          versions = {b["version"] for b in rel["builds"]}
+          print("versions:", versions)
+          assert len(versions) == 1, f"zigbee (main/version.h) and esphome (common.yaml) versions differ: {versions}"
+          PY
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: release/
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: release
+      - name: Release notes from CHANGELOG.md
+        run: python3 firmware/tools/release.py notes "$GITHUB_REF_NAME" > notes.md && cat notes.md
+      - uses: softprops/action-gh-release@v3.0.5
+        with:
+          name: ${{ github.ref_name }}
+          body_path: notes.md
+          files: release/*
+          fail_on_unmatched_files: true

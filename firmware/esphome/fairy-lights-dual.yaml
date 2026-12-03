@@ -1,5 +1,9 @@
 # Fairy lights, string_type dual: a 2-wire anti-parallel string (group A lights one way, B the other).
-# Not a device file: fairy-lights.yaml includes it when the unit sets `string_type: dual`. See README.md.
+# Not a device file: fairy-lights/board-diy.yaml includes it when the unit sets `string_type: dual`. See README.md.
+esphome:
+  on_boot:
+    - lambda: 'fx::add_light(id(fairy));'   # for auto-off (fx::any_on / fx::all_off)
+
 light:
   # One HA light for the whole string. hbridge = a cold/warm-white light: "cold" = group A (AOUT1->AOUT2),
   # "warm" = group B. The colour-temperature slider in HA therefore balances A vs B.
@@ -15,7 +19,7 @@ light:
     on_turn_on:
       - script.execute: auto_off_start
     on_turn_off:
-      - script.stop: auto_off
+      - script.execute: auto_off_start
     on_state:
       # an effect changed A/B (publish off); switching back to "None" restores both groups to full
       - if:
@@ -153,10 +157,10 @@ light:
           name: Sunset
           update_interval: 500ms
           lambda: |-
-            // full -> 0 over 30 min (at 1x speed), then the light turns off (interval below)
+            // full -> 0 over 30 min (at 1x speed), then the light turns off (fx::process_off, common.yaml)
             const float t = fx::time(initial_run, id(fx_speed).state);
             const float v = 1 - fx::smooth(t / 1800); fx::ab(id(fairy), v, v);
-            if (t >= 1800) id(sunset_done) = true;
+            if (t >= 1800) fx::request_off(id(fairy));
 
       # ---- flicker / random -------------------------------------------------------------------------------------------
       - lambda:

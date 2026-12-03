@@ -9,6 +9,7 @@
 #pragma once
 #include <cmath>
 #include <string>
+#include <utility>
 #include <vector>
 #include "esphome/components/light/light_state.h"
 #include "esphome/components/output/float_output.h"
@@ -38,6 +39,21 @@ inline float time(bool initial, float speed) {
   c.t += (now - c.last) / 1000.0f * speed;
   c.last = now;
   return c.t;
+}
+
+// Per-light clock, for configs with more than one light running effects at once (the PCB's strings A and B):
+//   const float t = fx::time(id(fairy_a), initial_run, id(fx_speed).state);
+inline float time(LightState *l, bool initial, float speed) {
+  static std::vector<std::pair<LightState *, Clock>> clocks;
+  Clock *c = nullptr;
+  for (auto &p : clocks) if (p.first == l) c = &p.second;
+  if (c == nullptr) { clocks.push_back({l, Clock{}}); c = &clocks.back().second; initial = true; }
+  const uint32_t now = esphome::millis();
+  if (initial) { c->t = 0; c->last = now; }
+  if (!(speed > 0)) speed = 1;
+  c->t += (now - c->last) / 1000.0f * speed;
+  c->last = now;
+  return c->t;
 }
 
 // ---- shapes (all return 0..1) --------------------------------------------------------------------------------------
@@ -78,17 +94,52 @@ inline void ab(LightState *l, float a, float b) {
 inline void solo(LightState *l, float a, float b) { raw(l, a, b); }
 
 // ---- output, single (one-direction) strings ---------------------------------------------------------------------------
-// fx::level(id(fairy), v) writes v (0..1) x the light's brightness, gamma-corrected, straight to the bound output
-// (out_a; bound once at boot by fairy-lights-single.yaml). The light's own state is untouched, so the HA brightness
+// fx::level(id(fairy), v) writes v (0..1) x the light's brightness, gamma-corrected, straight to the light's bound output
+// (bound once at boot: fx::bind(id(fairy), id(out_a))). The light's own state is untouched, so the HA brightness
 // slider keeps scaling the effect, and switching the effect to "None" (or any light call) rewrites the plain level.
-inline esphome::output::FloatOutput *&single_out() { static esphome::output::FloatOutput *o = nullptr; return o; }
-inline void bind(esphome::output::FloatOutput *o) { single_out() = o; }
+struct Binding { LightState *light; esphome::output::FloatOutput *out; };
+inline std::vector<Binding> &bindings() { static std::vector<Binding> b; return b; }
+// Every light of this device (for auto-off). bind() registers its light; a light without a bound output (dual) calls
+// fx::add_light(id(fairy)) at boot.
+inline std::vector<LightState *> &lights() { static std::vector<LightState *> l; return l; }
+inline void add_light(LightState *l) {
+  for (auto *x : lights()) if (x == l) return;
+  lights().push_back(l);
+}
+inline bool any_on() {
+  for (auto *l : lights()) if (l->remote_values.is_on()) return true;
+  return false;
+}
+inline void all_off() {
+  for (auto *l : lights()) l->turn_off().perform();
+}
+inline void bind(LightState *l, esphome::output::FloatOutput *o) {
+  bindings().push_back({l, o});
+  if (l != nullptr) add_light(l);
+}
+inline void bind(esphome::output::FloatOutput *o) { bind(nullptr, o); }   // v1.x form: one light, any LightState
+inline esphome::output::FloatOutput *output_of(LightState *l) {
+  for (auto &b : bindings()) if (b.light == l || b.light == nullptr) return b.out;
+  return nullptr;
+}
 inline void level(LightState *l, float v) {
-  auto *o = single_out();
+  auto *o = output_of(l);
   if (o == nullptr) return;
   const auto &c = l->current_values;
   const float b = c.is_on() ? c.get_brightness() * clamp(v) : 0.0f;
   o->set_level(l->gamma_correct_lut(b));
+}
+
+// Sunset: an effect asks for its light to be turned off; done from an interval (fx::process_off()), outside the effect,
+// so the effect isn't stopped mid-frame.
+inline std::vector<LightState *> &off_requests() { static std::vector<LightState *> r; return r; }
+inline void request_off(LightState *l) {
+  for (auto *x : off_requests()) if (x == l) return;
+  off_requests().push_back(l);
+}
+inline void process_off() {
+  for (auto *l : off_requests()) l->turn_off().perform();
+  off_requests().clear();
 }
 
 // ---- the classic 8-mode controller patterns (also used by Combination and Disco) -----------------------------------------

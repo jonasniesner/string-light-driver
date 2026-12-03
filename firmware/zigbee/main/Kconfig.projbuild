@@ -1,5 +1,19 @@
 menu "Fairy lights (Zigbee)"
 
+    choice FAIRY_BOARD
+        prompt "Board"
+        default FAIRY_BOARD_DIY
+        help
+            diy: the hand-wired XIAO ESP32-C6 + DRV8833 module (one string on D0/D1, EEP on D2).
+            pcb: the v0.3 carrier board (two outputs, boost, battery / USB / switch sensing, status LED; hardware/DESIGN.md).
+            build.sh picks it with sdkconfig.board.<board>.
+
+        config FAIRY_BOARD_DIY
+            bool "diy (hand-wired)"
+        config FAIRY_BOARD_PCB
+            bool "pcb (v0.3 carrier)"
+    endchoice
+
     config FAIRY_SLEEPY
         bool "Sleepy End Device (rx off when idle, polls its parent)"
         default y
@@ -27,8 +41,9 @@ menu "Fairy lights (Zigbee)"
         default 250
 
     config FAIRY_MAX_POWER_PCT
-        int "Max H-bridge duty in % (88 on USB 5 V, 100 on the 1S LiPo)"
+        int "Max H-bridge duty in % (diy: 88 on USB 5 V, 100 on the 1S LiPo; pcb: 100, VM is a fixed 4.71 V)"
         range 10 100
+        default 100 if FAIRY_BOARD_PCB
         default 88
 
     config FAIRY_PWM_HZ

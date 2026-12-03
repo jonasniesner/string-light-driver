@@ -1,4 +1,4 @@
-// Fairy-light effects (single, one-direction string): a C port of firmware/esphome/fairy-lights/fx.h + the effect
+// Fairy-light effects (per one-direction string or LED set): a C port of firmware/esphome/fairy-lights/fx.h + the effect
 // list in firmware/esphome/fairy-lights-single.yaml. Same order, same maths. Index 0 = no effect (plain level).
 #pragma once
 #include <stdbool.h>
@@ -9,10 +9,21 @@
 // Effect name (index 0..FX_COUNT), for logs.
 const char *fx_name(int idx);
 
-// Start (or restart) effect idx: resets its clock and state.
-void fx_start(int idx);
+// One running effect (one per output: the PCB build runs an effect on each string).
+typedef struct {
+  int idx;
+  bool initial;
+  uint32_t since;   // ms since the last frame
+  float t;          // effect clock, seconds x speed
+  float out;        // last level
+  float v, tv, next;
+  int beat, mode;
+} fx_state_t;
+
+// Start (or restart) effect idx on s: resets its clock and state.
+void fx_start(fx_state_t *s, int idx);
 
 // Advance the running effect by dt_ms of wall time at the given speed (0.25..4). Returns the string level 0..1
 // (the light's brightness then scales it). Effects run at their own frame interval; between frames the last value
 // is returned. *done is set true when an effect has finished and wants the light off (Sunset).
-float fx_step(uint32_t dt_ms, float speed, bool *done);
+float fx_step(fx_state_t *s, uint32_t dt_ms, float speed, bool *done);

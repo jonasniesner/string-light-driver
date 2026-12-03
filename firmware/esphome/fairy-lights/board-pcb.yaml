@@ -1,0 +1,197 @@
+# Board: the fairy-light driver PCB v0.3 (hardware/DESIGN.md "Pin map"). Not a device file: ../fairy-lights-pcb.yaml
+# includes it with common.yaml.
+#   D0/D1 (GPIO0/1)  AIN1/AIN2  string A          D6 (GPIO16)  STATUS LED (red, active high)
+#   D2 (GPIO2)       VBAT_SENSE = cell / 2 (ADC)  D7 (GPIO17)  BOOST_CTL (high = 4.71 V boost on)
+#   D3 (GPIO21)      nSLEEP                       D8 (GPIO19)  nFAULT (low = driver fault)
+#   D4/D5 (GPIO22/23) BIN1/BIN2 string B          D9 (GPIO20)  SW_SENSE (low = power switch OFF)
+#                                                 D10 (GPIO18) USB_SENSE = charger PGOOD (low = USB present)
+# Two lights (String A, String B). Wiring select: two 2-wire strings, or one 3-wire string whose two LED sets are
+# String A (set 1, B1) and String B (set 2, B2). Each output has a string profile: 3xAA (100 %, default) or 2xAA
+# (no resistor, duty capped). Boost on >= 5 ms before the bridge wakes; both off 2 s after the last lit frame.
+substitutions:
+  pwm_frequency: 4000Hz
+
+esphome:
+  includes:
+    - pcb.h   # fairy::Driver: routing, boost / nSLEEP sequencing, profiles, low battery (beside this file)
+  on_boot:
+    - priority: 800
+      then:
+        - lambda: |-
+            auto &d = fairy::drv();
+            d.ain1 = id(ain1); d.ain2 = id(ain2); d.bin1 = id(bin1); d.bin2 = id(bin2);
+            d.boost = id(boost_en); d.nsleep = id(drv_nsleep);
+            fx::bind(id(fairy_a), id(ch_a));   // fx::level() writes here
+            fx::bind(id(fairy_b), id(ch_b));
+
+status_led:
+  pin: GPIO16             # D6 STATUS LED: blinks while there's no Wi-Fi / an error (also flickers during the ROM boot log)
+
+output:
+  # DRV8833 inputs. Explicit channels: LEDC timer = channel / 2, so BIN1/BIN2 share one timer and the common - wiring's
+  # half-period time slicing (bin2 phase_angle 180) lines up.
+  - {platform: ledc, id: ain1, pin: GPIO0, channel: 0, frequency: "${pwm_frequency}"}
+  - {platform: ledc, id: ain2, pin: GPIO1, channel: 1, frequency: "${pwm_frequency}"}
+  - {platform: ledc, id: bin1, pin: GPIO22, channel: 2, frequency: "${pwm_frequency}"}
+  - {platform: ledc, id: bin2, pin: GPIO23, channel: 3, frequency: "${pwm_frequency}", phase_angle: 180}
+  - {platform: gpio, id: boost_en, pin: GPIO17}     # D7 BOOST_CTL (R10 pull-down)
+  - {platform: gpio, id: drv_nsleep, pin: GPIO21}   # D3 nSLEEP (R3 pull-down)
+  # The lights write these; fairy::Driver routes them to the DRV8833 inputs for the selected wiring + profile.
+  - platform: template
+    id: ch_a
+    type: float
+    write_action:
+      - lambda: 'fairy::drv().set(0, state);'
+  - platform: template
+    id: ch_b
+    type: float
+    write_action:
+      - lambda: 'fairy::drv().set(1, state);'
+
+interval:
+  - interval: 500ms
+    then:
+      - lambda: 'fairy::drv().loop();'
+
+light:
+  - platform: monochromatic
+    id: fairy_a
+    name: String A
+    output: ch_a
+    gamma_correct: 2.8      # keep equal to fx::GAMMA in fx.h
+    restore_mode: RESTORE_DEFAULT_OFF
+    default_transition_length: 2s
+    on_turn_on:
+      - if:
+          condition:
+            lambda: 'return fairy::drv().cutoff || !fairy::drv().switch_on;'
+          then:
+            - logger.log: {format: "String A: on refused (battery low or power switch off)", level: WARN}
+            - light.turn_off: fairy_a
+          else:
+            - script.execute: auto_off_start
+    on_turn_off:
+      - script.execute: auto_off_start
+    effects: !include {file: effects.yaml, vars: {light: fairy_a}}
+  - platform: monochromatic
+    id: fairy_b
+    name: String B
+    output: ch_b
+    gamma_correct: 2.8
+    restore_mode: RESTORE_DEFAULT_OFF
+    default_transition_length: 2s
+    on_turn_on:
+      - if:
+          condition:
+            lambda: 'return fairy::drv().cutoff || !fairy::drv().switch_on;'
+          then:
+            - logger.log: {format: "String B: on refused (battery low or power switch off)", level: WARN}
+            - light.turn_off: fairy_b
+          else:
+            - script.execute: auto_off_start
+    on_turn_off:
+      - script.execute: auto_off_start
+    effects: !include {file: effects.yaml, vars: {light: fairy_b}}
+
+select:
+  - platform: template
+    id: wiring
+    name: Wiring
+    icon: mdi:cable-data
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    options:
+      - "Two 2-wire strings"          # A on A1/A2, B on B1/B2
+      - "One 3-wire string, common +" # COM = A1, set 1 = B1 (String A), set 2 = B2 (String B)
+      - "One 3-wire string, common -" # same terminals; each set max 50 %
+    initial_option: "Two 2-wire strings"
+    on_value:
+      - lambda: 'fairy::drv().set_wiring(i);'
+  - platform: template
+    id: string_a_type
+    name: String A type
+    icon: mdi:battery-outline
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    options: ["3xAA", "2xAA"]   # 3xAA = 100 % (stock brightness); 2xAA = no resistor, duty capped at 72 %
+    initial_option: "3xAA"
+    on_value:
+      - lambda: 'fairy::drv().set_profile(0, i);'
+  - platform: template
+    id: string_b_type
+    name: String B type
+    icon: mdi:battery-outline
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    options: ["3xAA", "2xAA"]
+    initial_option: "3xAA"
+    on_value:
+      - lambda: 'fairy::drv().set_profile(1, i);'
+
+sensor:
+  - platform: adc
+    id: battery_voltage
+    name: Battery voltage
+    pin: GPIO2              # D2 VBAT_SENSE = VBAT_SW / 2 (2 x 1 M, 100 nF)
+    attenuation: 12db
+    samples: 16
+    update_interval: 60s
+    accuracy_decimals: 2
+    device_class: voltage
+    entity_category: diagnostic
+    filters:
+      - multiply: 2.0
+    on_value:
+      - lambda: |-
+          if (fairy::drv().battery(x, id(usb_power).state)) fx::all_off();   // cut-off just started
+          id(battery_level).publish_state(fairy::lipo_percent(x));
+  - platform: template
+    id: battery_level
+    name: Battery
+    unit_of_measurement: "%"
+    device_class: battery
+    state_class: measurement
+    accuracy_decimals: 0
+
+binary_sensor:
+  - platform: gpio
+    id: usb_power
+    name: USB power
+    device_class: plug
+    pin:
+      number: GPIO18        # D10 charger PGOOD, low = USB present (R15 pull-up on the board)
+      inverted: true
+    on_press:
+      - lambda: 'fairy::drv().battery(id(battery_voltage).state, true);'
+  - platform: gpio
+    id: power_switch
+    name: Power switch
+    icon: mdi:toggle-switch-outline
+    entity_category: diagnostic
+    pin:
+      number: GPIO20        # D9 SW_SENSE, low = switch OFF (on USB the board still runs: lights stay off)
+      mode: {input: true, pullup: true}
+    filters:
+      - delayed_on_off: 50ms
+    on_state:
+      - lambda: |-
+          fairy::drv().set_switch(x);
+          if (!x) fx::all_off();
+  - platform: gpio
+    id: driver_fault
+    name: Driver fault
+    device_class: problem
+    entity_category: diagnostic
+    pin:
+      number: GPIO19        # D8 nFAULT, open drain: overcurrent / overtemperature / undervoltage
+      mode: {input: true, pullup: true}
+      inverted: true
+    filters:
+      - delayed_on: 20ms
+  - platform: template
+    name: Low battery
+    device_class: battery
+    lambda: 'return fairy::drv().bat_cap < 1 || fairy::drv().cutoff;'
