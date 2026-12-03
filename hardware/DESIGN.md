@@ -1,8 +1,8 @@
 # String Light Driver PCB v0.4 (XIAO nRF54LM20A, soldered flat)
 
-**72.0 x 21.3 mm**, 2 layers, 1.6 mm, black mask, 4x M2. A Seeed **XIAO nRF54LM20A is reflowed flat** onto the carrier
-as a castellated SMD module (edge pads + underside pads), its **USB-C on the bottom edge** and its **RF/IPEX end on the
-top edge** under a copper keep-out. The XIAO's own **nPM1300** PMIC charges the cell, makes 3.3 V and is the fuel
+**54.0 x 21.2 mm**, 2 layers, 1.6 mm, black mask, 2x M2. A Seeed **XIAO nRF54LM20A is reflowed flat** onto the carrier
+as a castellated SMD module (edge pads + underside pads), its **USB-C on the left end** and its **RF/IPEX end facing
+the rest of the board** under a copper keep-out; the string terminal is on the right end. The XIAO's own **nPM1300** PMIC charges the cell, makes 3.3 V and is the fuel
 gauge, so v0.3's charger, LDO and battery divider are gone. The full review package (requirements, calculations,
 budgets, risks, what to check) is [`SPEC.md`](SPEC.md) / [`SPEC.pdf`](SPEC.pdf). v0.3 (the prototypes ordered from
 JLCPCB) is unchanged in [`v0.3/`](v0.3/).
@@ -13,7 +13,7 @@ JLCPCB) is unchanged in [`v0.3/`](v0.3/).
                                └ U6 XC61CC4502 (4.5 V) ─R1/C6─► Q2 gate └─► U2 TPS61023 4.71 V (EN = D1) ─VM─► U1 DRV8833
                                                                               D4 SMF5.0A               xISEN 0R68 (294 mA)
  XIAO USB-C ─ nPM1300 VBUS (on the module)                                                 A1 A2 B1 B2 (U5 SRV05-4 ESD)
- SW1 POWER ─ SHPHLD pad (ship mode wake; D1 -> D7 lets firmware see presses)   SW2 PAIR ─ P0.00   TH1 NTC ─ D4/A7
+ SW1 POWER ─ SHPHLD pad (ship mode wake; D1 -> D7 lets firmware see presses)   SW2 PAIR ─ D0   TH1 NTC ─ D8/A6
 ```
 
 ## Research (sources)
@@ -46,13 +46,15 @@ JLCPCB) is unchanged in [`v0.3/`](v0.3/).
   hysteresis, 0.7-10 V, ~0.7 µA, SOT-23 = 1 VOUT / 2 VSS / 3 VIN. TI TPS61023 and DRV8833 datasheets as v0.3.
 
 ## Decisions
-- **Layout choice: v0.4 lives in `hardware/` (same file names as v0.3)**, so the docs site and links keep working;
+- **Layout choice: v0.4 lives in `hardware/` (same file names as v0.3)**, so existing links to the files keep working;
   v0.3 is frozen in `v0.3/` (its scripts run there unchanged).
+- **Size: 54 x 21.2 mm** (first pass was 72 x 21.3 with a 3.5 mm terminal strip, 5.1 mm buttons and 4 holes). The
+  XIAO sets the height; at the right end a 2.54 mm terminal, 4.2 x 3.2 mm buttons and 2 holes fit 54 mm. The DRV8833
+  stays in HTSSOP-16 (the 4x4 QFN, C154936, is US$0.77 dearer and saves ~15 mm², not enough to reach 50 mm).
 - **XIAO soldered flat, our own footprint** (`xiao_fp.py`): Seeed's pad geometry, re-drawn; pad 46 trimmed 0.4 mm so it
-  keeps 0.28 mm from the BAT+ and SAMD11 pads (Seeed's is 0.09-0.12 mm). The module's RF end sits 0.33 mm inside the top
-  edge (pads 42-45 need the 0.3 mm copper-to-edge rule); its USB-C end is on the bottom edge and the receptacle
-  overhangs it (~1.5 mm), as on v0.3. Keep-out, both layers, no tracks/vias/pour: x 11.6-21.5, y 0-4.2 (around the IPEX
-  connector, pads 42/43 outside it).
+  keeps 0.28 mm from the BAT+ and SAMD11 pads (Seeed's is 0.09-0.12 mm). The USB-C end is flush with the left edge (the
+  receptacle overhangs it by ~1.5 mm); the module spans the full 21.2 mm height with 1.2 mm margins. Keep-out, both layers, no tracks/vias/pour: x 17-23, y 7.6-14.0 (around the
+  IPEX connector at x 19.4, 2 mm past the module edge so the cable leaves clear; SHPHLD/NFC pads outside it).
 - **Power switch = nPM1300 ship mode.** SW1 pulls SHPHLD to GND: it wakes the PMIC from ship mode (and is the
   nPM1300's hard-reset button on a long press). Firmware enters ship mode (TWI task) after a 3 s hold, seen through
   D1 (1N4148WS, SHPHLD → D7 with the internal pull-up; SHPHLD sits at VBAT so D1 is reverse-biased when released).
@@ -70,32 +72,40 @@ JLCPCB) is unchanged in [`v0.3/`](v0.3/).
   charges the cell and the strings draw from the same node, so the lights need a cell present. The string current
   bypasses the nPM1300 battery current sense: the fuel gauge only sees the XIAO (open question 3). Firmware cuts the
   lights at 3.3 V (nPM1300 VBAT ADC); cells **must have a protection PCM** (the TPS61023 runs down to 0.5 V).
-- **Cell NTC on the carrier** (TH1 10 k + R2 10 k from P0.03, read on D4/A7): the module does not expose the
+- **Cell NTC on the carrier** (TH1 10 k + R2 10 k from P3.09, read on D8/A6): the module does not expose the
   nPM1300 NTC pin. Firmware powers the divider for a reading and disables charging outside 0-45 °C.
 - **Strings unchanged** from v0.3: TPS61023 4.71 V (470k/68k), DRV8833 with 0R68 ISEN (294 mA), SMF5.0A on VM,
-  SRV05-4 on the outputs, 4-way 3.5 mm strip A1 A2 B1 B2.
-- Buttons: TS-1187A (JLC basic C318884). The XIAO's own reset/user buttons and RGB LED are on its top face and stay
+  SRV05-4 on the outputs.
+- **String connector: one 4-pole 2.54 mm rising-clamp screw terminal** (Dinkle DB125-2.54-4P, JLC C918122, 44 k in
+  stock, Phoenix MPT 0,5 footprint), pins top to bottom B2 B1 A2 A1, wires entering at the right edge. Why not push-in:
+  spring push-in terminals (WAGO 2060/250, KF141R/KF250 clones) need solid or ferruled wire; fairy-light leads are thin
+  stranded or enamelled 26-28 AWG that buckles instead of opening the spring, and the cheap 2.54 mm push-in parts on JLC
+  have no published drawings. A rising-clamp screw takes 26-18 AWG stranded without a ferrule and holds it. Why not
+  JST-PH pigtails: every string would need a crimped plug. The 3.5 mm KF350 strip of the 72 mm board was 14 x 8.7 mm;
+  this one is 11.7 x 7.3 mm.
+- Buttons: C&K PTS810 (4.2 x 3.2 mm, JLC C221895, KiCad footprint SW_SPST_PTS810). The XIAO's own reset/user buttons and RGB LED are on its top face and stay
   usable; SW2 PAIR + the red status LED are for a case.
 
 ## Pin map (firmware must match)
 | XIAO | nRF54LM20A | Net | Use |
 |---|---|---|---|
-| D0 | P1.00 | STATUS_LED | red LED (R7 1k), active high |
-| D1 | P1.31 | BOOST_EN | TPS61023 EN, R10 100k pull-down |
-| D2 | P1.30 | AIN1 | DRV8833 bridge A PWM |
-| D3 | P1.29 | AIN2 | DRV8833 bridge A PWM |
-| D4 | P1.03 (A7) | NTC_SENSE | cell NTC divider (ADC) |
+| D0 | P1.00 | PAIR_BTN | PAIR button (pull-up, low = pressed) |
+| D1 | P1.31 | STATUS_LED | red LED (R7 1k), active high |
+| D2 | P1.30 | BOOST_EN | TPS61023 EN, R10 100k pull-down |
+| D3 | P1.29 | AIN1 | DRV8833 bridge A PWM |
+| D4 | P1.03 | AIN2 | DRV8833 bridge A PWM |
 | D5 | P1.07 | BIN2 | DRV8833 bridge B PWM |
 | D6 | P1.08 | BIN1 | DRV8833 bridge B PWM |
 | D7 | P1.09 | PWR_BTN | POWER button sense via D1 (pull-up, low = pressed) |
-| D19 (pad 23) | P0.00 | PAIR_BTN | PAIR button (pull-up, low = pressed) |
+| D8 | P1.04 (A6) | NTC_SENSE | cell NTC divider (ADC) |
 | D20 (pad 24) | P0.01 | nFAULT | DRV8833 fault, open drain (pull-up) |
 | D21 (pad 25) | P0.02 | nSLEEP | DRV8833 enable, R3 100k pull-down |
-| D22 (pad 26) | P0.03 | NTC_EN | NTC divider supply (high only while reading) |
+| D25 (pad 29) | P3.09 | NTC_EN | NTC divider supply (high only while reading) |
 | SHPHLD (43) | nPM1300 | SHPHLD | POWER button (ship-mode wake) |
 | BAT+ (40) / GND | nPM1300 VBAT | BAT_P | protected cell |
 | SWDIO/SWCLK/nRESET (32-34) | | | bottom test pads (SWD) |
-D8-D10, D11-D18, D23-D27 (P0.04/P0.05 = GRTC), NFC: unused.
+
+D9, D10, D11-D18, D19, D22-D24, D26/D27, NFC: unused (P0.04/P0.05 = GRTC avoided).
 
 ## Build
 ```
@@ -104,7 +114,7 @@ python3 prices.py                                  # (network) JLC prices -> pri
 python3 gen_sch.py && kicad-cli sch erc --severity-all string-light-driver.kicad_sch
 python3 build_pcb.py      # place + explicit-waypoint pre-routes (PREROUTE) + Freerouting for the rest (kept only
                           # if complete; the session is saved in route/) -> string-light-driver.kicad_pcb
-python3 finish_pcb.py     # drop router leftovers, re-add the trimmed VCP stub, GND stitching, pours (idempotent)
+python3 finish_pcb.py     # R11/R12 swap, two hand routes (AOUT2 -> ESD, R11 VM), drop router stubs, GND stitching + island vias, pours (idempotent)
 python3 silk_pcb.py       # -> string-light-driver.silk.kicad_pcb = BOARD OF RECORD (silk, black mask, wordmark polygons)
 ./export.sh               # DRC + parity, fab/ (Gerbers, drill, JLC BOM/CPL), renders/, GLB, schematic.pdf
 python3 sim/run_sims.py && python3 sim/check_sims.py
@@ -113,11 +123,12 @@ CI: `.github/workflows/hardware.yml` (ERC, DRC with parity, sims + assertions, f
 
 ## Results
 - ERC 0, **DRC 0 / 0 unconnected / 0 footprint errors with schematic parity** on the board of record.
-- 35 parts (34 placed by JLC + the XIAO) on 28 BOM lines; v0.3 had 47 JLC parts + a socketed XIAO.
-- **BOM (parts only)**: @5 boards US$3.11 + XIAO US$9.90 = **US$13.01**; @100 US$2.26 + XIAO = **US$12.16**.
-  11 lines are JLC extended parts (one-off feeder fee each per order). PCB + assembly fees extra.
+- 34 parts (33 placed by JLC + the XIAO) on 27 BOM lines; v0.3 had 47 JLC parts + a socketed XIAO.
+- **BOM (parts only)**: @5 boards US$4.04 + XIAO US$9.90 = **US$13.94**; @100 US$2.89 + XIAO = **US$12.79**.
+  12 lines are JLC extended parts (one-off feeder fee each per order). PCB + assembly fees extra.
 - **Removed vs v0.3:** BQ24072 + ISET/ILIM/caps, RT9080 + caps, JP1, USB PTC, battery divider (R1/R2/C6), Q4/R8 +
-  slide switch, PGOOD pull-up, charge LED + R, the two XIAO sockets, ALT+/- pads.
+  slide switch, PGOOD pull-up, charge LED + R, the two XIAO sockets, ALT+/- pads, the 3.5 mm KF350 strip (now a 2.54 mm
+  4-pole screw terminal), two of the four M2 holes.
   **Added:** XC61CC detector + OVP FET + R/C, 1.5 A battery PTC, POWER + PAIR buttons, D1, switched NTC divider.
 - **Idle, board only (XIAO excluded), estimate:** ~0.9 µA in every state with the lights off (U6 0.7 µA, TPS61023
   shutdown ~0.1 µA, FET/diode/MLCC leakage ~0.1 µA; VM = 0 V so the DRV8833, TVS and ESD draw nothing; NTC divider
@@ -135,6 +146,7 @@ CI: `.github/workflows/hardware.yml` (ERC, DRC with parity, sims + assertions, f
 | 7 | No hardware low-voltage cut-off for the strings | Medium | Firmware cut at 3.3 V; PCM-protected cells only (silk + docs) |
 | 8 | RF: external antenna only; keep-out is small; GND pour under the rest of the module | Low | Range test with the FPC antenna on the case wall |
 | 9 | Lights need a cell (no VBUS path to the boost) | Low | Documented; a VBUS-OR path is a possible v0.5 |
-| 10 | Freerouting finished most signal routes (pre-routes cover power, DRV escapes, module fan-out) | Low | DRC/parity clean; reviewers please look at the B.Cu signal runs |
-| 11 | P0.x pins for nSLEEP/nFAULT/PAIR/NTC_EN (low-power port) | Low | Fine for GPIO; check the nRF54LM20A pin restrictions in the PS |
-| 12 | Terminal labels: A2 has no top label (no room beside the DRV8833); full map on the bottom | Low | Case label / bottom silk |
+| 10 | Freerouting finished most signal routes (pre-routes cover the boost loop, BAT_P/VM mains, DRV escapes, SWD); two hand fixes | Low | DRC/parity clean; reviewers please look at the B.Cu runs under the XIAO |
+| 11 | P0/P3 pins for nSLEEP/nFAULT/NTC_EN | Low | Fine for GPIO; check the nRF54LM20A pin restrictions in the PS |
+| 13 | Only 2 M2 holes (right end): the XIAO fills the full height at the left end | Low | Case holds the left end by the module edge / USB-C cut-out |
+| 14 | GND stitching vias under the XIAO (tented) | Low | Keep tenting on both sides; they sit ≥ 0.2 mm from every carrier pad |

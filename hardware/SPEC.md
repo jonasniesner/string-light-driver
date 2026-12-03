@@ -17,7 +17,7 @@ Values marked **(est.)** are estimates, not measurements.
 | Requirement | Target | How v0.4 meets it |
 |---|---|---|
 | Power source | One 1S LiPo (3.0-4.2 V, 4.35 V HV ok) on a JST-PH 2.0 | J3 vertical top-entry JST-PH; 2S and reversed packs are rejected in hardware |
-| Loads | Two 2-wire strings (A and B) or one 3-wire string (two LED sets, common wire) | DRV8833 dual H-bridge; 4-way 3.5 mm terminal strip A1 A2 B1 B2 |
+| Loads | Two 2-wire strings (A and B) or one 3-wire string (two LED sets, common wire) | DRV8833 dual H-bridge; 4-pole 2.54 mm screw terminal B2 B1 A2 A1 (takes 26-18 AWG) |
 | Brightness | Same as the stock 3xAA box | 4.71 V boost (fresh 3xAA under load); sim: 106 mA vs 99-116 mA stock |
 | String safety | Survive shorted / resistor-less strings | DRV8833 current chopping at 294 mA per bridge (0.68 Ω sense) + internal OCP/TSD |
 | Radio | Zigbee sleepy end device (Thread/BLE possible) | XIAO nRF54LM20A, external 2.4 GHz antenna on its IPEX4 connector |
@@ -25,8 +25,8 @@ Values marked **(est.)** are estimates, not measurements.
 | Off state | True near-zero drain, still charges on USB | nPM1300 ship mode (POWER button on SHPHLD); board ≈ 0.9 µA (est.) |
 | Idle (lights off, joined) | Months to years on one charge | Board ≈ 0.9 µA (est.); module as SED ≈ 10-20 µA (est., to measure) |
 | Cell safety | No charging below 0 °C (outdoor Christmas lights), PTC, polarity | Carrier NTC read by firmware, 1.5 A PTC, reverse-polarity FET, 2S cut-off |
-| Manufacturing | JLCPCB PCBA, mostly basic parts, LCSC numbers on everything | 34 JLC parts (16 of 28 lines basic/preferred); XIAO consigned or hand-placed |
-| Mechanical | Small, 4x M2, USB-C at an edge | 72.0 x 21.3 mm, M2 holes in the corners, USB-C on the bottom edge |
+| Manufacturing | JLCPCB PCBA, mostly basic parts, LCSC numbers on everything | 33 JLC parts (14 of 27 lines basic/preferred); XIAO consigned or hand-placed |
+| Mechanical | Small (~50 x 21 mm), M2 holes, USB-C at an end | 54.0 x 21.2 mm, 2x M2 at the right end, USB-C flush with the left end |
 
 ## 2. Architecture
 
@@ -36,11 +36,11 @@ Values marked **(est.)** are estimates, not measurements.
                                      └─ U6 XC61CC4502 ─R1 1M─► Q2 gate (C6 100n)   │      ▲ USB-C 5 V (on module)
                                         4.5 V detector, active low                 │
                                                                                    └──► U2 TPS61023 boost ─VM 4.71 V─► U1 DRV8833
-                                                                                        EN = D1 (R10 pull-down)     │  A1 A2 B1 B2
+                                                                                        EN = D2 (R10 pull-down)     │  A1 A2 B1 B2
                                                                                         D4 SMF5.0A on VM            │  U5 SRV05-4 ESD
                                                                                                                     └ xISEN 0R68 x2
- SW1 POWER ── SHPHLD (ship-mode wake) ── D1 ──► D7 (firmware sees presses)      SW2 PAIR ── P0.00      LED ── D0
- TH1 NTC 10k + R2 10k (P0.03 enable, D4/A7 sense)                                SWD pads (bottom) ── module pads 32-34
+ SW1 POWER ── SHPHLD (ship-mode wake) ── D1 ──► D7 (firmware sees presses)      SW2 PAIR ── D0         LED ── D1
+ TH1 NTC 10k + R2 10k (P3.09 enable, D8/A6 sense)                                SWD pads (bottom) ── module pads 32-34
 ```
 
 | Rail | Voltage | Source | Max current (design) | Notes |
@@ -53,8 +53,8 @@ Values marked **(est.)** are estimates, not measurements.
 | Strings | PWM of VM | DRV8833 | 294 mA per bridge (235-353) | typical 3xAA string ~106 mA |
 
 The XIAO is **reflowed flat** on the carrier: 14 castellated edge pads, 9 half-pitch castellations and 23 underside
-pads (battery, SHPHLD, SWD, extra GPIO, exposed GND). Its USB-C sits on the board's bottom edge (the receptacle
-overhangs by ~1.5 mm); its RF end with the IPEX4 antenna connector is at the top edge under a copper keep-out.
+pads (battery, SHPHLD, SWD, extra GPIO, exposed GND). Its USB-C sits on the board's left end (the receptacle
+overhangs by ~1.5 mm); its RF end with the IPEX4 antenna connector faces the rest of the board under a copper keep-out.
 
 ## 3. Schematic walkthrough
 
@@ -96,7 +96,7 @@ nPM1300 VSYS → TPS628438 buck → 3V3 pin (600 mA, output only); nPM1300 BUCK 
 - Antenna: IPEX4 (MHF4) only on this module; use a 2.4 GHz FPC antenna on the case wall.
 
 ### 3.3 Power switch: ship mode
-**SW1 POWER** (TS-1187A, JLC basic C318884) pulls SHPHLD to GND. Off → press: the nPM1300 leaves ship mode and the
+**SW1 POWER** (C&K PTS810, 4.2 x 3.2 mm, JLC C221895) pulls SHPHLD to GND. Off → press: the nPM1300 leaves ship mode and the
 XIAO boots. On → hold 3 s: firmware sees the press on D7 through **D1** (1N4148WS: anode on D7 with its internal pull-up,
 cathode on SHPHLD; SHPHLD idles at VBAT > 3.3 V so D1 is reverse-biased; pressed, D7 reads ~0.55 V < VIL 0.99 V) and
 enters ship mode over TWI. USB wakes it too and charges in any state. Why not v0.3's switch: a slide switch cannot wake
@@ -113,44 +113,47 @@ press is the nPM1300's hardware reset (recovers a hung firmware).
 - Loss at the 2 x 294 mA chop limit (2.77 W out, ~93 %): ~0.2 W in a SOT-563 (est. +20-30 °C). Typical (two 3xAA
   strings, 1 W out, 95 %): ~50 mW.
 
-### 3.5 String driver (U1 DRV8833, R17/R18, C4, C5, R3, U5, J4/J5)
+### 3.5 String driver (U1 DRV8833, R17/R18, C4, C5, R3, U5, J4)
 - VM 4.71 V; VCP 10 nF to VM (C4), VINT 2.2 µF (C5), nSLEEP pulled down (R3, off through boot), nFAULT open drain.
 - **Current chopping**: xISEN through 0.68 Ω (R17/R18, 1 %, 0805, 250 mW): I_trip = 200 mV (160-240) / 0.68 Ω =
   **294 mA (235-353 mA)** per bridge, 50 kHz fixed off-time. Resistor loss at the limit 59 mW each.
 - DRV8833 conduction: HS + LS ≈ 360 mΩ: 2 x 0.294² x 0.36 = 62 mW at both limits (est. +3 °C on 2x3 thermal vias).
 - **U5 SRV05-4** clamps A1 A2 B1 B2 to VM/GND (ESD from the string wires); **D4 SMF5.0A** on VM absorbs it.
-- **J4 + J5** (KF350-3.5-2P, butted into one 4-way strip): A1 A2 B1 B2. 2-wire string: A1+A2 or B1+B2.
+- **J4**: one 4-pole 2.54 mm rising-clamp screw terminal (Dinkle DB125-2.54-4P, C918122, Phoenix MPT 0,5 footprint),
+  pins top to bottom B2 B1 A2 A1, wires enter at the right edge. Chosen over push-in springs because fairy-light leads
+  are thin stranded or enamelled 26-28 AWG: push-in clamps need solid or ferruled wire, a screw clamp holds thin stranded
+  wire without a ferrule; JST-PH would need a crimped plug on every string. 2-wire string: A1+A2 or B1+B2.
   3-wire string: COM = A1, SETS = B1 + B2 (the two LED sets are anti-parallel/common wire; firmware drives A as the
   common and B1/B2 as the two sets).
 
 ### 3.6 NTC, buttons, LED (TH1, R2, SW2, R7, D2)
-- **TH1** 10 kΩ B3380 next to J3 (by the cell lead), **R2** 10 kΩ from NTC_EN (P0.03): firmware drives NTC_EN high,
-  reads NTC_SENSE on A7, then drives it low (0 µA idle, 165 µA for the few ms of a reading). Charging is disabled
+- **TH1** 10 kΩ B3380 next to J3 (by the cell lead), **R2** 10 kΩ from NTC_EN (P3.09): firmware drives NTC_EN high,
+  reads NTC_SENSE on D8/A6, then drives it low (0 µA idle, 165 µA for the few ms of a reading). Charging is disabled
   outside 0-45 °C.
-- **SW2 PAIR** on P0.00 (internal pull-up). **D2** red status LED on D0 via 1 kΩ (~1.3 mA).
+- **SW2 PAIR** (PTS810) on D0 (internal pull-up). **D2** red status LED on D1 via 1 kΩ (~1.3 mA).
 
 ## 4. Pin map
 
 | XIAO | nRF54LM20A | Net | Direction | Use |
 |---|---|---|---|---|
-| D0 | P1.00 | STATUS_LED | out | red LED, active high |
-| D1 | P1.31 | BOOST_EN | out | TPS61023 EN (R10 pull-down) |
-| D2 | P1.30 | AIN1 | PWM | bridge A |
-| D3 | P1.29 | AIN2 | PWM | bridge A |
-| D4 | P1.03 / A7 | NTC_SENSE | analog | cell NTC |
+| D0 | P1.00 | PAIR_BTN | in, pull-up | PAIR button |
+| D1 | P1.31 | STATUS_LED | out | red LED, active high |
+| D2 | P1.30 | BOOST_EN | out | TPS61023 EN (R10 pull-down) |
+| D3 | P1.29 | AIN1 | PWM | bridge A |
+| D4 | P1.03 | AIN2 | PWM | bridge A |
 | D5 | P1.07 | BIN2 | PWM | bridge B |
 | D6 | P1.08 | BIN1 | PWM | bridge B |
 | D7 | P1.09 | PWR_BTN | in, pull-up | POWER press (via D1) |
-| D19 pad 23 | P0.00 | PAIR_BTN | in, pull-up | PAIR button |
+| D8 | P1.04 / A6 | NTC_SENSE | analog | cell NTC |
 | D20 pad 24 | P0.01 | nFAULT | in, pull-up | DRV8833 fault |
 | D21 pad 25 | P0.02 | nSLEEP | out | DRV8833 enable (R3 pull-down) |
-| D22 pad 26 | P0.03 | NTC_EN | out | NTC divider supply |
+| D25 pad 29 | P3.09 | NTC_EN | out | NTC divider supply |
 | pad 43 | nPM1300 | SHPHLD | | POWER button |
 | pad 40 / 41 | nPM1300 VBAT | BAT_P / GND | | cell |
-| pads 32 / 33 / 34 | nRF54 | SWDIO / SWCLK / nRESET | | bottom test pads TP6/TP7/TP8 |
-| pin 12 / 14 | | 3V3 / VBUS | | TP3 / TP1 |
+| pads 32 / 33 / 34 | nRF54 | SWDIO / SWCLK / nRESET | | bottom test pads (DIO, CLK, RST) |
+| pin 12 / 14 | | 3V3 / VBUS | | bottom test pads (3V3, 5V) |
 
-Unused: D8-D10, D11-D18 (underside), P0.04/P0.05 (GRTC), P3.09-P3.11, NFC, SAMD11 pads. Unused underside pads are
+Unused: D9, D10, D11-D18 (underside), D19, D22-D24, D26/D27 (P0.04/P0.05 = GRTC avoided), NFC, SAMD11 pads. Unused underside pads are
 soldered to isolated carrier pads.
 
 ## 5. Layout
@@ -163,27 +166,31 @@ soldered to isolated carrier pads.
 
 - **Stack-up**: 2 layers, 1.6 mm FR4, 1 oz, ENIG, black mask, white silk. Rules: 0.15 mm track/space, 0.3/0.6 mm vias,
   0.3 mm copper to edge (JLC standard).
-- **Floor plan** (x from the left, mm): XIAO 5.0-24.0 with the USB-C at the bottom edge and the RF end at the top edge;
-  fan-out vias and the NTC/LED at 24-27.7; battery chain along the top edge (J3 at 32.6, Q1, U6, Q2, F1, C9);
-  boost in the middle band (L1/U2/C7/C1 around x 30-40); POWER + PAIR at the bottom edge (x 32, 40.6);
-  DRV8833 at x 59 with its pins 1-8 facing the terminals; terminal strip on the right edge (wires enter from the right).
-- **RF keep-out**: no copper, tracks, vias or pour on either layer at x 11.6-21.5, y 0-4.2 (around the IPEX4
-  connector at the module's RF end); pads 42/43 (GND, SHPHLD) sit just outside it. The module itself carries the RF
-  matching; the carrier only needs to keep the area clean and the cable path free.
-- **Under the module**: the carrier has the module's 23 underside pads; F.Cu GND pour fills between them
-  (0.25 mm clearance); B.Cu carries signal runs and pour. Fan-out vias sit just outside the module (x 24.7/25.6).
-- **Current paths**: BAT_P 0.6 mm (B.Cu lane module pad 40 → F1, F.Cu drops to L1 and C1); VM 0.5 mm F.Cu (C7 → D4 →
-  C2/C3 → C4 → U1 pin 12); string outputs 0.3 mm (≤ 0.35 A); boost loop pre-routed and short.
-- **Ground**: GND pour on both layers, 85 stitching vias on a 2 mm grid where they fit, 6 vias in the DRV8833
-  exposed pad.
+- **Floor plan** (x from the left, mm): XIAO 0-21 with its USB-C flush with the left end and its RF end at x 21;
+  NTC divider + LiPo JST-PH (J3 at 27.6, latch to the top edge) and the battery chain (Q1, U6, Q2, F1, C9) along the top
+  edge; boost in the middle band (L1/U2/C7/C1, x 23-34); POWER + PAIR at the bottom edge (x 26, 32.2); DRV8833 at x 41
+  with pins 1-8 facing the terminal; 4-pole terminal on the right edge (wires enter from the right); 2x M2 in the right
+  corners; ESD (U5) and status LED along the bottom.
+- **RF keep-out**: no copper, tracks, vias or pour on either layer at x 17-23, y 7.6-14.0 (around the IPEX4
+  connector at x 19.4, y 11.2, and 2 mm past the module edge for the cable). The module carries the RF matching; the
+  carrier keeps the area clean.
+- **Under the module**: the carrier has the module's 23 underside pads; F.Cu GND pour fills between them (0.25 mm
+  clearance); B.Cu carries the signal runs from the module's edge pads to the right half, the BAT_P main and pour.
+- **Current paths**: BAT_P 0.6 mm (module BAT+ pad → via → B.Cu below the RF keep-out → L1; L1 → C1/U2 on F.Cu; C1 →
+  B.Cu → F1/C9); VM 0.5 mm F.Cu (C7 → D4 and C2/C3, B.Cu link to C4 and U1 pin 12); string outputs 0.3 mm (≤ 0.35 A);
+  boost loop pre-routed and short.
+- **Ground**: GND pour on both layers, 58 stitching vias on a 1.6 mm grid where they fit (tented, some under the XIAO), extra vias
+  so no pour island hangs on one pad, 6 vias in the DRV8833 exposed pad.
 - **Test points** (bottom, 1 mm pads): GND, 3V3, SWDIO, SWCLK, RST in a column at the left edge (pogo-pin jig);
   VBUS, BAT, VM, NTC near their parts. Silk names each by function.
-- **Mechanical**: 72.0 x 21.3 mm, 1 mm corner radius; M2 holes at (2.4, 2.6), (2.4, 18.7), (58.6, 2.5), (69.4, 18.9).
-  J3 top entry at the top edge (latch to the edge); terminals on the right edge; buttons top-actuated (5.1 mm, cap
-  1.5 mm). The v0.3 case does not fit (new outline, USB-C moved): a new case is needed.
-- Routing: power, DRV8833 escapes, the module fan-out, SWD/SHPHLD escapes and the boost loop are explicit
-  waypoints (`build_pcb.py` PREROUTE, locked); Freerouting 2.1 finished the remaining signal nets and the result was
-  kept only because every net completed (DRC: 0 violations, 0 unconnected, schematic parity).
+- **Mechanical**: 54.0 x 21.2 mm, 1 mm corner radius; 2x M2 holes at (51.6, 2.2) and (51.6, 19.1) (the XIAO fills the
+  full height at the left end, so a case holds that end by the module edge / USB-C cut-out). J3 top entry at the top
+  edge (latch to the edge); terminal on the right edge; buttons top-actuated (PTS810, 2.5 mm). The v0.3 case does not
+  fit (new outline, USB-C moved): a new case is needed.
+- Routing: the boost loop, BAT_P and VM mains, DRV8833 escapes (outputs, sense, inputs) and SWD/BAT pad escapes are
+  explicit waypoints (`build_pcb.py` PREROUTE, locked); Freerouting 2.1 routed the remaining signal nets, two nets it
+  left open were finished by hand (`finish_pcb.py` FIXES: AOUT2 to the ESD array, R11 to VM). Result: DRC 0
+  violations, 0 unconnected, schematic parity.
 
 ## 6. BOM
 
@@ -199,9 +206,8 @@ Prices: JLC/LCSC API, 2026-12-03, unit price at the break for 5 and 100 boards. 
 | D2 | RED | 0603 | C2286 | basic | 1 | $0.0077 | $0.0077 |
 | D4 | SMF5.0A | SOD-123F | C19077497 | preferred | 1 | $0.0284 | $0.0284 |
 | F1 | 1.5A PTC | 1206 | C118413 | extended | 1 | $0.0626 | $0.0530 |
-| J3 | BAT JST-PH | JST-PH vert. SMD | C160352 | extended | 1 | $0.2155 | $0.1536 |
-| J4 | OUT A (A1 A2) | KF350 3.5 mm | C474892 | extended | 1 | $0.1195 | $0.0869 |
-| J5 | OUT B (B1 B2) | KF350 3.5 mm | C474892 | extended | 1 | $0.1195 | $0.0869 |
+| J3 | BAT JST-PH | JST-PH vert. SMD | C160352 | extended | 1 | $0.2155 | $0.1721 |
+| J4 | STRINGS B2 B1 A2 A1 | 2.54 mm 4P | C918122 | extended | 1 | $0.4589 | $0.2803 |
 | L1 | 1uH 2.5A | 3x3 mm | C167743 | extended | 1 | $0.0469 | $0.0379 |
 | MOD1 | Seeed XIAO nRF54LM20A | castellated SMD | (consigned) | - | 1 | $9.9000 | $9.9000 |
 | Q1, Q2 | AO3401A | SOT-23 | C15127 | basic | 2 | $0.0822 | $0.0559 |
@@ -212,8 +218,8 @@ Prices: JLC/LCSC API, 2026-12-03, unit price at the break for 5 and 100 boards. 
 | R11 | 470k | 0402 | C25790 | preferred | 1 | $0.0012 | $0.0012 |
 | R12 | 68k | 0402 | C36871 | preferred | 1 | $0.0012 | $0.0012 |
 | R17, R18 | 0R68 1% 0805 250mW | 0805 | C912570 | extended | 2 | $0.0100 | $0.0100 |
-| SW1 | POWER (SHPHLD) | TS-1187A | C318884 | basic | 1 | $0.0197 | $0.0150 |
-| SW2 | PAIR | TS-1187A | C318884 | basic | 1 | $0.0197 | $0.0150 |
+| SW1 | POWER (SHPHLD) | 4.2x3.2 mm | C221895 | extended | 1 | $0.3747 | $0.2681 |
+| SW2 | PAIR | 4.2x3.2 mm | C221895 | extended | 1 | $0.3747 | $0.2681 |
 | TH1 | 10k B3380 | 0402 | C77131 | extended | 1 | $0.0158 | $0.0158 |
 | U1 | DRV8833PWPR | HTSSOP-16 | C50506 | extended | 1 | $1.5814 | $1.0783 |
 | U2 | TPS61023DRLR | SOT-563 | C919459 | extended | 1 | $0.2772 | $0.2173 |
@@ -222,11 +228,11 @@ Prices: JLC/LCSC API, 2026-12-03, unit price at the break for 5 and 100 boards. 
 
 | Per board, parts only | @5 boards | @100 boards |
 |---|---|---|
-| Carrier parts (34, JLC-assembled) | US$3.11 | US$2.26 |
+| Carrier parts (33, JLC-assembled) | US$4.04 | US$2.89 |
 | + XIAO nRF54LM20A | US$9.90 | US$9.90 |
-| **Total** | **US$13.01** | **US$12.16** |
+| **Total** | **US$13.94** | **US$12.79** |
 
-Not included: PCB, assembly and extended-part feeder fees (11 extended lines), shipping. The XIAO is not stocked on
+Not included: PCB, assembly and extended-part feeder fees (12 extended lines), shipping. The XIAO is not stocked on
 tape-and-reel at JLC (placeholder C9900313316, 0 stock); Seeed Fusion OPL availability is an open question.
 
 ## 7. Simulations (ngspice, `sim/`, run in CI)
@@ -299,7 +305,7 @@ at 500 mA takes ~4-5 h.
 1. Can Seeed Fusion/JLC place the XIAO nRF54LM20A from reel, or is hand placement the plan?
 2. Is a 4.5 V detector the right threshold, or should it be closer to 4.4 V for more margin against 2S?
 3. Should the boost input move behind the PMIC (VSYS) in a later module revision, so the gauge sees everything?
-4. Is the P0 port fine for nSLEEP/nFAULT/PAIR/NTC_EN on the nRF54LM20A (low-power domain)?
+4. Are P0.01/P0.02/P3.09 fine for nFAULT/nSLEEP/NTC_EN on the nRF54LM20A?
 5. Should VBUS also feed the boost (lights without a cell), at the cost of a leakage path?
 
 **Please check**
@@ -310,6 +316,7 @@ at 500 mA takes ~4-5 h.
 - Thermal of the DRV8833 and TPS61023 at the 294 mA limit on both bridges; the 0805 sense resistors.
 - B.Cu signal runs under the module and the GND return paths; the RF keep-out size.
 - Silkscreen clarity: polarity at J3, POWER/PAIR, terminal labels.
+- The string terminal choice (2.54 mm screw clamp vs push-in vs JST) for thin fairy-light wire.
 
 ## 11. Files
 

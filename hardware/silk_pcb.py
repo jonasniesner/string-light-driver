@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, 'string-light-driver.kicad_pcb')
 MINIMAL = '--minimal' in sys.argv
 OUT = os.path.join(HERE, 'string-light-driver.silk%s.kicad_pcb' % ('-minimal' if MINIMAL else ''))
-OX, OY, W, H = 100.0, 100.0, 72.0, 21.3
+OX, OY, W, H = 100.0, 100.0, 54.0, 21.2
 TITLE_FONT = 'Greybeard 11px'   # product name only; converted to polygons below
 MIN = 1.0                       # JLC min text height
 STD = 1.2                       # preferred label height
@@ -119,23 +119,18 @@ def bolt(x, y, h=1.5, side='F'):
 
 
 def top():
-    # v0.4 top: functional labels only, in the few clear bands (the XIAO covers its own area; the legend, pin map and
-    # product name are on the bottom). Board: XIAO on the left (RF end up, USB-C at the bottom edge).
-    # left margin: USB-C (with an arrow to the bottom edge) + version
-    text('USB-C', 1.9, 15.6, MIN, just='left', rot=90)
-    arrow(1.9, 16.0, 1.9, 16.6, head=0.5)
-    text('v0.4', 1.9, 5.6, MIN, just='right', rot=90)
-    # battery: cell type beside J3 (vertical, corridor between the XIAO and J3) + polarity under J3's pins
-    text('LiPo 1S', 26.9, 6.9, MIN, just='left', rot=90)
-    text('-', 31.6, 9.35, 1.5, just='center', bold=True)
-    text('+', 33.6, 9.35, 1.5, just='center', bold=True)
-    # buttons: label left of each switch, vertical
-    text('POWER', 27.65, 19.9, MIN, just='left', rot=90)
-    text('PAIR', 36.3, 19.4, MIN, just='left', rot=90)
-    # string terminals: B2 / B1 beside J5, A1 under J4 (the DRV8833 pins leave no room beside A2); full map on the back
-    text('B2', 62.1, 4.0, MIN, just='center', rot=90)
-    text('B1', 62.1, 7.5, MIN, just='center', rot=90)
-    text('A1', 62.8, 17.0, MIN, just='center')
+    # v0.4 top: functional labels only (the XIAO covers the left end; legend, pin map and product name are on the back).
+    # battery: polarity under J3's pins (pin 1 - at x 26.6, pin 2 + at 28.6) + cell type
+    text('-', 26.6, 9.0, 1.5, just='center', bold=True)
+    text('+', 28.6, 9.0, 1.5, just='center', bold=True)
+    text('1S', 24.3, 9.0, MIN, just='center')
+    # buttons: label above each switch, between it and the parts above
+    text('POWER', 26.0, 17.1, MIN, just='center')
+    text('PAIR', 33.9, 17.1, MIN, just='center')
+    # string terminal (pins top to bottom B2 B1 A2 A1), labels in the band between the DRV8833 and the terminal body
+    for n, y in (('B2', 6.85), ('B1', 9.39), ('A2', 11.93), ('A1', 14.47)):
+        text(n, 45.7, y, MIN, just='center')
+    text('v0.4', 47.0, 1.1, MIN)
 
 
 # ---------------------------------------------------------------- bottom -------------------------------------------
@@ -152,25 +147,27 @@ def string_icon(x0, y0, wdt, side='B'):
 
 
 def bottom():
-    S = 'B'      # bottom VIEW coordinates: u = 72 - board x (terminals on the left, the XIAO on the right)
-    text('String Light Driver', 15.6, 2.3, 1.5, S, bold=True, face=TITLE_FONT)
-    string_icon(39.0, 1.0, 10.0)
-    text('XIAO nRF54LM20A CARRIER  v0.4', 15.6, 4.6, MIN, side=S)
-    text('github.com/mrdarrengriffin', 15.6, 6.5, side=S)
-    text('1S 3.7V LiPo ONLY  JST-PH 1=- 2=+', 15.6, 8.4, MIN, side=S)
-    # terminal map beside the THT pads (bottom view: pads at u 5.29) + wiring legend
-    for n, y in (('B2', 4.0), ('B1', 7.5), ('A2', 11.0), ('A1', 14.5)):
-        text(n, 8.9, y, MIN, side=S, just='left')
-    text('2-WIRE: A1+A2 OR B1+B2', 9.5, 16.4, MIN, side=S)
-    text('3-WIRE: COM=A1  SETS=B1+B2', 9.5, 18.1, MIN, side=S)
+    S = 'B'      # bottom VIEW coordinates: u = 54 - board x (terminal on the left, the XIAO's USB-C end on the right)
+    text('String Light Driver', 11.0, 2.3, 1.5, S, bold=True, face=TITLE_FONT)
+    string_icon(33.0, 1.0, 9.0)
+    text('XIAO nRF54LM20A CARRIER  v0.4', 11.0, 4.4, MIN, side=S)
+    text('github.com/mrdarrengriffin', 11.0, 5.9, MIN, side=S)
+    text('1S 3.7V LiPo ONLY  JST-PH 1=- 2=+', 11.0, 8.6, MIN, side=S)
+    text('2-WIRE: A1+A2 OR B1+B2', 8.6, 10.6, MIN, side=S)
+    text('3-WIRE: COM=A1  SETS=B1+B2', 8.6, 12.3, MIN, side=S)
+    # terminal map beside the THT pads (bottom view: pads at u 3.65)
+    for n, y in (('B2', 6.85), ('B1', 9.39), ('A2', 11.93), ('A1', 14.47)):
+        text(n, 5.3, y + (0.5 if n == 'B2' else 0), MIN, side=S)   # B2 dodges the BAT test pad
     # test pads (bottom side), named by function
-    for n, y in (('GND', 6.6), ('3V3', 8.6), ('SWDIO', 10.6), ('SWCLK', 12.6), ('RST', 14.6)):
-        text(n, 68.6 - tw(n, MIN), y, MIN, side=S)
-    text('VBUS', 61.9 - tw('VBUS', MIN), 20.4, MIN, side=S)
-    text('BAT', 27.0, 10.0, MIN, side=S, just='left')
-    text('VM', 29.0, 13.2, MIN, side=S, just='left')
-    text('NTC', 52.4, 9.6, MIN, side=S, just='left')
-
+    text('BAT', 6.0, 4.6, MIN, side=S)
+    text('VM', 21.4, 16.6, MIN, side=S)
+    text('NTC', 31.4, 7.3, MIN, side=S)
+    for n, x, y0, up in (('5V', 1.6, 3.4, True), ('3V3', 6.9, 3.4, True), ('CLK', 2.0, 7.0, False),
+                         ('GND', 4.4, 7.0, False), ('DIO', 2.0, 15.7, False), ('RST', 4.4, 15.7, False)):
+        u = W - x
+        L = tw(n, MIN)
+        yc = y0 - L / 2 if up else y0 + L / 2
+        text(n, u, yc, MIN, side=S, just='center', rot=90)
 
 
 STACKUP = '''(stackup

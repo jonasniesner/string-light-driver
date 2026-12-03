@@ -25,58 +25,54 @@ PCB = os.path.join(HERE, NAME + '.kicad_pcb')
 FPDIR = '/usr/share/kicad/footprints'
 FREEROUTING = os.path.expanduser('~/.local/share/freerouting/freerouting-2.1.0.jar')
 OX, OY = 100.0, 100.0          # board origin on the KiCad sheet
-W, H = 72.0, 21.3              # board size: H = the XIAO's length (20.95) + 0.33 mm so its RF-end pads clear the edge
-XC, YC = 14.5, 10.8            # XIAO centre; rotation 270: USB-C (+X of the footprint) points down (+Y)
+W, H = 54.0, 21.2              # shrunk from 72 x 21.3: 2.54 mm screw terminal, 4.2 x 3.2 mm buttons, 2 holes, tighter placement
+XC, YC = 10.48, 10.6           # XIAO centre; rotation 180: USB-C (+X of the footprint) at the left edge, RF end at x ~21
 
 PLACE = {   # ref: (x, y, rotation, side)
-    'MOD1': (XC, YC, 270, 'F'),
-    # fan-out corridor right of the XIAO: NTC divider (by the cell), status LED
-    'TH1': (25.6, 8.26, 0, 'F'),
-    'R2': (25.6, 9.53, 0, 'F'),
-    'R7': (25.5, 19.0, 0, 'F'),
-    'D2': (25.6, 20.4, 180, 'F'),
-    # left margin: power-button sense diode
-    'D1': (3.9, 8.4, 90, 'F'),
-    # top edge: LiPo JST-PH (latch to the edge), then the battery chain: Q1, U6 detector, R1/C6, Q2, PTC, C9
-    'J3': (32.6, 4.95, 0, 'F'),
-    'Q1': (39.6, 2.3, 90, 'F'),
-    'U6': (39.6, 6.6, 90, 'F'),
-    'R1': (42.2, 6.6, 90, 'F'),
-    'C6': (43.3, 6.6, 90, 'F'),
-    'Q2': (45.9, 2.3, 90, 'F'),
-    'F1': (47.2, 6.7, 0, 'F'),
-    'C9': (50.2, 2.3, 90, 'F'),
-    # boost from BAT_P (middle band)
-    'L1': (30.6, 12.0, 0, 'F'),
-    'U2': (34.4, 12.0, 180, 'F'),
-    'C7': (34.2, 14.55, 0, 'F'),
-    'C1': (37.4, 10.2, 0, 'F'),
-    'R11': (37.0, 12.5, 180, 'F'),
-    'R12': (37.0, 13.55, 0, 'F'),
-    'R10': (39.3, 12.9, 270, 'F'),
-    'D4': (49.0, 11.5, 90, 'F'),
-    'C2': (51.6, 11.5, 90, 'F'),
-    'C3': (51.6, 14.25, 270, 'F'),
-    # DRV8833 (pins 1-8 face the terminals) + its caps, sense resistors, ESD
-    'U1': (59.0, 11.8, 180, 'F'),
-    'C4': (54.2, 11.25, 270, 'F'),
-    'C5': (54.0, 12.775, 180, 'F'),
-    'R3': (61.0, 16.6, 0, 'F'),
-    'R17': (57.5, 19.2, 180, 'F'),
-    'R18': (57.5, 17.0, 180, 'F'),
-    'U5': (64.4, 19.5, 0, 'F'),
-    'J4': (W - 5.29, 14.5, 90, 'F'),     # A1 (y 14.5), A2 (11.0)
-    'J5': (W - 5.29, 7.5, 90, 'F'),      # B1 (7.5), B2 (4.0)
-    # bottom edge: POWER + PAIR buttons
-    'SW1': (32.0, 18.45, 0, 'F'),
-    'SW2': (40.6, 18.45, 0, 'F'),
-    # M2 holes: left column beside the XIAO; top right inboard of the terminals, bottom right in the corner
-    'H1': (2.4, 2.6, 0, 'F'), 'H4': (2.4, 18.7, 0, 'F'),
-    'H2': (58.6, 2.5, 0, 'F'), 'H3': (W - 2.6, 18.9, 0, 'F'),
+    'MOD1': (XC, YC, 180, 'F'),
+    # top band: NTC divider by the cell, LiPo JST-PH (latch to the top edge), battery chain Q1, U6, R1/C6, Q2, PTC, C9
+    'TH1': (22.2, 1.8, 90, 'F'),
+    'R2': (22.2, 4.4, 90, 'F'),
+    'J3': (27.6, 4.95, 0, 'F'),
+    'Q1': (34.4, 2.3, 90, 'F'),
+    'U6': (34.4, 6.6, 90, 'F'),
+    'R1': (37.0, 6.6, 90, 'F'),
+    'C6': (38.1, 6.6, 90, 'F'),
+    'Q2': (40.7, 2.3, 90, 'F'),
+    'F1': (42.0, 6.7, 0, 'F'),
+    'C9': (45.0, 2.3, 90, 'F'),
+    # middle band: boost from BAT_P, VM TVS + caps
+    'L1': (25.35, 11.2, 0, 'F'),
+    'U2': (28.9, 11.2, 180, 'F'),
+    'C7': (28.25, 13.95, 270, 'F'),
+    'C1': (32.2, 10.0, 0, 'F'),
+    'R11': (31.9, 12.9, 180, 'F'),
+    'R12': (31.9, 11.85, 0, 'F'),
+    'R10': (34.5, 11.6, 270, 'F'),
+    'D4': (24.9, 14.6, 180, 'F'),
+    'C2': (37.2, 15.6, 0, 'F'),
+    'C3': (37.2, 17.2, 0, 'F'),
+    # DRV8833 (pins 1-8 face the terminal) + caps, sense resistors, ESD; terminal on the right edge
+    'U1': (41.0, 11.4, 180, 'F'),
+    'C4': (36.4, 10.85, 270, 'F'),
+    'C5': (36.0, 12.375, 180, 'F'),
+    'R3': (44.3, 15.4, 180, 'F'),
+    'R17': (41.0, 15.4, 180, 'F'),
+    'R18': (41.0, 17.5, 180, 'F'),
+    'U5': (46.6, 19.2, 0, 'F'),
+    'J4': (W - 3.65, 6.85, 270, 'F'),    # pins top to bottom: B2 (y 6.85), B1, A2, A1 (14.47); wires enter from the right
+    # bottom band: POWER + PAIR buttons, button-sense diode, status LED
+    'SW1': (26.0, 19.1, 0, 'F'),
+    'D1': (31.2, 16.2, 0, 'F'),
+    'SW2': (32.2, 19.1, 0, 'F'),
+    'D2': (37.2, 20.2, 180, 'F'),
+    'R7': (39.9, 20.2, 0, 'F'),
+    # 2x M2 at the right end (the XIAO fills the full height at the left end)
+    'H1': (51.6, 2.2, 0, 'F'), 'H2': (51.6, 19.1, 0, 'F'),
 }
-# test pads on the bottom side: SWD/3V3/GND column at the left edge between the holes, the rest by their parts
-TPS = {'TP6': (2.2, 10.6), 'TP7': (2.2, 12.6), 'TP8': (2.2, 14.6), 'TP5': (2.2, 6.6), 'TP3': (2.2, 8.6),
-       'TP1': (9.0, 20.4), 'TP2': (46.0, 10.0), 'TP4': (44.0, 13.2), 'TP9': (20.6, 9.6)}
+# test pads on the bottom side: SWD under the XIAO's USB end, the rest by their parts
+TPS = {'TP6': (2.0, 14.9), 'TP8': (4.4, 14.9), 'TP7': (2.0, 6.2), 'TP5': (4.4, 6.2), 'TP3': (6.9, 4.0),
+       'TP1': (1.6, 4.0), 'TP2': (47.0, 6.0), 'TP4': (33.6, 16.6), 'TP9': (23.6, 7.0)}
 for r, (x, y) in TPS.items():
     PLACE[r] = (x, y, 0, 'B')
 
@@ -155,9 +151,27 @@ def rule_area(board, name, pts, tracks=True, vias=True, pour=True, layers=(pcbne
     board.Add(z)
 
 
-# RF end of the XIAO (IPEX4 connector + matching network on the module, top edge): no copper on either layer under
-# the last ~4.2 mm of the module around the IPEX connector (x >= XC - 2.9: pads 42/43, GND + SHPHLD, stay outside).
-RF_KEEPOUT = [(XC - 2.9, 0.0), (XC + 7.0, 0.0), (XC + 7.0, 4.2), (XC - 2.9, 4.2)]
+# RF end of the XIAO (IPEX4 connector at x ~19.4, y ~11.2): no copper on either layer from x 17 to 23 (2 mm past the
+# module edge, so the cable leaves clear), between the SHPHLD and NFC pads.
+RF_KEEPOUT = [(17.0, 7.6), (23.0, 7.6), (23.0, 14.0), (17.0, 14.0)]
+
+
+def edge_keepout(board, w=0.45):
+    """No tracks/vias within 0.45 mm of the edge (the router otherwise hugs it; pads and pours are unaffected)."""
+    z = pcbnew.ZONE(board)
+    z.SetIsRuleArea(True)
+    z.SetDoNotAllowTracks(True); z.SetDoNotAllowVias(True)
+    z.SetDoNotAllowPads(False); z.SetDoNotAllowCopperPour(False); z.SetDoNotAllowFootprints(False)
+    ls = pcbnew.LSET(); ls.AddLayer(pcbnew.F_Cu); ls.AddLayer(pcbnew.B_Cu)
+    z.SetLayerSet(ls)
+    ol = z.Outline(); ol.NewOutline()
+    for x, y in ((-0.5, -0.5), (W + 0.5, -0.5), (W + 0.5, H + 0.5), (-0.5, H + 0.5)):
+        ol.Append(mm(OX + x), mm(OY + y))
+    hole = ol.NewHole()
+    for x, y in ((w, w), (W - w, w), (W - w, H - w), (w, H - w)):
+        ol.Append(mm(OX + x), mm(OY + y), 0, hole)
+    z.SetZoneName('edge keepout')
+    board.Add(z)
 
 
 def build():
@@ -205,6 +219,7 @@ def build():
         r.SetLayer(pcbnew.B_Fab if side == 'B' else pcbnew.F_Fab)
     outline(board)
     rule_area(board, 'XIAO RF end keep-out', RF_KEEPOUT)
+    edge_keepout(board)
     # DRV8833 exposed pad: 2x3 GND vias to the bottom pour
     u1 = board.FindFootprintByReference('U1')
     c = [p for p in u1.Pads() if p.GetNumber() == '17'][0].GetPosition()
@@ -223,78 +238,60 @@ def build():
 # PREVIAS: (net, (x, y)). Boost power loop, DRV8833 pin escapes, XIAO pad escapes, SWD, SHPHLD, BAT_P and VM mains.
 F, B = 'F', 'B'
 PREROUTE = [
-    # boost: SW node, VOUT -> C7, VIN <- C1, FB divider, EN escape -> R10
-    ('/BST_SW', F, 0.3, [(31.75, 12.0), (33.69, 12.0)]),
-    ('/VM', F, 0.3, [(33.69, 12.5), (33.4, 12.8), (33.25, 13.3), (33.25, 14.55)]),
-    ('/BAT_P', F, 0.3, [(35.11, 11.5), (35.7, 11.5), (36.45, 10.75), (36.45, 10.2)]),
-    ('/GND', F, 0.3, [(33.69, 11.5), (33.69, 10.45)]),
-    ('/BST_FB', F, 0.2, [(35.11, 12.5), (36.49, 12.5), (36.49, 13.55)]),
-    ('/BOOST_EN', F, 0.2, [(35.11, 12.0), (35.8, 12.0), (36.0, 11.85), (38.2, 11.85), (39.3, 12.39)]),
-    ('/VM', F, 0.3, [(37.51, 12.5), (38.2, 13.2), (38.2, 15.75)]),
-    # VM main: C7 -> D4 -> C2 -> C3, C4 -> DRV pin 12
-    ('/VM', F, 0.5, [(33.25, 14.55), (33.25, 15.75), (44.0, 15.75), (46.0, 13.75), (48.15, 13.75), (49.0, 12.9)]),
-    ('/VM', F, 0.5, [(49.0, 12.9), (51.6, 12.45), (51.6, 13.77)]),
-    ('/VM', F, 0.4, [(51.6, 12.45), (52.3, 12.0), (53.6, 11.73), (54.2, 11.73), (56.14, 11.475)]),
+    # boost power loop: SW node, VOUT -> C7, VIN <- C1, GND via at the IC; VM to the TVS and on to C2 + the DRV8833
+    ('/BST_SW', F, 0.3, [(26.5, 11.2), (28.19, 11.2)]),
+    ('/VM', F, 0.3, [(28.19, 11.7), (28.25, 13.0)]),
+    ('/BAT_P', F, 0.3, [(29.61, 10.7), (30.3, 10.7), (30.75, 10.25), (31.25, 10.0)]),
+    ('/GND', F, 0.3, [(28.19, 10.7), (27.55, 10.0)]),
+    ('/BOOST_EN', F, 0.2, [(29.61, 11.2), (34.5, 11.2), (34.5, 11.09)]),
+    ('/BST_FB', F, 0.2, [(29.61, 11.7), (30.6, 11.7), (30.8, 11.85), (31.39, 11.85), (31.39, 12.9)]),
+    ('/VM', F, 0.5, [(28.25, 13.0), (27.5, 13.75), (26.3, 14.6)]),
+    ('/VM', F, 0.5, [(28.25, 13.0), (29.6, 13.0), (30.25, 13.65), (33.6, 13.65), (35.4, 15.4), (36.25, 15.6)]),
+    ('/VM', F, 0.4, [(36.25, 15.6), (36.72, 16.1), (36.72, 17.2)]),
+    ('/VM', F, 0.4, [(35.8, 15.0), (36.25, 15.6)]),
+    ('/VM', B, 0.5, [(35.8, 15.0), (35.3, 14.5), (35.3, 11.6)]),
+    ('/VM', F, 0.3, [(35.3, 11.6), (36.4, 11.33), (36.9, 11.075), (38.14, 11.075)]),
     # DRV8833 left column: VCP, VINT, GND -> EP, inputs to vias
-    ('/VCP', F, 0.2, [(56.14, 10.825), (54.2, 10.77)]),
-    ('/VINT', F, 0.2, [(56.14, 12.775), (54.48, 12.775)]),
-    ('/GND', F, 0.3, [(56.14, 12.125), (57.8, 12.125)]),
-    ('/BIN1', F, 0.2, [(56.14, 9.525), (55.1, 9.525), (54.75, 9.0)]),
-    ('/BIN2', F, 0.2, [(56.14, 10.175), (55.0, 10.175), (54.65, 9.95)]),
-    ('/AIN2', F, 0.2, [(56.14, 13.425), (54.9, 13.425), (54.6, 13.75)]),
-    ('/AIN1', F, 0.2, [(56.14, 14.075), (55.6, 14.4), (55.6, 15.0)]),
-    # DRV8833 right column: outputs to the terminals, sense pins + BOUT2 to vias, nFAULT over the top, nSLEEP to R3
-    ('/BOUT1', F, 0.3, [(61.86, 10.175), (63.9, 10.175), (65.6, 8.4), (66.71, 7.5)]),
-    ('/BISEN', F, 0.3, [(61.86, 10.825), (63.4, 10.85)]),
-    ('/BOUT2', F, 0.3, [(61.86, 11.475), (64.3, 11.475)]),
-    ('/BOUT2', B, 0.3, [(64.3, 11.475), (64.3, 5.4), (65.7, 4.0), (66.71, 4.0)]),
-    ('/AOUT2', F, 0.3, [(61.86, 12.125), (64.6, 12.125), (65.6, 11.6), (66.71, 11.0)]),
-    ('/AISEN', F, 0.3, [(61.86, 12.775), (63.4, 12.8)]),
-    ('/AISEN', B, 0.3, [(63.4, 12.8), (63.9, 13.3), (63.9, 19.2), (59.5, 19.2)]),
-    ('/AISEN', F, 0.3, [(59.5, 19.2), (58.41, 19.2)]),
-    ('/BISEN', B, 0.3, [(63.4, 10.85), (60.6, 10.85), (60.6, 16.4), (59.5, 17.0)]),
-    ('/BISEN', F, 0.3, [(59.5, 17.0), (58.41, 17.0)]),
-    ('/AOUT1', F, 0.3, [(61.86, 13.425), (65.0, 13.425), (66.71, 14.5)]),
-    ('/nSLEEP', F, 0.2, [(61.86, 14.075), (62.6, 14.075), (63.0, 14.5), (63.0, 15.6), (61.2, 15.6), (60.49, 16.3), (60.49, 16.6)]),
-    ('/nSLEEP', F, 0.2, [(60.49, 16.3), (59.6, 15.9)]),
-    ('/nFAULT', F, 0.2, [(61.86, 9.525), (62.6, 9.525), (63.0, 9.1), (63.0, 8.3), (50.3, 8.3), (49.6, 9.0), (44.6, 9.0), (44.4, 9.2)]),
-    # XIAO right column -> fan-out vias / NTC divider / status LED
-    ('/BIN1', F, 0.2, [(22.75, 3.18), (24.7, 3.18)]),
-    ('/BIN2', F, 0.2, [(22.75, 5.72), (24.7, 5.72)]),
-    ('/NTC_SENSE', F, 0.2, [(22.75, 8.26), (25.09, 8.26), (26.11, 9.53)]),
-    ('/NTC_EN', F, 0.2, [(23.16, 9.53), (25.09, 9.53)]),
-    ('/AIN2', F, 0.2, [(22.75, 10.8), (24.7, 10.9)]),
-    ('/nSLEEP', F, 0.2, [(23.16, 12.07), (25.6, 12.07)]),
-    ('/AIN1', F, 0.2, [(22.75, 13.34), (24.7, 13.34)]),
-    ('/nFAULT', F, 0.2, [(23.16, 14.61), (25.6, 14.61)]),
-    ('/BOOST_EN', F, 0.2, [(22.75, 15.88), (24.7, 15.88)]),
-    ('/PAIR_BTN', F, 0.2, [(23.16, 17.15), (25.6, 17.15)]),
-    ('/STATUS_LED', F, 0.2, [(22.75, 18.42), (24.6, 18.42), (24.99, 19.0)]),
-    ('/LED_A', F, 0.2, [(26.01, 19.0), (24.81, 20.4)]),
-    # XIAO left column / underside: PWR_BTN -> D1, SHPHLD, SWD, 3V3, VBUS, BAT_P
-    ('/PWR_BTN', F, 0.2, [(6.25, 3.18), (4.3, 3.18), (4.3, 6.7), (3.9, 7.35)]),
-    ('/SHPHLD', F, 0.25, [(10.22, 1.55), (10.22, 3.2), (10.5, 3.9)]),
-    ('/SHPHLD', F, 0.25, [(3.9, 9.45), (3.9, 10.5)]),
-    ('/SWCLK', F, 0.2, [(13.2, 19.5), (11.3, 19.9)]),
-    ('/SWDIO', F, 0.2, [(15.73, 19.5), (17.7, 20.2)]),
-    ('/nRESET', F, 0.2, [(15.73, 16.96), (17.9, 16.96)]),
-    ('/3V3', F, 0.3, [(6.25, 13.34), (4.4, 13.34)]),
-    ('/VBUS', F, 0.3, [(6.25, 18.42), (7.6, 19.0), (7.6, 19.6)]),
-    ('/BAT_P', F, 0.6, [(15.46, 5.87), (15.46, 6.8), (17.3, 6.8)]),
-    ('/BAT_P', B, 0.6, [(17.3, 6.8), (48.6, 6.8), (48.6, 8.3)]),
-    ('/BAT_P', F, 0.6, [(48.6, 8.3), (48.6, 6.7)]),
-    ('/BAT_P', F, 0.5, [(29.45, 6.8), (29.45, 12.0)]),
-    ('/BAT_P', F, 0.4, [(36.45, 6.8), (36.45, 10.2)]),
+    ('/VCP', F, 0.2, [(38.14, 10.425), (36.4, 10.37)]),
+    ('/VINT', F, 0.2, [(38.14, 12.375), (36.48, 12.375)]),
+    ('/GND', F, 0.3, [(38.14, 11.725), (39.8, 11.725)]),
+    ('/BIN1', F, 0.2, [(38.14, 9.125), (37.2, 9.125), (36.9, 8.85)]),
+    ('/BIN2', F, 0.2, [(38.14, 9.775), (36.3, 9.775), (35.9, 9.55)]),
+    ('/AIN2', F, 0.2, [(38.14, 13.025), (36.7, 13.025), (36.3, 13.6)]),
+    ('/AIN1', F, 0.2, [(38.14, 13.675), (37.3, 13.675), (37.0, 14.0), (37.0, 14.4)]),
+    # DRV8833 right column: outputs to the terminal, sense pins to vias, BOUT2 crosses on B.Cu, nSLEEP to R3
+    ('/BOUT1', F, 0.3, [(43.86, 9.775), (48.5, 9.775), (50.35, 9.39)]),
+    ('/BISEN', F, 0.3, [(43.86, 10.425), (45.2, 10.45)]),
+    ('/BOUT2', F, 0.3, [(43.86, 11.075), (46.6, 11.075)]),
+    ('/BOUT2', B, 0.3, [(46.6, 11.075), (46.6, 7.6), (47.35, 6.85), (50.35, 6.85)]),
+    ('/AOUT2', F, 0.3, [(43.86, 11.725), (48.6, 11.725), (50.35, 11.93)]),
+    ('/AISEN', F, 0.3, [(43.86, 12.375), (45.2, 12.4)]),
+    ('/AISEN', B, 0.3, [(45.2, 12.4), (45.2, 14.6), (44.4, 15.4), (42.9, 15.4)]),
+    ('/AISEN', F, 0.3, [(42.9, 15.4), (41.91, 15.4)]),
+    ('/BISEN', B, 0.3, [(45.2, 10.45), (45.9, 11.15), (45.9, 16.8), (45.2, 17.5), (42.9, 17.5)]),
+    ('/BISEN', F, 0.3, [(42.9, 17.5), (41.91, 17.5)]),
+    ('/AOUT1', F, 0.3, [(43.86, 13.025), (47.5, 13.025), (49.0, 14.47), (50.35, 14.47)]),
+    ('/nSLEEP', F, 0.2, [(43.86, 13.675), (44.66, 13.675), (45.0, 14.0), (45.0, 15.0), (44.81, 15.4)]),
+    # BAT_P main (~1 A): XIAO BAT+ via -> B.Cu under the RF keep-out -> L1; L1 -> C1/U2 VIN on F.Cu; C1 -> B.Cu -> F1 + C9
+    ('/BAT_P', B, 0.6, [(15.4, 13.4), (16.35, 14.35), (23.4, 14.35), (24.2, 13.55), (24.2, 13.05)]),
+    ('/BAT_P', F, 0.6, [(24.2, 13.05), (24.2, 12.0)]),
+    ('/BAT_P', F, 0.5, [(24.2, 10.4), (24.2, 9.2), (31.6, 9.2), (32.2, 8.85)]),
+    ('/BAT_P', F, 0.4, [(31.25, 9.2), (31.25, 10.0)]),
+    ('/BAT_P', B, 0.6, [(32.2, 8.85), (33.05, 8.0), (43.0, 8.0)]),
+    ('/BAT_P', F, 0.6, [(43.0, 8.0), (43.4, 7.4), (43.4, 6.7)]),
+    ('/BAT_P', F, 0.4, [(43.4, 6.7), (44.0, 6.1), (45.0, 4.0), (45.0, 3.25)]),
+    # XIAO SWD pads -> vias (test pads on the bottom), BAT+ pad -> via
+    ('/SWDIO', F, 0.2, [(1.78, 11.83), (1.9, 13.3)]),
+    ('/nRESET', F, 0.2, [(4.32, 11.83), (4.3, 13.4)]),
+    ('/SWCLK', F, 0.2, [(1.78, 9.31), (1.9, 7.8)]),
+    ('/BAT_P', F, 0.6, [(15.41, 11.56), (15.4, 13.4)]),
 ]
 PREVIAS = [(n, p) for n, p in [
-    ('/GND', (33.69, 10.45)), ('/BIN1', (54.75, 9.0)), ('/BIN2', (54.65, 9.95)), ('/AIN2', (54.6, 13.75)),
-    ('/AIN1', (55.6, 15.0)), ('/BISEN', (63.4, 10.85)), ('/BOUT2', (64.3, 11.475)), ('/AISEN', (63.4, 12.8)),
-    ('/AISEN', (59.5, 19.2)), ('/BISEN', (59.5, 17.0)), ('/nSLEEP', (59.6, 15.9)), ('/nFAULT', (44.4, 9.2)),
-    ('/BIN1', (24.7, 3.18)), ('/BIN2', (24.7, 5.72)), ('/AIN2', (24.7, 10.9)), ('/nSLEEP', (25.6, 12.07)),
-    ('/AIN1', (24.7, 13.34)), ('/nFAULT', (25.6, 14.61)), ('/BOOST_EN', (24.7, 15.88)), ('/PAIR_BTN', (25.6, 17.15)),
-    ('/SHPHLD', (10.5, 3.9)), ('/SHPHLD', (3.9, 10.5)), ('/SWCLK', (11.3, 19.9)), ('/SWDIO', (17.7, 20.2)),
-    ('/nRESET', (17.9, 16.96)), ('/3V3', (4.4, 13.34)), ('/VBUS', (7.6, 19.6)), ('/BAT_P', (17.3, 6.8)),
-    ('/BAT_P', (48.6, 8.3)), ('/BAT_P', (29.45, 6.8)), ('/BAT_P', (36.45, 6.8))]]
+    ('/GND', (27.55, 10.0)), ('/VM', (35.8, 15.0)), ('/VM', (35.3, 11.6)), ('/BIN1', (36.9, 8.85)),
+    ('/BIN2', (35.9, 9.55)), ('/AIN2', (36.3, 13.6)), ('/AIN1', (37.0, 14.4)), ('/BISEN', (45.2, 10.45)),
+    ('/BOUT2', (46.6, 11.075)), ('/AISEN', (45.2, 12.4)), ('/AISEN', (42.9, 15.4)), ('/BISEN', (42.9, 17.5)),
+    ('/SWDIO', (1.9, 13.3)), ('/nRESET', (4.3, 13.4)), ('/SWCLK', (1.9, 7.8)), ('/BAT_P', (15.4, 13.4)),
+    ('/BAT_P', (24.2, 13.05)), ('/BAT_P', (32.2, 8.85)), ('/BAT_P', (43.0, 8.0))]]
 
 
 def preroute(board):
@@ -333,8 +330,8 @@ def route(board):
     dsn, ses = os.path.join(work, NAME + '.dsn'), os.path.join(work, NAME + '.ses')
     assert pcbnew.ExportSpecctraDSN(board, dsn), 'DSN export failed'
     r = subprocess.run(['java', '-jar', FREEROUTING, '-de', dsn, '-do', ses, '-host', 'KiCad,9.0', '--gui.enabled=false',
-                        '--router.max_passes=300', '--router.job_timeout=00:10:00', '--router.optimizer.max_passes=10'],
-                       capture_output=True, text=True, timeout=1800)
+                        '--router.max_passes=200', '--router.job_timeout=00:12:00', '--router.optimizer.max_passes=4'],
+                       capture_output=True, text=True, timeout=1500)
     print(r.stdout[-800:], r.stderr[-800:])
     assert os.path.exists(ses), 'no SES from Freerouting'
     os.makedirs(os.path.join(HERE, 'route'), exist_ok=True)

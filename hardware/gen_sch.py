@@ -36,7 +36,8 @@ FP = {
     'HTSSOP16': 'string-light-driver:HTSSOP-16-1EP_4.4x5mm_P0.65mm_EP2.46x5mm_Mask2.46x2.31mm',
     'JSTPH': 'Connector_JST:JST_PH_B2B-PH-SM4-TB_1x02-1MP_P2.00mm_Vertical',
     'TB35': 'string-light-driver:TerminalBlock_KF350-3.5-2P_Stackable',
-    'TACT': 'Button_Switch_SMD:SW_Push_1P1T_XKB_TS-1187A',
+    'TACT': 'Button_Switch_SMD:SW_SPST_PTS810',
+    'TB254': 'TerminalBlock_Phoenix:TerminalBlock_Phoenix_MPT-0,5-4-2.54_1x04_P2.54mm_Horizontal',
     'XIAO': 'string-light-driver:XIAO_nRF54LM20A_SMD',
     'TP1': 'TestPoint:TestPoint_Pad_D1.0mm',
     'M2': 'MountingHole:MountingHole_2.2mm_M2',
@@ -44,14 +45,14 @@ FP = {
 
 # XIAO nRF54LM20A module pads (xiao_fp.py): pad -> (name, net). None = no connect.
 XIAO_PADS = {
-    '1': ('D0/P1.00', 'STATUS_LED'), '2': ('D1/P1.31', 'BOOST_EN'), '3': ('D2/P1.30', 'AIN1'), '4': ('D3/P1.29', 'AIN2'),
-    '5': ('D4/P1.03/A7', 'NTC_SENSE'), '6': ('D5/P1.07', 'BIN2'), '7': ('D6/P1.08/TX', 'BIN1'),
-    '8': ('D7/P1.09/RX', 'PWR_BTN'), '9': ('D8/P1.04', None), '10': ('D9/P1.05', None),
+    '1': ('D0/P1.00', 'PAIR_BTN'), '2': ('D1/P1.31', 'STATUS_LED'), '3': ('D2/P1.30', 'BOOST_EN'), '4': ('D3/P1.29', 'AIN1'),
+    '5': ('D4/P1.03', 'AIN2'), '6': ('D5/P1.07', 'BIN2'), '7': ('D6/P1.08/TX', 'BIN1'),
+    '8': ('D7/P1.09/RX', 'PWR_BTN'), '9': ('D8/P1.04/A6', 'NTC_SENSE'), '10': ('D9/P1.05', None),
     '11': ('D10/P1.06', None), '12': ('3V3', '3V3'), '13': ('GND', 'GND'), '14': ('VBUS', 'VBUS'),
     '15': ('D11/P3.00', None), '16': ('D12/P3.01', None), '17': ('D13/P3.02', None), '18': ('D14/P3.03', None),
     '19': ('D15/P3.04', None), '20': ('D16/P3.05', None), '21': ('D17/P3.06', None), '22': ('D18/P3.07', None),
-    '23': ('D19/P0.00', 'PAIR_BTN'), '24': ('D20/P0.01', 'nFAULT'), '25': ('D21/P0.02', 'nSLEEP'), '26': ('D22/P0.03', 'NTC_EN'),
-    '27': ('D23/P0.04', None), '28': ('D24/P0.05', None), '29': ('D25/P3.09', None), '30': ('D26/P3.10', None),
+    '23': ('D19/P0.00', None), '24': ('D20/P0.01', 'nFAULT'), '25': ('D21/P0.02', 'nSLEEP'), '26': ('D22/P0.03', None),
+    '27': ('D23/P0.04', None), '28': ('D24/P0.05', None), '29': ('D25/P3.09', 'NTC_EN'), '30': ('D26/P3.10', None),
     '31': ('D27/P3.11', None), '32': ('SWDIO', 'SWDIO'), '33': ('SWCLK', 'SWCLK'), '34': ('nRESET', 'nRESET'),
     '35': ('GND', 'GND'), '36': ('SAMD11_SWDIO', None), '37': ('SAMD11_SWCLK', None), '38': ('SAMD11_nRST', None),
     '39': ('3V3', None), '40': ('BAT+', 'BAT_P'), '41': ('BAT-', 'GND'), '42': ('GND', 'GND'),
@@ -86,12 +87,12 @@ PARTS = [
     ('MOD1', 'string-light-driver:XIAO_nRF54LM20A', 'Seeed XIAO nRF54LM20A', 'XIAO', '', 9.90, (228.6, 88.9),
      {k: v[1] for k, v in XIAO_PADS.items()}, 'Seeed Studio XIAO nRF54LM20A (no headers), hand-placed or via Seeed Fusion'),
     # --- Power (ship mode) + pair buttons, status LED ----------------------------------------------------------------
-    ('SW1', 'Switch:SW_Push', 'POWER (SHPHLD)', 'TACT', 'C318884', 0.0197, (317.5, 50.8),
-     {'1': 'SHPHLD', '2': 'GND'}, 'TS-1187A-B-A-B'),
+    ('SW1', 'Switch:SW_Push', 'POWER (SHPHLD)', 'TACT', 'C221895', 0.3001, (317.5, 50.8),
+     {'1': 'SHPHLD', '2': 'GND'}, 'C&K PTS810SJG250SMTRLFS'),
     ('D1', 'Device:D', '1N4148WS', 'SOD323', 'C2128', 0.0097, (317.5, 68.58),
      {'1': 'SHPHLD', '2': 'PWR_BTN'}, '1N4148WS'),
-    ('SW2', 'Switch:SW_Push', 'PAIR', 'TACT', 'C318884', 0.0197, (317.5, 88.9),
-     {'1': 'PAIR_BTN', '2': 'GND'}, 'TS-1187A-B-A-B'),
+    ('SW2', 'Switch:SW_Push', 'PAIR', 'TACT', 'C221895', 0.3001, (317.5, 88.9),
+     {'1': 'PAIR_BTN', '2': 'GND'}, 'C&K PTS810SJG250SMTRLFS'),
     ('R7', 'Device:R', '1k', 'R0402', 'C11702', 0.0011, (309.88, 114.3),
      {'1': 'STATUS_LED', '2': 'LED_A'}, '0402WGF1001TCE'),
     ('D2', 'Device:LED', 'RED', 'LED0603', 'C2286', 0.0073, (330.2, 121.92),
@@ -134,10 +135,9 @@ PARTS = [
      {'1': 'VINT', '2': 'GND'}, 'CL05A225MQ5NSNC'),
     ('R3', 'Device:R', '100k', 'R0402', 'C25741', 0.004, (160.02, 205.74),
      {'1': 'nSLEEP', '2': 'GND'}, '0402WGF1003TCE'),
-    ('J4', 'Connector:Screw_Terminal_01x02', 'OUT A (A1 A2)', 'TB35', 'C474892', 0.097, (279.4, 185.42),
-     {'1': 'AOUT1', '2': 'AOUT2'}, 'KF350-3.5-2P'),
-    ('J5', 'Connector:Screw_Terminal_01x02', 'OUT B (B1 B2)', 'TB35', 'C474892', 0.097, (279.4, 200.66),
-     {'1': 'BOUT1', '2': 'BOUT2'}, 'KF350-3.5-2P'),
+    # one 4-pole 2.54 mm rising-clamp screw terminal (Dinkle DB125 = Phoenix MPT 0,5 footprint), pin 1 at the top
+    ('J4', 'Connector:Screw_Terminal_01x04', 'STRINGS B2 B1 A2 A1', 'TB254', 'C918122', 0.2803, (279.4, 190.5),
+     {'1': 'BOUT2', '2': 'BOUT1', '3': 'AOUT2', '4': 'AOUT1'}, 'DB125-2.54-4P-GN-S'),
     ('U5', 'Power_Protection:SRV05-4', 'SRV05-4', 'SOT236', 'C2972082', 0.0362, (243.84, 233.68),
      {'1': 'AOUT1', '3': 'AOUT2', '4': 'BOUT1', '6': 'BOUT2', '5': 'VM', '2': 'GND'}, 'SRV05-4'),
 ] + [('TP%d' % i, 'Connector:TestPoint', lbl, 'TP1', '', None, (309.88 + 12.7 * ((i - 1) % 5), 165.1 + 17.78 * ((i - 1) // 5)),
@@ -146,8 +146,6 @@ PARTS = [
      ('SWDIO', 'SWDIO'), ('SWCLK', 'SWCLK'), ('nRESET', 'RST'), ('NTC_SENSE', 'NTC')], 1)] + [
     ('H1', 'Mechanical:MountingHole', 'M2', 'M2', '', None, (309.88, 220.98), {}, 'M2 hole'),
     ('H2', 'Mechanical:MountingHole', 'M2', 'M2', '', None, (325.12, 220.98), {}, 'M2 hole'),
-    ('H3', 'Mechanical:MountingHole', 'M2', 'M2', '', None, (340.36, 220.98), {}, 'M2 hole'),
-    ('H4', 'Mechanical:MountingHole', 'M2', 'M2', '', None, (355.6, 220.98), {}, 'M2 hole'),
 ]
 
 # PWR_FLAGs: nets fed only through passive pins (connectors / FETs / fuse / module) or the DRV's own VINT regulator.
@@ -161,25 +159,25 @@ TEXTS = [
      'Q2 on; VIN > 4.5 V + 5 % hysteresis (~4.73 V) -> OUT = VIN -> Q2 off. 1S (<= 4.35 V) passes, 2S (>= 6 V) is blocked.\n'
      'C6 holds Q2 Vgs = 0 at plug-in (2S never conducts during U6 30 us response); R1 x C6 = 100 ms soft start for 1S.\n'
      'F1 1.5 A PTC (after the OVP: it never sees 2S) feeds BAT_P = XIAO BAT+ pad (nPM1300 VBAT) + the boost.\n'
-     'TH1 10k NTC by the cell: R2 from NTC_EN (D11) -> NTC_SENSE (D10/A4). Firmware blocks charging < 0 C / > 45 C.'),
+     'TH1 10k NTC by the cell: R2 from NTC_EN (P3.09) -> NTC_SENSE (D8/A6). Firmware blocks charging < 0 C / > 45 C.'),
     ((190.5, 17.78), 'XIAO nRF54LM20A SOLDERED FLAT (castellated + underside pads, reflowed).\n'
      'Its nPM1300 charges the cell (32-800 mA, set over TWI), makes 3V3, and is the fuel gauge.\n'
      'SHPHLD (pad 43) = ship-mode wake: POWER button. VBUS (pin 14) = test point only.\n'
      'SWD (pads 32/33/34) -> test pads. Unused pads (NFC, SAMD11, D12-D27) left open.\n'
      'External 2.4 GHz antenna on the module IPEX4 connector (keep-out under the module RF end).'),
     ((294.64, 22.86), 'POWER = SW1 to SHPHLD: press to leave ship mode (on). Firmware: hold 3 s -> ship mode (off,\n'
-     '< 1 uA board + module); USB still wakes and charges. D1 lets firmware read the button on D9\n'
+     '< 1 uA board + module); USB still wakes and charges. D1 lets firmware read the button on D7\n'
      '(internal pull-up; SHPHLD sits at VBAT, D1 reverse-biased when released).\n'
-     'PAIR = SW2 on D7 (internal pull-up). Status LED red on D6 (TX).'),
+     'PAIR = SW2 on D0 (internal pull-up). Status LED red on D1.'),
     ((20.32, 147.32), 'VM = 4.71 V BOOST FROM BAT_P, ON ONLY WHILE LIT. U2 TPS61023: VOUT = 0.595 x (1 + 470k/68k) = 4.71 V\n'
-     '(fresh 3xAA), true output disconnect when EN low (0.1 uA). BOOST_EN = D5 + R10 pull-down.\n'
+     '(fresh 3xAA), true output disconnect when EN low (0.1 uA). BOOST_EN = D2 + R10 pull-down.\n'
      'D4 SMF5.0A TVS on VM. VM = 0 V when off, so the TVS and string ESD draw nothing at idle.\n'
      'The cell runs the strings directly (not through the nPM1300): firmware cuts the lights at 3.3 V (nPM1300 ADC).'),
     ((165.1, 147.32), 'DRV8833: VM 10 uF + 100 nF, VCP 10 nF to VM, VINT 2.2 uF. xISEN -> R17/R18 0R68 to GND: chopping\n'
      'at 200 mV / 0.68R = 294 mA per bridge (235-353 mA). nSLEEP pulled down (R3). nFAULT open drain (D8 pull-up).\n'
-     'U5 SRV05-4 ESD on A1 A2 B1 B2. J4 + J5 = one 4-way strip A1 A2 B1 B2.\n'
+     'U5 SRV05-4 ESD on A1 A2 B1 B2. J4 = 4-pole 2.54 mm screw terminal, top to bottom B2 B1 A2 A1.\n'
      '2-wire: A1+A2 or B1+B2. 3-wire: COM = A1, SETS = B1 + B2.'),
-    ((304.8, 152.4), 'TEST POINTS (bring-up, SWD) + 4x M2 HOLES.'),
+    ((304.8, 152.4), 'TEST POINTS (bring-up, SWD) + 2x M2 HOLES (right end).'),
 ]
 
 # (ref dx, dy, value dx, dy, justify) per symbol, so text clears the pin labels
@@ -189,7 +187,7 @@ TEXTPOS = {
     'Device:Polyfuse': (2.54, -1.27, 2.54, 1.27, 'left'), 'Device:Thermistor_NTC': (3.81, -1.27, 3.81, 1.27, 'left'),
     'Transistor_FET:Q_PMOS_GSD': (6.35, -1.27, 6.35, 1.27, 'left'),
     'Device:LED': (0, -3.81, 0, 3.81, ''), 'Device:D_Zener': (0, -3.81, 0, 3.81, ''), 'Device:D': (0, -3.81, 0, 3.81, ''),
-    'Connector_Generic:Conn_01x02': (0, -3.81, 0, 5.08, ''), 'Connector:Screw_Terminal_01x02': (0, -3.81, 0, 5.08, ''),
+    'Connector_Generic:Conn_01x02': (0, -3.81, 0, 5.08, ''), 'Connector:Screw_Terminal_01x02': (0, -3.81, 0, 5.08, ''), 'Connector:Screw_Terminal_01x04': (0, -6.35, 0, 7.62, ''),
     'Switch:SW_Push': (0, -3.81, 0, 3.81, ''), 'Driver_Motor:DRV8833PWP': (-10.16, -19.05, 0, 21.59, ''),
     'power:PWR_FLAG': (0, -6.35, 0, -5.08, ''),
     'string-light-driver:TPS61023': (2.54, -11.43, 8.89, 8.89, 'left'),
