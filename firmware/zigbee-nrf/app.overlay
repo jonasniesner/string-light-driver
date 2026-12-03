@@ -1,0 +1,28 @@
+/* Common to every variant: RRAM layout, Zigbee timer, nPM1300 charger for a 2000 mAh LiPo. The pins are in
+ * variants/<variant>.overlay. */
+#include "dts/sld_partitions.dtsi"
+
+/ {
+	chosen {
+		zephyr,code-partition = &slot0_partition;
+		zephyr,ieee802154 = &ieee802154;
+		ncs,zigbee-timer = &timer23;
+	};
+};
+
+&timer23 {
+	status = "okay";
+};
+
+/* 2000 mAh 1S LiPo: 500 mA (0.25 C) charge, 4.20 V; the XIAO's 10 k NTC (beta 3380) gates charging by temperature
+ * (JEITA: reduced current / voltage when cool / warm, off when cold / hot; nPM1300 defaults). */
+&pmic_charger {
+	current-microamp = <500000>;
+	term-microvolt = <4200000>;
+	term-warm-microvolt = <4000000>;
+	dischg-limit-microamp = <1000000>;
+	vbus-limit-microamp = <500000>;
+	thermistor-ohms = <10000>;
+	thermistor-beta = <3380>;
+	charging-enable;
+};

@@ -1,0 +1,299 @@
+// String Light Driver, Zigbee build for the Seeed XIAO nRF54LM20A (README.md). Same behaviour as the ESP32-C6 build
+// (firmware/zigbee): dimmable light with 2 s fades, 24 effects, effect speed, auto-off, identify / join = 3 flashes,
+// Sleepy End Device, Zigbee OTA. Plus the nPM1300 (battery %, charging) and, on solar boards, dusk mode.
+//
+// Threads: the ZBOSS thread (zigbee.c callbacks -> app_*), the light thread below (fades, effects, PWM; sleeps
+// between effect frames and indefinitely at a static brightness, so the CPU idles while the PWM keeps running), the
+// system workqueue (power.c readings, auto-off, button).
+#include <math.h>
+#include <zephyr/kernel.h>
+#include <zephyr/logging/log.h>
+#include <zephyr/random/random.h>
+#include <app_version.h>
+
+#include <ram_pwrdn.h>
+
+#include "app.h"
+#include "board.h"
+#include "power.h"
+#include "settings.h"
+#include "sld/autooff.h"
+#include "sld/fx.h"
+#include "sld/light.h"
+#include "sld/zattr.h"
+#include "zigbee.h"
+
+LOG_MODULE_REGISTER(sld, CONFIG_SLD_LOG_LEVEL);
+
+#define NOUT BOARD_OUTPUTS
+#define TICK_MS 10
+
+sld_state_t g = {
+    .out = {{.level = 254, .cells = 3}, {.level = 254, .cells = 3}},
+    .speed = 1,
+    .autooff_h = 6,
+    .bat_cap = 1,
+    .switch_on = true,
+    .vbus_limit_ma = CONFIG_SLD_VBUS_LIMIT_MA,
+};
+
+static K_SEM_DEFINE(s_kick, 0, 1);
+void light_kick(void) { k_sem_give(&s_kick); }
+
+bool app_any_on(void) {
+  for (int o = 0; o < NOUT; o++)
+    if (g.out[o].on) return true;
+  return false;
+}
+
+// ---- auto-off ---------------------------------------------------------------------------------------------------------
+static sld_autooff_t s_autooff;
+static void autooff_work(struct k_work *w) {
+  ARG_UNUSED(w);
+  if (sld_autooff_expired(&s_autooff, k_uptime_get())) {
+    LOG_INF("auto-off: time is up");
+    app_set_on(-1, false);
+  }
+}
+static K_WORK_DELAYABLE_DEFINE(s_autooff_work, autooff_work);
+static void autooff_restart(void) {
+  sld_autooff_restart(&s_autooff, app_any_on(), g.autooff_h, k_uptime_get());
+  const int64_t left = sld_autooff_remaining_ms(&s_autooff, k_uptime_get());
+  if (left < 0) k_work_cancel_delayable(&s_autooff_work);
+  else k_work_reschedule(&s_autooff_work, K_MSEC(left));
+}
+
+// ---- light state (ZBOSS thread) ---------------------------------------------------------------------------------------
+void app_on_changed(int o, bool on) {
+  sld_out_t *s = &g.out[o];
+  if (on && (g.cutoff || !g.switch_on)) {   // refused: battery cut-off or the power switch is OFF
+    LOG_WRN("light %c: On refused (%s)", 'A' + o, g.cutoff ? "battery low" : "switch off");
+    zigbee_set_onoff(o, false);
+    on = false;
+  }
+  if (on == s->on) return;
+  const bool was_any = app_any_on();
+  s->on = on;
+  if (on) s->fx_restart = true;
+  else sld_settings_save_u32(o ? "level1" : "level0", s->level);   // remembered for the next boot
+  if (!on) power_lights_off_by_user();
+  if (was_any != app_any_on()) zigbee_set_poll(app_any_on());
+  autooff_restart();
+  LOG_INF("light %c %s (level %u, effect %d %s)", 'A' + o, on ? "ON" : "OFF", s->level, s->effect,
+          fx_name(s->effect));
+  light_kick();
+}
+
+void app_level_changed(int o, uint8_t level) {
+  g.out[o].level = level ? level : 1;
+  light_kick();
+}
+
+void app_set_on(int o, bool on) {
+  for (int i = 0; i < NOUT; i++) {
+    if (o >= 0 && i != o) continue;
+    zigbee_set_onoff(i, on);
+    app_on_changed(i, on);
+  }
+}
+
+float app_ao_written(uint8_t ep, float in) {
+  const float v = sld_ao_apply(ep, NOUT, in);
+  char key[12];
+  switch (ep) {
+    case SLD_EP_EFFECT:
+#if BOARD_OUTPUTS > 1
+    case SLD_EP_EFFECT_B:
+#endif
+    {
+      const int e = (int) v;
+      const int oo = ep == SLD_EP_EFFECT ? 0 : 1;
+      if (e != g.out[oo].effect) {
+        g.out[oo].effect = e;
+        g.out[oo].fx_restart = true;
+        snprintk(key, sizeof key, "effect%d", oo);
+        sld_settings_save_u32(key, e);
+      }
+      LOG_INF("effect %c %d: %s", 'A' + oo, e, fx_name(e));
+    } break;
+    case SLD_EP_SPEED:
+      g.speed = v;
+      sld_settings_save_float("speed", v);
+      break;
+    case SLD_EP_AUTOOFF:
+      g.autooff_h = v;
+      sld_settings_save_float("autooff", v);
+      autooff_restart();
+      break;
+#if BOARD_OUTPUTS > 1
+    case SLD_EP_CELLS_A:
+    case SLD_EP_CELLS_B: {
+      const int o = sld_out_of_ep(ep, NOUT);
+      g.out[o].cells = (uint8_t) v;
+      snprintk(key, sizeof key, "cells%d", o);
+      sld_settings_save_u32(key, (uint32_t) v);
+      LOG_INF("string %c: type %d (cap %.2f)", 'A' + o, (int) v,
+              (double) sld_out_cap(g.out[o].cells, true, CONFIG_SLD_MAX_POWER_PCT));
+    } break;
+    case SLD_EP_WIRING:
+      g.wiring = (sld_wiring_t) v;
+      sld_settings_save_u32("wiring", (uint32_t) v);
+      break;
+#endif
+    case SLD_EP_DUSK:
+      g.dusk = v > 0;
+      sld_settings_save_u32("dusk", g.dusk);
+      LOG_INF("dusk mode %s", g.dusk ? "on" : "off");
+      break;
+#if BOARD_OUTPUTS == 1
+    case SLD_EP_USB_LIMIT:
+      g.vbus_limit_ma = (int) v;
+      sld_settings_save_u32("vbuslim", (uint32_t) v);
+      power_apply_vbus_limit();
+      break;
+#endif
+    default:
+      break;
+  }
+  light_kick();
+  return v;
+}
+
+// ---- identify / join flash ----------------------------------------------------------------------------------------------
+static atomic_t s_flash_start_ms = ATOMIC_INIT(-1);
+static int32_t flash_elapsed(void) {
+  const atomic_val_t t0 = atomic_get(&s_flash_start_ms);
+  if (t0 < 0) return -1;
+  const int64_t e = k_uptime_get() - t0;
+  return sld_flash_done((uint32_t) e) ? -1 : (int32_t) e;
+}
+void app_flash(const char *why) {
+  if (flash_elapsed() >= 0) return;   // one run at a time: the several ways an Identify arrives never double it
+  atomic_set(&s_flash_start_ms, (atomic_val_t) k_uptime_get());
+  LOG_INF("flash x%d (%s)", SLD_FLASH_COUNT, why);
+  light_kick();
+}
+void app_identify_stop(void) { atomic_set(&s_flash_start_ms, -1); light_kick(); }
+
+// ---- pairing LED ------------------------------------------------------------------------------------------------------
+static void pairing_blink(struct k_timer *t) {
+  static bool lit;
+  lit = !lit;
+  board_led_pairing(lit);
+}
+static K_TIMER_DEFINE(s_pairing_timer, pairing_blink, NULL);
+void app_pairing_led(bool pairing) {
+  if (pairing) {
+    if (k_timer_remaining_get(&s_pairing_timer) == 0) k_timer_start(&s_pairing_timer, K_MSEC(250), K_MSEC(250));
+  } else {
+    k_timer_stop(&s_pairing_timer);
+    board_led_pairing(false);
+  }
+}
+
+// ---- button: short press = toggle, hold 5 s = factory reset ---------------------------------------------------------------
+static int64_t s_press_ms = -1;
+static void button_work(struct k_work *w);
+static K_WORK_DELAYABLE_DEFINE(s_button_work, button_work);
+static void button_work(struct k_work *w) {
+  ARG_UNUSED(w);
+  const int64_t now = k_uptime_get();
+  if (board_button_pressed()) {
+    if (s_press_ms < 0) s_press_ms = now;
+    if (now - s_press_ms >= 5000) {
+      LOG_WRN("button held 5 s: factory reset");
+      for (int i = 0; i < 10; i++) { board_led_pairing(i & 1); k_msleep(60); }
+      zigbee_factory_reset();
+      s_press_ms = INT64_MAX / 2;   // ignore the rest of this press
+      return;
+    }
+    k_work_reschedule(&s_button_work, K_MSEC(50));
+    return;
+  }
+  if (s_press_ms >= 0) {
+    const int64_t held = now - s_press_ms;
+    if (held > 30 && held < 1500) app_set_on(-1, !g.out[0].on);   // all outputs follow output A
+  }
+  s_press_ms = -1;
+}
+static void button_isr(void) { k_work_reschedule(&s_button_work, K_MSEC(20)); }
+static void sense_isr(void) { power_kick(); }
+
+// ---- light thread ---------------------------------------------------------------------------------------------------
+static void light_thread(void *a, void *b, void *c) {
+  float gain[2] = {0}, lv[2] = {1, 1};
+  bool awake = false;
+  int64_t last = k_uptime_get();
+  for (;;) {
+    const int32_t flash = flash_elapsed();
+    if (!awake && !app_any_on() && flash < 0) {
+      k_sem_take(&s_kick, K_FOREVER);   // idle: the CPU sleeps until something changes
+      last = k_uptime_get();
+      continue;
+    }
+    if (!awake) {
+      board_wake(true);
+      awake = true;
+      for (int o = 0; o < NOUT; o++) lv[o] = sld_level01(g.out[o].level);
+    }
+    const int64_t now = k_uptime_get();
+    uint32_t dt = (uint32_t) MIN(now - last, 1000);
+    last = now;
+
+    float duty[2] = {0, 0};
+    bool all_dark = true, moving = false;
+    uint32_t next_ms = UINT32_MAX;
+    for (int o = 0; o < NOUT; o++) {
+      sld_out_t *s = &g.out[o];
+      const float cap = sld_out_cap(s->cells, BOARD_HAS_STRING_TYPES, CONFIG_SLD_MAX_POWER_PCT);
+      if (s->fx_restart) {
+        s->fx_restart = false;
+        fx_start(&s->fx, s->effect);
+      }
+      gain[o] = sld_fade_step(gain[o], s->on, dt, CONFIG_SLD_ONOFF_FADE_MS);
+      // the stack steps CurrentLevel during Level Control transitions: smooth the steps (tau ~60 ms)
+      const float target = sld_level01(s->level);
+      lv[o] += (target - lv[o]) * fminf(1, 0.015f * dt);
+      if (fabsf(target - lv[o]) < 0.001f) lv[o] = target;
+      else moving = true;
+      if (gain[o] != (s->on ? 1.0f : 0.0f)) moving = true;
+      if (s->on || gain[o] > 0) all_dark = false;
+      if (flash >= 0) {   // identify / joined: full on / off, effect clock frozen so the effect resumes in place
+        duty[o] = sld_flash_lit((uint32_t) flash) ? cap * g.bat_cap : 0;
+        continue;
+      }
+      bool done = false;
+      float v = 1;
+      if (s->effect && (s->on || gain[o] > 0)) {
+        v = fx_step(&s->fx, dt, g.speed, &done);
+        next_ms = MIN(next_ms, fx_ms_to_next_frame(&s->fx));
+      }
+      if (done && s->on) app_set_on(o, false);   // Sunset finished (stays selected: next On runs it again)
+      duty[o] = sld_duty(gain[o], lv[o], v, cap, g.bat_cap, g.switch_on);
+    }
+    board_drive(duty, g.wiring);
+
+    if (flash < 0 && all_dark) {   // fade-out finished: driver to sleep
+      board_wake(false);
+      awake = false;
+      continue;
+    }
+    if (flash >= 0 || moving) next_ms = TICK_MS;
+    k_sem_take(&s_kick, next_ms == UINT32_MAX ? K_FOREVER : K_MSEC(MAX(next_ms, 1)));
+  }
+}
+K_THREAD_DEFINE(s_light_tid, 2048, light_thread, NULL, NULL, NULL, 5, 0, 0);
+
+int main(void) {
+  if (IS_ENABLED(CONFIG_RAM_POWER_DOWN_LIBRARY)) power_down_unused_ram();
+  fx_seed(sys_rand32_get());
+  sld_settings_load();
+  LOG_INF("String Light Driver (Zigbee, nRF54LM20A) %s, %s: level %u, effect %d %s, speed %.2f, auto-off %.1f h",
+          APP_VERSION_STRING, CONFIG_SLD_VARIANT_NAME, g.out[0].level, g.out[0].effect, fx_name(g.out[0].effect),
+          (double) g.speed, (double) g.autooff_h);
+  if (board_init(sense_isr, button_isr)) LOG_ERR("board init failed");
+  g.switch_on = board_switch_on();
+  power_init();
+  zigbee_start();
+  return 0;
+}

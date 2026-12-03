@@ -115,7 +115,8 @@ select:
     entity_category: config
     optimistic: true
     restore_value: true
-    options: ["3xAA", "2xAA"]   # 3xAA = 100 % (stock brightness); 2xAA = no resistor, duty capped at 72 %
+    # 3xAA = 100 % (stock brightness); 2xAA = no resistor, duty capped at 72 %; CR2032 = coin-cell micro string, 22 %
+    options: ["3xAA", "2xAA", "CR2032"]
     initial_option: "3xAA"
     on_value:
       - lambda: 'sld::drv().set_profile(0, i);'
@@ -126,7 +127,7 @@ select:
     entity_category: config
     optimistic: true
     restore_value: true
-    options: ["3xAA", "2xAA"]
+    options: ["3xAA", "2xAA", "CR2032"]
     initial_option: "3xAA"
     on_value:
       - lambda: 'sld::drv().set_profile(1, i);'

@@ -1,6 +1,7 @@
 name: Firmware
 
-# Builds both firmwares for both boards on every push / PR that touches them. A tag v* also publishes a GitHub
+# Builds every firmware for every board on every push / PR that touches them (ESP32-C6: Zigbee + ESPHome; XIAO
+# nRF54LM20A: Zigbee, with its ztest unit tests and twister build tests). A tag v* also publishes a GitHub
 # Release (images, Zigbee OTA files, SHA256SUMS, notes from CHANGELOG.md); the Docs workflow then puts that
 # release's images + ESP Web Tools manifests on the Pages site for the web flasher (firmware/tools/release.py).
 on:
@@ -24,6 +25,8 @@ permissions:
 env:
   ESP_IDF_VERSION: v5.5.1     # pinned: matches firmware/zigbee/README.md "Toolchain"
   ESPHOME_VERSION: 2026.9.1   # pinned: common.yaml min_version 2026.9.0
+  NCS_VERSION: v3.4.2         # pinned: firmware/zigbee-nrf/west.yml (Zigbee R23 add-on v2.0.0 -> NCS v3.4.2)
+  NCS_WS: /__w/ncs-ws         # west workspace (setup.sh), cached
 
 jobs:
   zigbee:
@@ -80,9 +83,69 @@ jobs:
           path: out/
           if-no-files-found: error
 
+  # nRF54LM20A Zigbee: unit tests (ztest on native_sim) + build tests of every variant (twister), in Nordic's
+  # pinned toolchain image (its BASH_ENV puts west, cmake and the Zephyr SDK on PATH).
+  zigbee-nrf-tests:
+    runs-on: ubuntu-latest
+    container: ghcr.io/nrfconnect/sdk-nrf-toolchain:v3.4.2
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v4
+        with:
+          path: ${{ env.NCS_WS }}
+          key: ncs-ws-${{ env.NCS_VERSION }}-${{ hashFiles('firmware/zigbee-nrf/west.yml') }}
+      - name: West workspace
+        run: |
+          git config --global --add safe.directory '*'
+          firmware/zigbee-nrf/setup.sh "$NCS_WS"
+      - name: Twister (unit tests + variant build tests)
+        run: |
+          app="$GITHUB_WORKSPACE/firmware/zigbee-nrf"
+          export ZEPHYR_BASE="$NCS_WS/zephyr"
+          west twister -T "$app" --board-root "$app/boards" -x BOARD_ROOT="$app" --disable-warnings-as-errors \
+            -p native_sim/native/64 -p xiao_nrf54lm20a/nrf54lm20a/cpuapp --inline-logs -O twister-out
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: zigbee-nrf-twister
+          path: twister-out/twister.json
+          if-no-files-found: ignore
+
+  zigbee-nrf:
+    name: zigbee-nrf (${{ matrix.variant }})
+    runs-on: ubuntu-latest
+    container: ghcr.io/nrfconnect/sdk-nrf-toolchain:v3.4.2
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [diy, pcb-v0.4]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v4
+        with:
+          path: ${{ env.NCS_WS }}
+          key: ncs-ws-${{ env.NCS_VERSION }}-${{ hashFiles('firmware/zigbee-nrf/west.yml') }}
+      - name: West workspace
+        run: |
+          git config --global --add safe.directory '*'
+          firmware/zigbee-nrf/setup.sh "$NCS_WS"
+      - name: Build (NCS ${{ env.NCS_VERSION }})
+        run: ZEPHYR_BASE="$NCS_WS/zephyr" firmware/zigbee-nrf/build.sh ${{ matrix.variant }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: zigbee-nrf-${{ matrix.variant }}
+          path: firmware/zigbee-nrf/dist/${{ matrix.variant }}/
+          if-no-files-found: error
+
   # Release assets + the web-flasher tree, built on every run so a broken release is caught before tagging.
   package:
-    needs: [zigbee, esphome]
+    needs: [zigbee, esphome, zigbee-nrf, zigbee-nrf-tests]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

@@ -1,6 +1,7 @@
 # String lights: Zigbee firmware
 
-Zigbee firmware for the String Light Driver (Seeed XIAO ESP32-C6 + DRV8833). No Wi-Fi: it joins Home Assistant
+Zigbee firmware for the String Light Driver (Seeed XIAO ESP32-C6 + DRV8833). For the Seeed XIAO nRF54LM20A see
+`../zigbee-nrf/`. No Wi-Fi: it joins Home Assistant
 through **ZHA** (or Zigbee2MQTT) as a standard dimmable light, no quirk needed. It is the low-power alternative to the
 ESPHome firmware in `../esphome/`.
 
@@ -132,7 +133,7 @@ file version) and `project_version` in `../esphome/string-lights/common.yaml` (C
 |---|---|---|
 | Light (2nd) | ep 5: On/Off + Level Control | String B, or set 2 of a 3-wire string. Same fades / transitions |
 | Effect B (number) | ep 6: Analog Output, 0..24 | effect on output B (ep 2 = output A). Effect speed and auto-off are shared |
-| String A cells / String B cells (number) | ep 7 / ep 8: Analog Output, 2..3 step 1 | string type: **3** = 3xAA (100 %, default), **2** = 2xAA with no resistor (duty capped at 72 %: the 4.71 V boost would overdrive it; `hardware/sim/SIM.md` sections 4-5) |
+| String A cells / String B cells (number) | ep 7 / ep 8: Analog Output, 1..3 step 1 | string type: **3** = 3xAA (100 %, default), **2** = 2xAA with no resistor (duty capped at 72 %: the 4.71 V boost would overdrive it; `hardware/sim/SIM.md` sections 4-5), **1** = resistorless CR2032 micro string (capped at 22 %: ~65 mA stock / 294 mA chopper limit) |
 | Wiring (number) | ep 9: Analog Output, 0..2 | **0** = two 2-wire strings (A1/A2, B1/B2), **1** = one 3-wire string, common + (COM = A1, set 1 = B1, set 2 = B2; independent, full range), **2** = the same, common - (time-sliced, each set max 50 %) |
 | USB power (binary sensor) | ep 10: Binary Input | charger PGOOD: on = USB present |
 | Driver fault (binary sensor) | ep 11: Binary Input | DRV8833 nFAULT while the driver is awake (overcurrent / overtemperature) |

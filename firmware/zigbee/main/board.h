@@ -27,6 +27,8 @@ typedef enum {
 // 100 % = stock new-battery brightness. 2 = a resistorless 2xAA string: capped so it runs near its stock current
 // (hardware/sim/SIM.md sections 4-5: ~103 mA at 3.0 V stock; 143 mA average at 100 % on the board's 294 mA limit).
 #define BOARD_CAP_2XAA 0.72f
+// 1 = a resistorless CR2032 micro string (20 LEDs): ~65 mA stock on its coin cell, 294 mA chopper limit here -> 0.22
+#define BOARD_CAP_COIN 0.22f
 
 void board_init(void);
 // Driver awake (PCB: boost on, >= 5 ms, then nSLEEP; DIY: EEP) or asleep (all inputs low, pins latched for light sleep).

@@ -1,0 +1,95 @@
+# String Light Driver options (README "Options"). Board-variant settings live in variants/<variant>.conf.
+menu "String Light Driver"
+
+choice SLD_VARIANT
+	prompt "Board variant"
+	default SLD_VARIANT_DIY
+
+config SLD_VARIANT_DIY
+	bool "diy: hand-wired XIAO nRF54LM20A + DRV8833 module, one string"
+
+config SLD_VARIANT_PCB_V04
+	bool "pcb-v0.4: the v0.4 carrier board (two outputs, boost, solar input)"
+
+endchoice
+
+config SLD_VARIANT_NAME
+	string
+	default "pcb-v0.4" if SLD_VARIANT_PCB_V04
+	default "diy"
+
+config SLD_MODEL_ID
+	string "Zigbee model identifier (Basic cluster)"
+	default "StringLights-nRF-PCB" if SLD_VARIANT_PCB_V04
+	default "StringLights-nRF"
+
+config SLD_MANUFACTURER
+	string "Zigbee manufacturer name (Basic cluster)"
+	default "mrdarrengriffin"
+
+config SLD_SLEEPY
+	bool "Sleepy End Device (rx off when idle, polls its parent)"
+	default y
+	help
+	  Joins with rx-off-when-idle and polls the parent every SLD_POLL_OFF_MS while the light is off and every
+	  SLD_POLL_ON_MS while it is on. Decided at join time: re-pair after changing it.
+
+config SLD_POLL_OFF_MS
+	int "Poll interval while the light is off (ms)"
+	default 1000
+
+config SLD_POLL_ON_MS
+	int "Poll interval while the light is on (ms)"
+	default 250
+
+config SLD_MAX_POWER_PCT
+	int "Max H-bridge duty in %"
+	range 10 100
+	default 100 if SLD_VARIANT_PCB_V04
+	default 88
+	help
+	  diy: 88 when VM is 5 V USB (the strings are 4.5 V designs); 100 when VM is the LiPo.
+	  pcb-v0.4: 100 (VM is the fixed boost); string types cap each output.
+
+config SLD_PWM_HZ
+	int "PWM frequency (Hz)"
+	default 4000
+
+config SLD_ONOFF_FADE_MS
+	int "Fade time for plain On / Off (ms)"
+	default 2000
+
+config SLD_SENSE_PERIOD_S
+	int "Battery / charger / solar reading interval (s)"
+	default 30
+
+config SLD_FUEL_GAUGE
+	bool "Battery % from the nRF Fuel Gauge (else from the resting-voltage curve)"
+	default y
+	select NRF_FUEL_GAUGE
+
+config SLD_BATTERY_MODEL
+	string "nRF Fuel Gauge battery model (.inc), empty = the NCS example LiPo model"
+	depends on SLD_FUEL_GAUGE
+	default ""
+
+config SLD_VBUS_LIMIT_MA
+	int "nPM1300 VBUS (USB-C) input current limit, default (mA)"
+	range 100 1500
+	default 500
+	help
+	  The PMIC's settings are 100, 500, 600 .. 1500 mA. A USB-C solar panel collapses when pulled past its
+	  current: 100 suits a small panel, 500 a 5 W-class one. One-output boards also expose it to Zigbee as
+	  "USB input limit" (stored, overrides this default).
+
+config SLD_DUSK_CONFIRM_MIN
+	int "Dusk mode: minutes without (or with) USB-C power before it counts as dusk (dawn)"
+	default 10
+
+module = SLD
+module-str = String Light Driver
+source "subsys/logging/Kconfig.template.log_config"
+
+endmenu
+
+source "Kconfig.zephyr"

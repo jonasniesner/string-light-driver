@@ -4,6 +4,20 @@ Releases are tagged `vX.Y.Z` (the project / PCB version). Each release carries b
 firmware version (Zigbee `main/version.h`, ESPHome `project.version`) is listed per release. The CI release
 workflow (`.github/workflows/firmware.yml`) uses the section below that matches the tag as the release notes.
 
+## Unreleased
+
+**Zigbee for the XIAO nRF54LM20A (new, `firmware/zigbee-nrf`, firmware 1.3.0)**
+- Port of the Zigbee firmware to the Seeed XIAO nRF54LM20A (nRF Connect SDK v3.4.2 + Zigbee R23 add-on v2.0.0):
+  variants `diy` and `pcb-v0.4` (provisional pin map), nPM1300 battery % (nRF Fuel Gauge), charging and USB-C input
+  limit, optional dusk mode for USB-C solar panels, Zigbee OTA (manufacturer 0x127F, image types 0x0F11 / 0x0F12).
+  Release assets `string-lights-zigbee-nrf-<variant>.hex` / `-dfu.zip` / `.ota`. Untested on hardware.
+- ztest unit tests (native_sim) of the effects, auto-off, string caps, battery, dusk and Zigbee attribute logic, and
+  twister build tests of both variants, in CI.
+
+**String types (PCB, all firmwares)**
+- New **CR2032** profile for resistorless coin-cell micro strings: duty capped at 22 % (~65 mA stock / 294 mA chopper
+  limit). Zigbee "String cells" = 1; ESPHome "String type" = CR2032.
+
 ## v0.3.1
 
 The project is now **String Light Driver** (was Fairy Light Driver): repo `mrdarrengriffin/string-light-driver`, docs

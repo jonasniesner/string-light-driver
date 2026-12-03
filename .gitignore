@@ -36,3 +36,8 @@ docs/public/vendor/model-viewer.min.js
 docs/public/fonts/geist*.woff2
 docs/public/vendor/draco/
 docs/public/vendor/esp-web-tools/
+
+# nRF Connect SDK (firmware/zigbee-nrf)
+firmware/zigbee-nrf/build-*/
+firmware/zigbee-nrf/dist/
+firmware/zigbee-nrf/twister-out*/

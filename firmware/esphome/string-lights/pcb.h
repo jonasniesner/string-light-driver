@@ -22,6 +22,9 @@ enum Wiring {
 // "2xAA" string profile: a resistorless 2xAA string on the 4.71 V boost, capped so it runs near its stock current
 // (hardware/sim/SIM.md sections 4-5: ~103 mA stock at 3.0 V; 143 mA average at 100 % on the 294 mA current limit).
 static constexpr float CAP_2XAA = 0.72f;
+// "CR2032" profile: a resistorless coin-cell micro string (20 LEDs in parallel). The coin cell's internal resistance
+// holds it at ~65 mA; on the 4.71 V boost it runs into the 294 mA limit, so 65 / 294 = 0.22 keeps it at stock.
+static constexpr float CAP_COIN = 0.22f;
 // Low battery (on battery only): cap below CAP_V, lights off below CUTOFF_V (2 readings), back above RECOVER_V or on USB.
 static constexpr float CAP_V = 3.40f, LOW_CAP = 0.5f, CUTOFF_V = 3.30f, RECOVER_V = 3.50f;
 static constexpr uint32_t KEEP_AWAKE_MS = 2000;   // bridge + boost stay on this long after the last lit frame
@@ -41,7 +44,8 @@ struct Driver {
   int low_count{0};
 
   void set(int i, float v) { level[i] = v; apply(); }
-  void set_profile(int i, int index) { cap[i] = index == 1 ? CAP_2XAA : 1.0f; apply(); }   // 0 = 3xAA, 1 = 2xAA
+  // 0 = 3xAA, 1 = 2xAA, 2 = CR2032 (select option order)
+  void set_profile(int i, int index) { cap[i] = index == 1 ? CAP_2XAA : (index == 2 ? CAP_COIN : 1.0f); apply(); }
   void set_wiring(int w) { wiring = w; apply(); }
   void set_switch(bool on) { switch_on = on; apply(); }
 

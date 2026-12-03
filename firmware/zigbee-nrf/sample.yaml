@@ -1,0 +1,28 @@
+# Twister build tests (README "Tests"): the firmware for every board variant, plus the low-power console-less build.
+sample:
+  name: String Light Driver Zigbee (nRF54LM20A)
+common:
+  build_only: true
+  sysbuild: true
+  tags: sld
+  platform_allow:
+    - xiao_nrf54lm20a/nrf54lm20a/cpuapp
+  integration_platforms:
+    - xiao_nrf54lm20a/nrf54lm20a/cpuapp
+tests:
+  sld.zigbee.diy:
+    extra_args:
+      - EXTRA_CONF_FILE=variants/diy.conf
+      - EXTRA_DTC_OVERLAY_FILE=variants/diy.overlay
+  sld.zigbee.pcb_v04:
+    extra_args:
+      - EXTRA_CONF_FILE=variants/pcb-v0.4.conf
+      - EXTRA_DTC_OVERLAY_FILE=variants/pcb-v0.4.overlay
+  sld.zigbee.diy.low_power:
+    extra_args:
+      - EXTRA_CONF_FILE="variants/diy.conf;overlay-low-power.conf"
+      - EXTRA_DTC_OVERLAY_FILE=variants/diy.overlay
+  sld.zigbee.pcb_v04.low_power:
+    extra_args:
+      - EXTRA_CONF_FILE="variants/pcb-v0.4.conf;overlay-low-power.conf"
+      - EXTRA_DTC_OVERLAY_FILE=variants/pcb-v0.4.overlay

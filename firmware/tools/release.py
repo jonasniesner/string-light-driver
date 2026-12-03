@@ -2,9 +2,10 @@
 """Firmware release + web-flasher plumbing (used by .github/workflows/firmware.yml and docs.yml).
 
   release.py collect <artifacts> <out> --tag TAG --repo OWNER/REPO
-      Flatten the CI build artifacts (zigbee-<board>/, esphome-<board>/) into <out>: the .factory.bin / .ota.bin /
-      Zigbee .ota files, release.json (what was built), zigbee-ota-index.json (Koenkk/zigbee-OTA format, urls to
-      the release assets of TAG) and SHA256SUMS.
+      Flatten the CI build artifacts (zigbee-<board>/, esphome-<board>/, zigbee-nrf-<variant>/) into <out>: the
+      .factory.bin / .ota.bin / Zigbee .ota files (+ the nRF54LM20A .hex / DFU .zip), release.json (what was built;
+      the nRF builds under "nrf_builds", not in the web flasher), zigbee-ota-index.json (Koenkk/zigbee-OTA format,
+      urls to the release assets of TAG) and SHA256SUMS.
   release.py site <assets> <public/firmware>
       From a release's assets (as written by `collect`, e.g. `gh release download`): the ESP Web Tools manifests +
       images at <fw>/<board>/, index.json (what the web flasher offers) and zigbee/ota/index.json.
@@ -34,6 +35,11 @@ FW = {
     "esphome": "ESPHome over Wi-Fi (set Wi-Fi right after installing)",
 }
 TITLE = {"zigbee": "String Lights Zigbee", "esphome": "String Lights ESPHome"}
+# Zigbee firmware for the Seeed XIAO nRF54LM20A (firmware/zigbee-nrf): flashed over USB-C (.hex), not the web flasher
+NRF_BOARDS = {
+    "diy": "Hand-wired: XIAO nRF54LM20A + DRV8833 module, one string",
+    "pcb-v0.4": "String Light Driver PCB v0.4 (provisional pin map)",
+}
 BOARD_TITLE = {"diy": "hand-wired", "pcb": "PCB v0.3"}
 
 
@@ -76,12 +82,24 @@ def collect(args):
                 b["zigbee_ota"] = info["ota"]
                 b["model"] = info.get("model") or {"diy": "StringLights-C6", "pcb": "StringLights-PCB"}[board]
             builds.append(b)
+    nrf_builds = []
+    for variant in NRF_BOARDS:
+        d = src / f"zigbee-nrf-{variant}"
+        if not d.is_dir():
+            sys.exit(f"missing build artifact {d}")
+        info = json.loads((d / "info.json").read_text())
+        hexf, dfu = f"string-lights-zigbee-nrf-{variant}.hex", f"string-lights-zigbee-nrf-{variant}-dfu.zip"
+        for name in (hexf, dfu, info["ota"]):
+            shutil.copy(d / name, out / name)
+        nrf_builds.append({"fw": "zigbee-nrf", "board": variant, "version": info["version"], "chip": "nRF54LM20A",
+                           "hex": hexf, "dfu": dfu, "zigbee_ota": info["ota"], "model": info["model"],
+                           "notes": NRF_BOARDS[variant]})
     built = datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
-    rel = {"tag": args.tag, "repo": args.repo, "built": built, "builds": builds}
+    rel = {"tag": args.tag, "repo": args.repo, "built": built, "builds": builds, "nrf_builds": nrf_builds}
     (out / "release.json").write_text(json.dumps(rel, indent=2) + "\n")
     # Koenkk/zigbee-OTA index entries (https://github.com/Koenkk/zigbee-OTA), urls = this release's assets
     idx = []
-    for b in builds:
+    for b in builds + nrf_builds:
         if "zigbee_ota" not in b:
             continue
         p = out / b["zigbee_ota"]

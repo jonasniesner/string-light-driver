@@ -1,0 +1,53 @@
+/*
+ * RRAM layout (2036 KB), shared by MCUboot and the application:
+ *   0x000000  64 KB  mcuboot
+ *   0x010000 960 KB  image-0 (running firmware)
+ *   0x100000 960 KB  image-1 (Zigbee OTA download, MCUboot copies it over image-0; overwrite-only)
+ *   0x1F0000  16 KB  storage (settings: light settings, fuel gauge state, OTA resume)
+ *   0x1F4000  32 KB  zboss-nvram (Zigbee network data)
+ *   0x1FC000   4 KB  zboss-product-config
+ * A USB flash of the merged .hex rewrites the whole RRAM, so it forgets the network: re-pair afterwards.
+ */
+/delete-node/ &boot_partition;
+/delete-node/ &slot0_partition;
+/delete-node/ &slot0_ns_partition;
+/delete-node/ &slot1_partition;
+/delete-node/ &slot1_ns_partition;
+/delete-node/ &storage_partition;
+
+&cpuapp_rram {
+	reg = <0x0 DT_SIZE_K(2036)>;
+	ranges = <0x0 0x0 DT_SIZE_K(2036)>;
+
+	partitions {
+		boot_partition: partition@0 {
+			label = "mcuboot";
+			reg = <0x0 DT_SIZE_K(64)>;
+		};
+
+		slot0_partition: partition@10000 {
+			label = "image-0";
+			reg = <0x10000 DT_SIZE_K(960)>;
+		};
+
+		slot1_partition: partition@100000 {
+			label = "image-1";
+			reg = <0x100000 DT_SIZE_K(960)>;
+		};
+
+		storage_partition: partition@1f0000 {
+			label = "storage";
+			reg = <0x1f0000 DT_SIZE_K(16)>;
+		};
+
+		zboss_nvram: partition@1f4000 {
+			label = "zboss-nvram";
+			reg = <0x1f4000 DT_SIZE_K(32)>;
+		};
+
+		zboss_product_config: partition@1fc000 {
+			label = "zboss-product-config";
+			reg = <0x1fc000 DT_SIZE_K(4)>;
+		};
+	};
+};

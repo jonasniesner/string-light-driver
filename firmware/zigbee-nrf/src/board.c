@@ -1,0 +1,127 @@
+// Board layer (board.h). Pin maps: variants/<variant>.overlay.
+#include "board.h"
+
+#include <math.h>
+#include <zephyr/drivers/gpio.h>
+#include <zephyr/drivers/pwm.h>
+#include <zephyr/kernel.h>
+#include <zephyr/logging/log.h>
+
+LOG_MODULE_DECLARE(sld, CONFIG_SLD_LOG_LEVEL);
+
+#define BOOST_SETTLE_MS 5   // boost soft-start before the bridge wakes
+#define DRV_WAKE_MS 2       // DRV8833 wake-up ~1 ms
+
+#define PWM_SPEC(node, prop, idx) PWM_DT_SPEC_GET_BY_IDX(node, idx)
+static const struct pwm_dt_spec s_pwm[] = {DT_FOREACH_PROP_ELEM_SEP(SLD_NODE, pwms, PWM_SPEC, (,))};
+#define NPWM ARRAY_SIZE(s_pwm)
+
+static const struct gpio_dt_spec s_sleep = GPIO_DT_SPEC_GET(SLD_NODE, sleep_gpios);
+static const struct gpio_dt_spec s_ain2 = GPIO_DT_SPEC_GET_OR(SLD_NODE, ain2_gpios, {0});
+static const struct gpio_dt_spec s_boost = GPIO_DT_SPEC_GET_OR(SLD_NODE, boost_gpios, {0});
+static const struct gpio_dt_spec s_status = GPIO_DT_SPEC_GET_OR(SLD_NODE, status_gpios, {0});
+static const struct gpio_dt_spec s_fault = GPIO_DT_SPEC_GET_OR(SLD_NODE, fault_gpios, {0});
+static const struct gpio_dt_spec s_switch = GPIO_DT_SPEC_GET_OR(SLD_NODE, switch_gpios, {0});
+static const struct gpio_dt_spec s_led = GPIO_DT_SPEC_GET_OR(DT_ALIAS(led0), gpios, {0});
+static const struct gpio_dt_spec s_button = GPIO_DT_SPEC_GET_OR(DT_ALIAS(sw0), gpios, {0});
+
+static struct gpio_callback s_sense_cb, s_button_cb;
+static void (*s_sense_changed)(void);
+static void (*s_button_fn)(void);
+static bool s_awake;
+
+static void sense_isr(const struct device *d, struct gpio_callback *cb, uint32_t pins) {
+  if (s_sense_changed) s_sense_changed();
+}
+static void button_isr(const struct device *d, struct gpio_callback *cb, uint32_t pins) {
+  if (s_button_fn) s_button_fn();
+}
+
+static void out(const struct gpio_dt_spec *g, int v) {
+  if (g->port) gpio_pin_set_dt(g, v);
+}
+
+static int in_irq(const struct gpio_dt_spec *g, struct gpio_callback *cb, gpio_callback_handler_t h) {
+  if (!g->port) return 0;
+  if (!gpio_is_ready_dt(g)) return -ENODEV;
+  gpio_pin_configure_dt(g, GPIO_INPUT);
+  gpio_init_callback(cb, h, BIT(g->pin));
+  gpio_add_callback_dt(g, cb);
+  return gpio_pin_interrupt_configure_dt(g, GPIO_INT_EDGE_BOTH);
+}
+
+int board_init(void (*sense_changed)(void), void (*button)(void)) {
+  s_sense_changed = sense_changed;
+  s_button_fn = button;
+  for (size_t i = 0; i < NPWM; i++) {
+    if (!pwm_is_ready_dt(&s_pwm[i])) {
+      LOG_ERR("PWM %u not ready", i);
+      return -ENODEV;
+    }
+  }
+  const struct gpio_dt_spec *outs[] = {&s_sleep, &s_ain2, &s_boost, &s_status, &s_led};
+  for (size_t i = 0; i < ARRAY_SIZE(outs); i++)
+    if (outs[i]->port) gpio_pin_configure_dt(outs[i], GPIO_OUTPUT_INACTIVE);
+  // sense lines: one callback struct per line (they may be on different ports)
+  static struct gpio_callback fault_cb;
+  in_irq(&s_switch, &s_sense_cb, sense_isr);
+  in_irq(&s_fault, &fault_cb, sense_isr);
+  in_irq(&s_button, &s_button_cb, button_isr);
+  board_wake(false);
+  LOG_INF("board %s: %d output(s), %u PWM, %d Hz", CONFIG_SLD_VARIANT_NAME, BOARD_OUTPUTS, NPWM, CONFIG_SLD_PWM_HZ);
+  return 0;
+}
+
+static void pwm_out(size_t ch, float duty, bool at_end) {
+  if (ch >= NPWM) return;
+  const uint32_t period = PWM_HZ(CONFIG_SLD_PWM_HZ);
+  duty = duty < 0 ? 0 : (duty > 1 ? 1 : duty);
+  if (!at_end) {
+    pwm_set_dt(&s_pwm[ch], period, (uint32_t) lroundf(duty * period));
+  } else {
+    // pulse at the end of the period: inverted polarity, low for the first (1 - duty)
+    pwm_set(s_pwm[ch].dev, s_pwm[ch].channel, period, (uint32_t) lroundf((1 - duty) * period),
+            s_pwm[ch].flags ^ PWM_POLARITY_INVERTED);
+  }
+}
+
+void board_wake(bool awake) {
+  if (awake == s_awake && awake) return;
+  s_awake = awake;
+  if (awake) {
+    if (s_boost.port) {
+      out(&s_boost, 1);   // boost first: VM up before the bridge wakes
+      k_msleep(BOOST_SETTLE_MS);
+    }
+    out(&s_sleep, 1);
+    k_msleep(DRV_WAKE_MS);
+  } else {
+    for (size_t i = 0; i < NPWM; i++) pwm_out(i, 0, false);   // all-zero duty: the nRF PWM stops (no clock)
+    out(&s_sleep, 0);   // bridge off first, then the boost
+    out(&s_boost, 0);
+  }
+}
+
+void board_drive(const float duty[2], sld_wiring_t wiring) {
+  if (NPWM < SLD_CH_COUNT) {   // one output: AIN1 PWM, AIN2 held low
+    pwm_out(0, duty[0], false);
+    return;
+  }
+  sld_pwm_ch_t ch[SLD_CH_COUNT];
+  sld_route(duty, wiring, ch);
+  for (int i = 0; i < SLD_CH_COUNT; i++) pwm_out(i, ch[i].duty, ch[i].at_end);
+}
+
+void board_led_pairing(bool on) {
+  out(&s_led, on);
+  board_status_led(on);
+}
+
+void board_status_led(bool on) { out(&s_status, on); }
+
+bool board_button_pressed(void) { return s_button.port && gpio_pin_get_dt(&s_button) == 1; }
+
+bool board_switch_on(void) { return !s_switch.port || gpio_pin_get_dt(&s_switch) == 1; }
+
+bool board_fault(void) { return s_awake && s_fault.port && gpio_pin_get_dt(&s_fault) == 1; }
+

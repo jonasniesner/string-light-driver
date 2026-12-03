@@ -71,8 +71,9 @@ Seeed wiki. Note from the wiki: on battery the XIAO's 5V pin is dead, so VM must
   *One 3-wire string, common -* (COM low; the two sets are time-sliced in each PWM period, so each tops out at 50 %).
   Tell them apart with a 3 V cell: if a set lights with + on the common wire, it's common +.
 - **String A type / String B type** (select): *3xAA* (default: 100 % on the 4.71 V boost = stock new-battery
-  brightness) or *2xAA* (a resistorless 2-cell string: duty capped at 72 %, which puts it near its stock ~100 mA;
-  `hardware/sim/SIM.md` sections 4-5).
+  brightness), *2xAA* (a resistorless 2-cell string: duty capped at 72 %, which puts it near its stock ~100 mA;
+  `hardware/sim/SIM.md` sections 4-5) or *CR2032* (a resistorless coin-cell micro string: capped at 22 %, ~65 mA
+  stock against the 294 mA chopper limit).
 - **Battery voltage** (divider on D2, every 60 s) and **Battery** % (LiPo curve, 3.3 V = 0 %), **Low battery**,
   **USB power** (charger PGOOD), **Power switch**, **Driver fault** (DRV8833 nFAULT).
 - On battery, below 3.4 V brightness is capped at 50 %; below 3.3 V (two readings) both lights turn off and stay off

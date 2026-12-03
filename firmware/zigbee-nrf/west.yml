@@ -1,0 +1,35 @@
+# West manifest for the nRF54LM20A Zigbee build (README "Toolchain"). Pins the Zigbee R23 add-on v2.0.0, which
+# pins nRF Connect SDK v3.4.2 (ZBOSS 5.0.5.2). Only the modules this app needs are fetched (name-allowlist), so a
+# workspace is ~2 GB instead of the full NCS tree. setup.sh turns this file into a workspace.
+manifest:
+  remotes:
+    - name: ncs
+      url-base: https://github.com/nrfconnect
+
+  projects:
+    - name: ncs-zigbee
+      remote: ncs
+      revision: v2.0.0
+      path: ncs-zigbee
+    - name: nrf
+      remote: ncs
+      repo-path: sdk-nrf
+      revision: v3.4.2
+      import:
+        name-allowlist:
+          - zephyr
+          - cmsis
+          - cmsis_6
+          - hal_nordic
+          - mcuboot
+          - mbedtls
+          - oberon-psa-crypto
+          - tf-psa-crypto
+          - nrfxlib
+          - trusted-firmware-m
+          - psa-arch-tests
+          - segger
+          - zcbor
+          - picolibc
+          - qcbor
+          - t_cose

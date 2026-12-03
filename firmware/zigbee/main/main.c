@@ -10,7 +10,7 @@
 // PCB only:
 //   ep 5  Dimmable Light B (string B, or set 2 of a 3-wire string)
 //   ep 6  Analog Output "Effect B"
-//   ep 7  Analog Output "String A cells"  2 = 2xAA (no resistor, duty capped), 3 = 3xAA (100 %, default)
+//   ep 7  Analog Output "String A cells"  1 = CR2032 micro string, 2 = 2xAA (no resistor, duty capped), 3 = 3xAA
 //   ep 8  Analog Output "String B cells"
 //   ep 9  Analog Output "Wiring"          0 = two 2-wire strings, 1 = one 3-wire common +, 2 = one 3-wire common -
 //   ep 10 Binary Input  "USB power"
@@ -93,7 +93,7 @@ typedef struct {
   volatile uint8_t level;      // ZCL CurrentLevel 1..254
   volatile int     effect;     // 0..FX_COUNT
   volatile bool    fx_restart;
-  volatile uint8_t cells;      // 2 or 3 (PCB string profile)
+  volatile uint8_t cells;      // 1 (CR2032), 2 or 3 (PCB string profile)
   fx_state_t       fx;
 } out_t;
 static out_t s_out[NOUT];
@@ -269,10 +269,11 @@ static void identify_effect(uint8_t effect_id) {
   }
 }
 
-// String profile duty cap (PCB): 2 cells = BOARD_CAP_2XAA, 3 cells = 100 %. DIY: CONFIG_SLD_MAX_POWER_PCT.
+// String profile duty cap (PCB): 1 = BOARD_CAP_COIN, 2 cells = BOARD_CAP_2XAA, 3 cells = 100 %. DIY: max power.
 static float out_cap(int o) {
 #if CONFIG_SLD_BOARD_PCB
-  return (s_out[o].cells == 2 ? BOARD_CAP_2XAA : 1.0f) * (CONFIG_SLD_MAX_POWER_PCT / 100.0f);
+  const float type = s_out[o].cells == 1 ? BOARD_CAP_COIN : (s_out[o].cells == 2 ? BOARD_CAP_2XAA : 1.0f);
+  return type * (CONFIG_SLD_MAX_POWER_PCT / 100.0f);
 #else
   (void) o;
   return CONFIG_SLD_MAX_POWER_PCT / 100.0f;
@@ -593,7 +594,7 @@ static void on_set_attr(ezb_zcl_set_attr_value_message_t *m) {
           break;
         case EP_CELLS_A:
         case EP_CELLS_B:
-          v = in < 2.5f ? 2 : 3;
+          v = in < 1.5f ? 1 : (in < 2.5f ? 2 : 3);
           s_out[o].cells = (uint8_t) v; nvs_put_u32(KEY_CELLS[o], (uint32_t) v);
           ESP_LOGI(TAG, "String %c: %dxAA (cap %.0f %%)", 'A' + o, (int) v, out_cap(o) * 100);
           break;
@@ -837,9 +838,9 @@ static void create_device(void) {
   ESP_ERROR_CHECK(ezb_af_device_add_endpoint_desc(
       dev, analog_output_ep(EP_EFFECT_B, "\x08" "Effect B", (float) s_out[1].effect, 0, FX_COUNT, 1, UNITS_NONE)));
   ESP_ERROR_CHECK(ezb_af_device_add_endpoint_desc(
-      dev, analog_output_ep(EP_CELLS_A, "\x0e" "String A cells", s_out[0].cells, 2, 3, 1, UNITS_NONE)));
+      dev, analog_output_ep(EP_CELLS_A, "\x0e" "String A cells", s_out[0].cells, 1, 3, 1, UNITS_NONE)));
   ESP_ERROR_CHECK(ezb_af_device_add_endpoint_desc(
-      dev, analog_output_ep(EP_CELLS_B, "\x0e" "String B cells", s_out[1].cells, 2, 3, 1, UNITS_NONE)));
+      dev, analog_output_ep(EP_CELLS_B, "\x0e" "String B cells", s_out[1].cells, 1, 3, 1, UNITS_NONE)));
   ESP_ERROR_CHECK(ezb_af_device_add_endpoint_desc(
       dev, analog_output_ep(EP_WIRING, "\x06" "Wiring", (float) s_wiring, 0, WIRING_COUNT - 1, 1, UNITS_NONE)));
   ESP_ERROR_CHECK(ezb_af_device_add_endpoint_desc(dev, binary_input_ep(EP_USB, "\x09" "USB power")));
@@ -894,7 +895,8 @@ void app_main(void) {
     s_out[o].level = (lvl >= 1 && lvl <= 254) ? lvl : 254;
     uint32_t e = nvs_get_u32_or(KEY_EFFECT[o], 0);
     s_out[o].effect = e <= FX_COUNT ? (int) e : 0;
-    s_out[o].cells = nvs_get_u32_or(KEY_CELLS[o], 3) == 2 ? 2 : 3;
+    const uint32_t c = nvs_get_u32_or(KEY_CELLS[o], 3);
+    s_out[o].cells = (c >= 1 && c <= 3) ? c : 3;
   }
   uint32_t w = nvs_get_u32_or("wiring", WIRING_TWO_2WIRE);
   s_wiring = w < WIRING_COUNT ? (board_wiring_t) w : WIRING_TWO_2WIRE;

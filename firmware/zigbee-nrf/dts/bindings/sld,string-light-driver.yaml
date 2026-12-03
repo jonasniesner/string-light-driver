@@ -1,0 +1,32 @@
+# String Light Driver: the DRV8833 H-bridge and the board's sense / control lines. One node per board variant
+# (variants/<variant>.overlay); src/board.c reads it, so a new pin map is a devicetree change only.
+description: String Light Driver outputs and sensing
+
+compatible: "sld,string-light-driver"
+
+properties:
+  pwms:
+    type: phandle-array
+    required: true
+    description: |
+      DRV8833 inputs driven by PWM, in this order: AIN1, then (two-output boards) AIN2, BIN1, BIN2.
+      One entry = a one-output board (AIN2 is then a plain GPIO held low, see ain2-gpios).
+  sleep-gpios:
+    type: phandle-array
+    required: true
+    description: DRV8833 nSLEEP / EEP, high = bridge awake.
+  ain2-gpios:
+    type: phandle-array
+    description: One-output boards - AIN2 as a GPIO, held low (forward drive, coast between pulses).
+  boost-gpios:
+    type: phandle-array
+    description: Boost converter enable for VM (high = on); raised before nSLEEP, dropped after it.
+  status-gpios:
+    type: phandle-array
+    description: Status LED (pairing blink, battery cut-off blinks).
+  fault-gpios:
+    type: phandle-array
+    description: DRV8833 nFAULT (active low, open drain).
+  switch-gpios:
+    type: phandle-array
+    description: Power switch sense, active = switch ON. Lights stay off while it reads inactive.
