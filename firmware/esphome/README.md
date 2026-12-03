@@ -13,7 +13,7 @@ lights in Home Assistant with 24 effects. Simple to set up; for battery life pre
 These two are **ready-made projects** (ESPHome `project` `mrdarrengriffin.string-light-driver`): CI builds them on
 every push and each [release](https://github.com/mrdarrengriffin/string-light-driver/releases) carries their
 `.factory.bin` / `.ota.bin`. No secrets inside:
-- **Install** with the web flasher on the docs site (Chrome/Edge, USB). It offers **Wi-Fi setup** right after
+- **Install** the `.factory.bin` from the releases page with esptool or https://web.esphome.io (Chrome/Edge, USB). It offers **Wi-Fi setup** right after
   installing (Improv serial) and then "Add to Home Assistant".
 - Or set Wi-Fi over **Bluetooth** (Improv BLE, e.g. the HA companion app finds it), or join the
   **"String Lights Setup"** hotspot and use the captive portal.

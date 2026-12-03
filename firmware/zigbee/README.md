@@ -52,7 +52,7 @@ forgets the network and settings**: re-pair afterwards. Zigbee OTA keeps them.
 
 ## Flash (USB)
 Either tool works; both write the whole flash, so tick/choose **erase** when coming from other firmware.
-- **Web flasher** (Chrome/Edge): the docs site's flasher installs the latest release (it erases first).
+- **Browser:** https://espressif.github.io/esptool-js/ with the `.factory.bin` from the latest release (erase first).
 - **esptool:** `esptool.py --chip esp32c6 --port <port> erase_flash`, then
   `esptool.py --chip esp32c6 --port <port> write_flash 0x0 string-lights-zigbee-<board>.factory.bin`.
 - Or <https://web.esphome.io> -> Connect -> Install and pick the factory .bin.
@@ -105,7 +105,7 @@ has `string-lights-zigbee-<board>-<version>.ota`. Download the one for your boar
   Then "Check for updates" on the device's OTA page.
 
 **Planned: automatic updates.** The release workflow already writes `zigbee-ota-index.json` (also served at
-`<docs site>/firmware/zigbee/ota/index.json`, and a copy for the current release in `ota/index.json` here): entries
+the release assets, and a copy for the current release in `ota/index.json` here): entries
 in the [Koenkk/zigbee-OTA](https://github.com/Koenkk/zigbee-OTA) format (fileVersion, fileSize, manufacturerCode,
 imageType, sha512, manufacturerName, url to the release asset). Next step: a PR adding those entries to Koenkk/zigbee-OTA.
 That index feeds Zigbee2MQTT's default OTA source and ZHA's `z2m` provider, so updates then show up with no local

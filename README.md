@@ -2,48 +2,54 @@
 
 [![Hardware: CERN-OHL-P-2.0](https://img.shields.io/badge/hardware-CERN--OHL--P--2.0-555?style=flat-square)](hardware/LICENSE)
 [![Firmware: MIT](https://img.shields.io/badge/firmware-MIT-555?style=flat-square)](firmware/LICENSE)
-[![Docs](https://img.shields.io/badge/docs-mrdarrengriffin.github.io-555?style=flat-square)](https://mrdarrengriffin.github.io/string-light-driver/)
 
-Battery string lights (fairy lights) aren't smart. You forget to turn them off, and changing the mode means finding the box and
-pressing its button. Putting an ESP32 on them fixes that, and I did that first (a XIAO ESP32-C6 and a DRV8833 breakout
-on ESPHome), but on Wi-Fi the battery lasts days.
+Battery string lights (fairy lights) aren't smart. You forget to turn them off, and changing the mode means finding the
+box and pressing its button. I first fixed that with a XIAO ESP32-C6 and a DRV8833 breakout on ESPHome, but on Wi-Fi
+the battery lasts days.
 
-This is a carrier board for the Seeed XIAO ESP32-C6 that runs it as a sleepy Zigbee end device, charges a single-cell
-LiPo over the XIAO's USB-C, and drives two 2-wire strings (or one 3-wire string) with a DRV8833. Write-up and docs:
-**https://mrdarrengriffin.github.io/string-light-driver/**
+This is a small board built around the Seeed **XIAO nRF54LM20A**. It runs as a sleepy **Zigbee** end device, charges a
+single-cell LiPo over USB-C with the XIAO's own nPM1300 PMIC (with a real fuel gauge), and drives two 2-wire strings
+(or one 3-wire string) with a DRV8833 at the brightness of a fresh 3xAA pack.
 
-<img src="hardware/renders/board-top.png" alt="Top of the v0.3 board: black solder mask, white labels, XIAO sockets on the left, a 4-way terminal block on the right" width="720">
+<img src="hardware/renders/board-top.png" alt="Top of the v0.4 board: black solder mask, white labels, the XIAO nRF54LM20A soldered flat at the left, string terminals at the right" width="720">
 
-*v0.3, 55 × 30 mm, two layers, four M2 holes. KiCad render: the board hasn't been made yet.*
+*v0.4, KiCad render. Not made yet.*
 
 ## What's on it
-- TI BQ24072 power-path charger from the XIAO's 5V pin (about 0.5 A), with an NTC cut-out.
-- TI TPS61023 boost to 4.71 V for the strings (a fresh 3xAA pack), same brightness on USB and battery.
-- Richtek RT9080 LDO into the XIAO's 3V3 pin, as on Seeed's XIAO Expansion Board.
-- TI DRV8833 for the strings with a ~300 mA safety current limit per output, ESD on the terminals, reverse-polarity FET, a switch that disconnects the cell.
+- **Seeed XIAO nRF54LM20A**, reflowed flat at the board edge (antenna clear of copper). Its **nPM1300** does LiPo
+  charging, 3.3 V and battery state of charge.
+- **TI TPS61023** boost to 4.71 V for the strings (a fresh 3xAA pack), switched off when the lights are off.
+- **TI DRV8833** for the strings, with a hardware current limit (~300 mA per output) and ESD protection on the terminals.
+  Works with 2-wire one-way, 2-wire two-way ("8-function") and 3-wire strings.
+- **Battery protection**: reverse-polarity FET, PTC fuse, and a cut-off that rejects 2S (7.4 V) packs. 1S 3.7 V LiPo only.
+- Power button (nPM1300 ship mode: near-zero drain when off, still charges on USB), pairing button, status LED.
 
 | Top | Bottom |
 |---|---|
-| <img src="hardware/renders/board-top.png" width="360" alt="Top"> | <img src="hardware/renders/board-bottom.png" width="360" alt="Bottom, with the block diagram, pin map and test points in the silkscreen"> |
+| <img src="hardware/renders/board-top.png" width="360" alt="Top"> | <img src="hardware/renders/board-bottom.png" width="360" alt="Bottom"> |
+
+## Firmware
+- **Zigbee for the nRF54LM20A** (`firmware/zigbee-nrf/`, nRF Connect SDK): dimmable light, 24 effects, auto-off,
+  identify, battery %, Zigbee OTA. Works with ZHA and Zigbee2MQTT. Optional dusk mode with a USB-C solar panel.
+- The earlier **ESP32-C6** builds (`firmware/zigbee/`, `firmware/esphome/`) are kept for the hand-wired prototype and the
+  v0.3 board.
+
+Images are attached to each [release](https://github.com/mrdarrengriffin/string-light-driver/releases).
 
 ## Status
-v0.3 is designed and passes DRC, and the JLCPCB files are in `hardware/fab/`, but I haven't ordered it yet. The
-hand-wired prototype works with both the ESPHome and the Zigbee firmware. Both firmwares now build for both boards
-(`diy` and `pcb`, firmware 1.2.1; ready-made images on the
-[releases](https://github.com/mrdarrengriffin/string-light-driver/releases) and in the web flasher); the PCB builds are
-untested until a board is assembled. Open items are on the
-[status page](https://mrdarrengriffin.github.io/string-light-driver/status/).
+- **v0.4 (nRF54LM20A):** in design. Full spec for review: [hardware/SPEC.md](hardware/SPEC.md)
+  ([PDF](hardware/SPEC.pdf)).
+- **v0.3 (XIAO ESP32-C6 carrier):** prototypes ordered from JLCPCB, not yet tested. Files in `hardware/v0.3/`.
+- The hand-wired XIAO ESP32-C6 prototype works on both ESPHome and Zigbee.
 
 ## Layout
 ```
-hardware/    KiCad 9 project (board of record: string-light-driver.silk.kicad_pcb), fab files, sims, notes
-firmware/    zigbee/ (ESP-IDF + esp-zigbee-sdk) and esphome/ (ESPHome package)
-case/pcb/    3D-printed case for the PCB (OpenSCAD, dimensions read from the KiCad file)
-case/prototype/  OpenSCAD case for the hand-wired prototype
-docs/        the project site (Astro)
+hardware/          KiCad 9 project for v0.4, fab files, sims, SPEC.md; v0.3 in hardware/v0.3/
+firmware/          zigbee-nrf/ (nRF54LM20A), zigbee/ + esphome/ (ESP32-C6)
+case/              3D-printed cases (OpenSCAD)
 ```
 
 ## Licence
 Hardware CERN-OHL-P-2.0, firmware MIT, docs and images CC BY 4.0; details and third-party files in
-[LICENSE.md](LICENSE.md). The silkscreen font is [Greybeard](https://github.com/flowchartsman/greybeard) (MIT).
+[LICENSE.md](LICENSE.md). The silkscreen wordmark font is [Greybeard](https://github.com/flowchartsman/greybeard) (MIT).
 Darren Griffin, 2026.

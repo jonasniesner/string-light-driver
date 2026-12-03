@@ -67,7 +67,7 @@ PLA or PETG (PETG if it lives in a warm window), 0.2 mm layers, 3 walls (the sta
    the standoffs. Snug, not tight: they cut their own thread.
 3. **String leads:** thread them in through the window in the base's terminal end, zip-tie them to the bar (leave about
    6 cm to the terminals), then wire **A1 A2 B1 B2** with the lid upside down beside the base
-   ([Supported string lights](https://mrdarrengriffin.github.io/string-light-driver/guides/string-lights/)).
+   (see `docs/src/content/docs/guides/string-lights.mdx`).
 4. **Cell:** tape over its top face, then lay it in the bay with the lead end toward the terminal end. Check the
    polarity (pin 1 −, pin 2 +, printed by J3) and plug the JST into **J3** (top entry). The lead runs up through the gap
    along the board's top edge.

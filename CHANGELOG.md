@@ -20,8 +20,7 @@ workflow (`.github/workflows/firmware.yml`) uses the section below that matches 
 
 ## v0.3.1
 
-The project is now **String Light Driver** (was Fairy Light Driver): repo `mrdarrengriffin/string-light-driver`, docs
-at https://mrdarrengriffin.github.io/string-light-driver/ (the old `/fairy-light-driver/` Pages URL no longer works).
+The project is now **String Light Driver** (was Fairy Light Driver): repo `mrdarrengriffin/string-light-driver`.
 Firmware **1.2.1**: the rename only, no functional changes.
 
 **Both firmwares**
@@ -46,7 +45,7 @@ prototypes ordered on 2026-12-03 still carry the old "Fairy Light Driver" silksc
 ## v0.3.0
 
 First firmware release with images, for the hand-wired build (`diy`) and the v0.3 PCB (`pcb`). Firmware **1.2.0**.
-Flash from the web flasher on the docs site, or with esptool at 0x0 (`.factory.bin`).
+Flash with esptool at 0x0 (`.factory.bin`).
 
 **Both firmwares**
 - Board variants: `diy` (XIAO ESP32-C6 + DRV8833 module, one string: D0/D1, EEP on D2) and `pcb` (the v0.3 carrier).
