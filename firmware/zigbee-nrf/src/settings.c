@@ -22,13 +22,12 @@ static int set(const char *name, size_t len, settings_read_cb read_cb, void *cb_
     if (!strcmp(name, k) && u >= 1 && u <= 254) g.out[o].level = u;
     snprintk(k, sizeof k, "effect%d", o);
     if (!strcmp(name, k) && u <= FX_COUNT) g.out[o].effect = u;
-    snprintk(k, sizeof k, "cells%d", o);
-    if (!strcmp(name, k) && u >= 1 && u <= 3) g.out[o].cells = u;
   }
   if (!strcmp(name, "speed") && isfinite(f)) g.speed = sld_ao_apply(SLD_EP_SPEED, BOARD_OUTPUTS, f);
   if (!strcmp(name, "autooff") && isfinite(f)) g.autooff_h = sld_ao_apply(SLD_EP_AUTOOFF, BOARD_OUTPUTS, f);
   if (!strcmp(name, "vbuslim")) g.vbus_limit_ma = sld_vbus_limit_ma((float) u);
   if (!strcmp(name, "wiring") && u < SLD_WIRING_COUNT) g.wiring = u;
+  if (!strcmp(name, "cells") && u >= 1 && u <= SLD_CELLS_MAX) g.cells = u;
   if (!strcmp(name, "dusk")) g.dusk = u != 0;
   return 0;
 }

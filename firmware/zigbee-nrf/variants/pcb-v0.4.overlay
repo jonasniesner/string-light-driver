@@ -1,15 +1,15 @@
-/* pcb-v0.4: the v0.4 carrier board. PROVISIONAL pin map: the v0.3 XIAO pad assignment (hardware/v0.3/DESIGN.md
- * "Pin map") with the nRF54LM20A's nPM1300 taking over charging / battery / USB sensing (D2 VBAT_SENSE and
- * D10 USB_SENSE are free). Solar = a USB-C solar panel into the XIAO's USB-C. Update this file from
- * hardware/DESIGN.md when the v0.4 pin map lands.
- *   D0 (P1.00) AIN1   pwm21 OUT0      D6 (P1.08) STATUS LED, active high
- *   D1 (P1.31) AIN2   pwm21 OUT1      D7 (P1.09) BOOST_CTL, high = 4.71 V boost on
- *   D2 (P1.30) unused
- *   D3 (P1.29) nSLEEP                 D8 (P1.04) nFAULT (pull-up)
- *   D4 (P1.03) BIN1   pwm21 OUT2      D9 (P1.05) SW_SENSE (pull-up), low = switch OFF
- *   D5 (P1.07) BIN2   pwm21 OUT3      D10 (P1.06) unused (USB is sensed by the nPM1300)
+/* pcb-v0.4: the v0.4 carrier (XIAO nRF54LM20A reflowed flat). Pin map: hardware/DESIGN.md "Pin map".
+ *   D0  (P1.00) PAIR button, pull-up, low = pressed     D5  (P1.07) BIN2   pwm21 OUT3
+ *   D1  (P1.31) STATUS LED (red), active high           D6  (P1.08) BIN1   pwm21 OUT2
+ *   D2  (P1.30) BOOST_EN, high = TPS61023 on            D7  (P1.09) POWER button sense, pull-up, low = pressed
+ *   D3  (P1.29) AIN1   pwm21 OUT0                       D8  (P1.04, A6 = SAADC AIN6) NTC_SENSE
+ *   D4  (P1.03) AIN2   pwm21 OUT1                       D20 (P0.01) nFAULT, open drain, pull-up
+ *   D21 (P0.02) nSLEEP                                  D25 (P3.09) NTC_EN, high only while reading
+ * String-voltage DIP switch (4.71 / 6.3 V): its sense pin is not in DESIGN.md yet. Add
+ * `rail-gpios = <&gpioX N (GPIO_ACTIVE_HIGH | ...)>;` below (active = 6.3 V) when it is; until then 4.71 V is assumed.
  * The XIAO's I2C (D4/D5), UART (D6/D7) and SPI (D8-D10) peripherals are turned off: their pads are ours. */
 #include <zephyr/dt-bindings/gpio/gpio.h>
+#include <zephyr/dt-bindings/adc/nrf-saadc.h>
 
 / {
 	sld: string-light-driver {
@@ -18,12 +18,38 @@
 		       <&pwm21 1 PWM_USEC(250) PWM_POLARITY_NORMAL>,
 		       <&pwm21 2 PWM_USEC(250) PWM_POLARITY_NORMAL>,
 		       <&pwm21 3 PWM_USEC(250) PWM_POLARITY_NORMAL>;
-		sleep-gpios = <&xiao_d 3 GPIO_ACTIVE_HIGH>;
-		boost-gpios = <&xiao_d 7 GPIO_ACTIVE_HIGH>;
-		status-gpios = <&xiao_d 6 GPIO_ACTIVE_HIGH>;
-		fault-gpios = <&xiao_d 8 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
-		switch-gpios = <&xiao_d 9 (GPIO_ACTIVE_HIGH | GPIO_PULL_UP)>;
+		sleep-gpios = <&gpio0 2 GPIO_ACTIVE_HIGH>;
+		boost-gpios = <&gpio1 30 GPIO_ACTIVE_HIGH>;
+		status-gpios = <&gpio1 31 GPIO_ACTIVE_HIGH>;
+		fault-gpios = <&gpio0 1 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		pair-gpios = <&gpio1 0 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		power-gpios = <&gpio1 9 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		ntc-en-gpios = <&gpio3 9 GPIO_ACTIVE_HIGH>;
+		io-channels = <&adc 6>;
+		io-channel-names = "ntc";
 	};
+};
+
+&adc {
+	#address-cells = <1>;
+	#size-cells = <0>;
+	status = "okay";
+
+	/* NTC divider on D8 (P1.04 = AIN6): gain 1/4 x 0.9 V reference = 3.6 V full scale */
+	channel@6 {
+		reg = <6>;
+		zephyr,gain = "ADC_GAIN_1_4";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME(ADC_ACQ_TIME_MICROSECONDS, 40)>;
+		zephyr,input-positive = <NRF_SAADC_AIN6>;
+		zephyr,resolution = <12>;
+		zephyr,oversampling = <4>;
+	};
+};
+
+/* NTC_EN is on P3.09 */
+&gpio3 {
+	status = "okay";
 };
 
 &i2c22 {
@@ -46,20 +72,21 @@
 };
 
 &pinctrl {
+	/* OUT0 AIN1 = P1.29, OUT1 AIN2 = P1.03, OUT2 BIN1 = P1.08, OUT3 BIN2 = P1.07 */
 	pwm21_sld_default: pwm21_sld_default {
 		group1 {
-			psels = <NRF_PSEL(PWM_OUT0, 1, 0)>,
-				<NRF_PSEL(PWM_OUT1, 1, 31)>,
-				<NRF_PSEL(PWM_OUT2, 1, 3)>,
+			psels = <NRF_PSEL(PWM_OUT0, 1, 29)>,
+				<NRF_PSEL(PWM_OUT1, 1, 3)>,
+				<NRF_PSEL(PWM_OUT2, 1, 8)>,
 				<NRF_PSEL(PWM_OUT3, 1, 7)>;
 		};
 	};
 
 	pwm21_sld_sleep: pwm21_sld_sleep {
 		group1 {
-			psels = <NRF_PSEL(PWM_OUT0, 1, 0)>,
-				<NRF_PSEL(PWM_OUT1, 1, 31)>,
-				<NRF_PSEL(PWM_OUT2, 1, 3)>,
+			psels = <NRF_PSEL(PWM_OUT0, 1, 29)>,
+				<NRF_PSEL(PWM_OUT1, 1, 3)>,
+				<NRF_PSEL(PWM_OUT2, 1, 8)>,
 				<NRF_PSEL(PWM_OUT3, 1, 7)>;
 			low-power-enable;
 		};

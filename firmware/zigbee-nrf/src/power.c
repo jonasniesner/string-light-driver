@@ -4,6 +4,7 @@
 #include <zephyr/device.h>
 #include <zephyr/drivers/sensor.h>
 #include <zephyr/drivers/sensor/npm13xx_charger.h>
+#include <zephyr/drivers/mfd/npm13xx.h>
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
 
@@ -14,7 +15,9 @@
 #include "app.h"
 #include "board.h"
 #include "sld/dusk.h"
+#include "sld/protect.h"
 #include "zigbee.h"
+
 
 LOG_MODULE_DECLARE(sld, CONFIG_SLD_LOG_LEVEL);
 
@@ -24,6 +27,10 @@ LOG_MODULE_DECLARE(sld, CONFIG_SLD_LOG_LEVEL);
 #define CHG_STATUS_CV       BIT(4)
 
 static const struct device *s_charger = DEVICE_DT_GET_OR_NULL(DT_NODELABEL(pmic_charger));
+static const struct device *s_pmic = DEVICE_DT_GET_OR_NULL(DT_NODELABEL(pmic));
+static sld_fault_t s_fault;
+static K_MUTEX_DEFINE(s_fault_lock);
+static bool s_charge_ok = true;
 static power_status_t s_status = {.soc = NAN};
 static K_MUTEX_DEFINE(s_lock);
 static sld_bat_t s_bat;
@@ -128,6 +135,10 @@ static void sense_work(struct k_work *w) {
   int32_t chg = 0;
   const bool was_vbus = s.vbus;
   s.pmic = read_pmic(&s.vbat, &i, &t, &chg, &s.vbus) == 0;
+  // the strings draw from the cell through the boost, past the nPM1300's current sense: measured when the board has a
+  // boost-input current sense, else estimated from the output duties
+  const float duty[2] = {g.duty[0], g.duty[1]};
+  s.string_a = sld_string_current_a(board_isense_amps(), duty, BOARD_OUTPUTS, CONFIG_SLD_STRING_FULL_MA);
   if (s.pmic) {
     s.temp = t;
     s.charging = (chg & (CHG_STATUS_TRICKLE | CHG_STATUS_CC | CHG_STATUS_CV)) != 0;
@@ -141,7 +152,9 @@ static void sense_work(struct k_work *w) {
       last_chg = chg;
       float soc;
       const float dt = (float) k_uptime_delta(&s_gauge_ref) / 1000.0f;
-      if (nrf_fuel_gauge_process(s.vbat, -i, t, dt, &soc, NULL) == 0) s.soc = soc;
+      // nrf_fuel_gauge wants discharge positive (the sensor API reports it negative)
+      const float ibat = sld_gauge_battery_a(-i, s.string_a);
+      if (nrf_fuel_gauge_process(s.vbat, ibat, t, dt, &soc, NULL) == 0) s.soc = soc;
     } else {
       s.soc = sld_lipo_percent(s.vbat);
     }
@@ -149,13 +162,48 @@ static void sense_work(struct k_work *w) {
     s.soc = sld_lipo_percent(s.vbat);
 #endif
   }
-  s.fault = board_fault();
+  // DRV8833 nFAULT (over-current, over-temperature, under-voltage): lights off, retry with back-off (light thread)
+  const bool fault = board_fault();
+  if (fault && !s.fault) {
+    k_mutex_lock(&s_fault_lock, K_FOREVER);
+    sld_fault_event(&s_fault, k_uptime_get());
+    LOG_WRN("DRV8833 fault #%u: outputs off for %u ms", s_fault.count, sld_fault_hold_ms(&s_fault, k_uptime_get()));
+    k_mutex_unlock(&s_fault_lock);
+  }
+  s.fault = fault;
   g.switch_on = board_switch_on();
+
+  // string voltage (DIP switch): read at boot and on every change (the sense line interrupts)
+  const sld_rail_t rail = board_rail();
+  if (rail != g.rail) {
+    g.rail = rail;
+    LOG_INF("string voltage %.2f V%s", (double) sld_rail_volts(rail),
+            BOARD_HAS_STRING_TYPES && sld_type_match(g.cells, rail) ? ": does not match the string type" : "");
+    zigbee_report_rail();
+  }
+
+  // carrier NTC: no charging below 0 C or above 45 C (read while USB is present, hardware/SPEC.md section 9)
+  s.temp_ntc = NAN;
+  if (BOARD_HAS_NTC && s.pmic && s.vbus) {
+    s.temp_ntc = sld_ntc_celsius(board_ntc_ratio());
+    const bool ok = sld_charge_temp_ok(s_charge_ok, s.temp_ntc);
+    if (ok != s_charge_ok || !was_vbus) {
+      struct sensor_value v = {.val1 = ok ? 1 : 0};
+      sensor_attr_set(s_charger, SENSOR_CHAN_GAUGE_DESIRED_CHARGING_CURRENT, SENSOR_ATTR_CONFIGURATION, &v);
+      if (ok != s_charge_ok) LOG_WRN("cell %.1f C: charging %s", (double) s.temp_ntc, ok ? "on" : "OFF");
+      s_charge_ok = ok;
+    }
+  }
+  s.charge_ok = s_charge_ok;
 
   // low battery (only on battery: on VBUS the charger feeds the system)
   const sld_bat_event_t ev = sld_bat_update(&s_bat, s.pmic ? s.vbat : NAN, s.vbus);
   g.bat_cap = s_bat.cap;
   g.cutoff = s_bat.cutoff;
+  if (ev == SLD_BAT_SHIP) {
+    LOG_WRN("battery %.2f V: ship mode", (double) s.vbat);
+    power_ship_mode();
+  }
   if (ev == SLD_BAT_CUTOFF) {
     LOG_WRN("battery %.2f V: cut-off, lights off", (double) s.vbat);
     app_set_on(-1, false);
@@ -193,6 +241,7 @@ static void sense_work(struct k_work *w) {
 
 void power_init(void) {
   sld_bat_init(&s_bat);
+  sld_fault_init(&s_fault);
   sld_dusk_init(&s_dusk);
   g.bat_cap = 1;
   if (!s_charger || !device_is_ready(s_charger)) LOG_ERR("nPM1300 charger not ready");
@@ -211,3 +260,23 @@ void power_get(power_status_t *s) {
 }
 
 void power_lights_off_by_user(void) { atomic_set(&s_user_off, 1); }
+
+uint32_t power_fault_hold_ms(void) {
+  k_mutex_lock(&s_fault_lock, K_FOREVER);
+  const uint32_t ms = sld_fault_hold_ms(&s_fault, k_uptime_get());
+  k_mutex_unlock(&s_fault_lock);
+  return ms;
+}
+
+#define NPM13XX_SHIP_BASE 0x0BU
+#define NPM13XX_SHIP_TASK_ENTER 0x02U   // TASKENTERSHIPMODE
+
+void power_ship_mode(void) {
+  app_set_on(-1, false);
+  k_msleep(CONFIG_SLD_ONOFF_FADE_MS + 100);   // let the fade finish and the bridge sleep
+  status_blink(2);
+  if (!s_pmic || !device_is_ready(s_pmic)) return;
+  // nPM1300 ship mode: everything off, ~0.3 uA; the POWER button (SHPHLD) or USB power wakes it (a cold boot)
+  const int ret = mfd_npm13xx_reg_write(s_pmic, NPM13XX_SHIP_BASE, NPM13XX_SHIP_TASK_ENTER, 1U);
+  LOG_ERR("ship mode request returned %d (still running: USB present?)", ret);
+}

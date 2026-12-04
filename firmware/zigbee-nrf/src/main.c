@@ -29,7 +29,8 @@ LOG_MODULE_REGISTER(sld, CONFIG_SLD_LOG_LEVEL);
 #define TICK_MS 10
 
 sld_state_t g = {
-    .out = {{.level = 254, .cells = 3}, {.level = 254, .cells = 3}},
+    .out = {{.level = 254}, {.level = 254}},
+    .cells = 3,
     .speed = 1,
     .autooff_h = 6,
     .bat_cap = 1,
@@ -126,15 +127,14 @@ float app_ao_written(uint8_t ep, float in) {
       autooff_restart();
       break;
 #if BOARD_OUTPUTS > 1
-    case SLD_EP_CELLS_A:
-    case SLD_EP_CELLS_B: {
-      const int o = sld_out_of_ep(ep, NOUT);
-      g.out[o].cells = (uint8_t) v;
-      snprintk(key, sizeof key, "cells%d", o);
-      sld_settings_save_u32(key, (uint32_t) v);
-      LOG_INF("string %c: type %d (cap %.2f)", 'A' + o, (int) v,
-              (double) sld_out_cap(g.out[o].cells, true, CONFIG_SLD_MAX_POWER_PCT));
-    } break;
+    case SLD_EP_CELLS:   // one string type for both outputs (strings are never mixed)
+      g.cells = (uint8_t) v;
+      sld_settings_save_u32("cells", (uint32_t) v);
+      LOG_INF("string type %d on %.2f V: cap %.2f%s", (int) v, (double) sld_rail_volts(g.rail),
+              (double) sld_out_cap_rail(g.cells, g.rail, true, CONFIG_SLD_MAX_POWER_PCT),
+              sld_type_match(g.cells, g.rail) ? " (string voltage mismatch)" : "");
+      zigbee_report_rail();
+      break;
     case SLD_EP_WIRING:
       g.wiring = (sld_wiring_t) v;
       sld_settings_save_u32("wiring", (uint32_t) v);
@@ -145,13 +145,11 @@ float app_ao_written(uint8_t ep, float in) {
       sld_settings_save_u32("dusk", g.dusk);
       LOG_INF("dusk mode %s", g.dusk ? "on" : "off");
       break;
-#if BOARD_OUTPUTS == 1
-    case SLD_EP_USB_LIMIT:
+    case (BOARD_OUTPUTS > 1 ? SLD_EP_USB_LIMIT_PCB : SLD_EP_USB_LIMIT):
       g.vbus_limit_ma = (int) v;
       sld_settings_save_u32("vbuslim", (uint32_t) v);
       power_apply_vbus_limit();
       break;
-#endif
     default:
       break;
   }
@@ -217,6 +215,27 @@ static void button_work(struct k_work *w) {
   s_press_ms = -1;
 }
 static void button_isr(void) { k_work_reschedule(&s_button_work, K_MSEC(20)); }
+
+// ---- POWER button (v0.4 PCB): hold 3 s = ship mode (the button wakes the nPM1300 again) ---------------------------
+static int64_t s_power_ms = -1;
+static void power_work(struct k_work *w);
+static K_WORK_DELAYABLE_DEFINE(s_power_work, power_work);
+static void power_work(struct k_work *w) {
+  ARG_UNUSED(w);
+  if (!board_power_pressed()) {
+    s_power_ms = -1;
+    return;
+  }
+  const int64_t now = k_uptime_get();
+  if (s_power_ms < 0) s_power_ms = now;
+  if (now - s_power_ms >= 3000) {
+    LOG_WRN("POWER held 3 s: ship mode");
+    power_ship_mode();
+    return;
+  }
+  k_work_reschedule(&s_power_work, K_MSEC(50));
+}
+static void power_isr(void) { k_work_reschedule(&s_power_work, K_MSEC(20)); }
 static void sense_isr(void) { power_kick(); }
 
 // ---- light thread ---------------------------------------------------------------------------------------------------
@@ -245,7 +264,7 @@ static void light_thread(void *a, void *b, void *c) {
     uint32_t next_ms = UINT32_MAX;
     for (int o = 0; o < NOUT; o++) {
       sld_out_t *s = &g.out[o];
-      const float cap = sld_out_cap(s->cells, BOARD_HAS_STRING_TYPES, CONFIG_SLD_MAX_POWER_PCT);
+      const float cap = sld_out_cap_rail(g.cells, g.rail, BOARD_HAS_STRING_TYPES, CONFIG_SLD_MAX_POWER_PCT);
       if (s->fx_restart) {
         s->fx_restart = false;
         fx_start(&s->fx, s->effect);
@@ -271,10 +290,22 @@ static void light_thread(void *a, void *b, void *c) {
       if (done && s->on) app_set_on(o, false);   // Sunset finished (stays selected: next On runs it again)
       duty[o] = sld_duty(gain[o], lv[o], v, cap, g.bat_cap, g.switch_on);
     }
+    const uint32_t hold = power_fault_hold_ms();
+    if (hold) {   // DRV8833 fault: bridge off, retry after the back-off (power.c)
+      const float zero[2] = {0, 0};
+      board_drive(zero, g.wiring);
+      board_wake(false);
+      awake = false;
+      g.duty[0] = g.duty[1] = 0;
+      k_sem_take(&s_kick, K_MSEC(hold));
+      continue;
+    }
     board_drive(duty, g.wiring);
+    for (int o = 0; o < NOUT; o++) g.duty[o] = duty[o];
 
     if (flash < 0 && all_dark) {   // fade-out finished: driver to sleep
       board_wake(false);
+      g.duty[0] = g.duty[1] = 0;
       awake = false;
       continue;
     }
@@ -291,8 +322,9 @@ int main(void) {
   LOG_INF("String Light Driver (Zigbee, nRF54LM20A) %s, %s: level %u, effect %d %s, speed %.2f, auto-off %.1f h",
           APP_VERSION_STRING, CONFIG_SLD_VARIANT_NAME, g.out[0].level, g.out[0].effect, fx_name(g.out[0].effect),
           (double) g.speed, (double) g.autooff_h);
-  if (board_init(sense_isr, button_isr)) LOG_ERR("board init failed");
+  if (board_init(sense_isr, button_isr, power_isr)) LOG_ERR("board init failed");
   g.switch_on = board_switch_on();
+  g.rail = board_rail();
   power_init();
   zigbee_start();
   return 0;

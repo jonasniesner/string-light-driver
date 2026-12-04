@@ -61,6 +61,17 @@ ZTEST(battery, test_usb_clears_everything) {
   zassert_equal(sld_bat_update(&b, NAN, false), SLD_BAT_NONE);   // no reading: no change
 }
 
+ZTEST(battery, test_ship_mode_below_3v) {
+  sld_bat_t b;
+  sld_bat_init(&b);
+  zassert_equal(sld_bat_update(&b, 2.95f, false), SLD_BAT_NONE);
+  zassert_equal(sld_bat_update(&b, 2.95f, false), SLD_BAT_SHIP, "two readings below 3.0 V: ship mode");
+  sld_bat_init(&b);
+  sld_bat_update(&b, 2.95f, false);
+  zassert_equal(sld_bat_update(&b, 2.95f, true), SLD_BAT_NONE, "never on USB");
+  zassert_equal(b.ship_count, 0);
+}
+
 ZTEST(battery, test_brightness_cap) {
   sld_bat_t b;
   sld_bat_init(&b);

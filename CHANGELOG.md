@@ -11,8 +11,14 @@ workflow (`.github/workflows/firmware.yml`) uses the section below that matches 
   variants `diy` and `pcb-v0.4` (provisional pin map), nPM1300 battery % (nRF Fuel Gauge), charging and USB-C input
   limit, optional dusk mode for USB-C solar panels, Zigbee OTA (manufacturer 0x127F, image types 0x0F11 / 0x0F12).
   Release assets `string-lights-zigbee-nrf-<variant>.hex` / `-dfu.zip` / `.ota`. Untested on hardware.
-- ztest unit tests (native_sim) of the effects, auto-off, string caps, battery, dusk and Zigbee attribute logic, and
-  twister build tests of both variants, in CI.
+- `pcb-v0.4` follows the v0.4 pin map (`hardware/DESIGN.md`): PAIR button, POWER button (hold 3 s = ship mode),
+  carrier NTC (no charging below 0 °C / above 45 °C), DRV8833 fault back-off, ship mode below 3.0 V, fuel gauge
+  corrected for the string current (estimated, or measured by a boost-input current sense when the board has one).
+- One **String type** for the board (strings are never mixed), now 1..4 with **4xAA**; caps depend on the type and the
+  **string voltage** DIP switch (4.71 / 6.3 V, read-only "String voltage" + "String voltage mismatch" in Zigbee; the
+  sense pin comes with the board's next DESIGN.md update).
+- ztest unit tests (native_sim) of the effects, auto-off, cap matrix, battery, dusk, protection and Zigbee attribute
+  logic, and twister build tests of both variants, in CI.
 
 **String types (PCB, all firmwares)**
 - New **CR2032** profile for resistorless coin-cell micro strings: duty capped at 22 % (~65 mA stock / 294 mA chopper

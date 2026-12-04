@@ -82,6 +82,14 @@ config SLD_VBUS_LIMIT_MA
 	  current: 100 suits a small panel, 500 a 5 W-class one. One-output boards also expose it to Zigbee as
 	  "USB input limit" (stored, overrides this default).
 
+config SLD_NTC_VEN_MV
+	int "Cell NTC divider supply (the NTC_EN GPIO high level, mV)"
+	default 3300
+
+config SLD_STRING_FULL_MA
+	int "Battery current of one string at 100 % duty (mA), fuel-gauge estimate without a current sense"
+	default 150
+
 config SLD_DUSK_CONFIRM_MIN
 	int "Dusk mode: minutes without (or with) USB-C power before it counts as dusk (dawn)"
 	default 10

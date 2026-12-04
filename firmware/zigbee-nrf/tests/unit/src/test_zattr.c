@@ -9,7 +9,7 @@
 ZTEST(zattr, test_table) {
   size_t n;
   const sld_ao_def_t *t = sld_ao_defs(&n);
-  zassert_equal(n, 9);
+  zassert_equal(n, 9);   // ep 5 twice (Effect B / USB input limit), USB input limit on ep 8 for the PCB
   zassert_true(t[n - 1].ep <= SLD_EP_COUNT_MAX, "ZBOSS: at most 8 endpoints");
   for (size_t i = 1; i < n; i++) zassert_true(t[i].ep >= t[i - 1].ep, "table in endpoint order");
   const sld_ao_def_t *e = sld_ao_def(SLD_EP_EFFECT, 2);
@@ -21,7 +21,12 @@ ZTEST(zattr, test_table) {
   zassert_equal(sld_ao_def(SLD_EP_SPEED, 2)->units, SLD_UNITS_NONE);
   zassert_equal(sld_ao_def(SLD_EP_WIRING, 2)->needs, SLD_NEEDS_TWO_OUTPUTS);
   zassert_equal(sld_ao_def(SLD_EP_DUSK, 2)->needs, SLD_NEEDS_NONE);
-  zassert_within(sld_ao_def(SLD_EP_CELLS_A, 2)->min, 1.0f, 1e-6f);
+  zassert_str_equal(sld_ao_def(SLD_EP_CELLS, 2)->desc, "String type", "one string type for both outputs");
+  zassert_within(sld_ao_def(SLD_EP_CELLS, 2)->min, 1.0f, 1e-6f);
+  zassert_within(sld_ao_def(SLD_EP_CELLS, 2)->max, 4.0f, 1e-6f);
+  zassert_str_equal(sld_ao_def(SLD_EP_USB_LIMIT_PCB, 2)->desc, "USB input limit");
+  zassert_equal(sld_usb_limit_ep(1), 5);
+  zassert_equal(sld_usb_limit_ep(2), 8);
   zassert_str_equal(sld_ao_def(SLD_EP_LIGHT, 2)->desc, "Dusk mode");   // ep 1 carries the dusk setting
   zassert_is_null(sld_ao_def(9, 2));
   zassert_is_null(sld_ao_def(0, 2));
@@ -31,7 +36,8 @@ ZTEST(zattr, test_endpoint_5_depends_on_outputs) {
   zassert_str_equal(sld_ao_def(5, 2)->desc, "Effect B");
   zassert_str_equal(sld_ao_def(5, 1)->desc, "USB input limit");
   zassert_equal(sld_ao_def(5, 1)->units, SLD_UNITS_MA);
-  zassert_is_null(sld_ao_def(SLD_EP_CELLS_A, 1), "one-output boards have no string types");
+  zassert_is_null(sld_ao_def(SLD_EP_CELLS, 1), "one-output boards have no string types");
+  zassert_is_null(sld_ao_def(SLD_EP_USB_LIMIT_PCB, 1));
   zassert_is_null(sld_ao_def(SLD_EP_WIRING, 1));
   zassert_not_null(sld_ao_def(SLD_EP_DUSK, 1), "dusk mode on every board");
   zassert_within(sld_ao_apply(SLD_EP_USB_LIMIT, 1, 450), 500.0f, 1e-6f);
@@ -71,9 +77,11 @@ ZTEST(zattr, test_speed_autooff_wiring_cells) {
   zassert_within(sld_ao_apply(SLD_EP_AUTOOFF, 2, -2), 0.0f, 1e-6f);
   zassert_within(sld_ao_apply(SLD_EP_WIRING, 2, 5), 2.0f, 1e-6f);
   zassert_within(sld_ao_apply(SLD_EP_WIRING, 2, 0.6f), 1.0f, 1e-6f);
-  zassert_within(sld_ao_apply(SLD_EP_CELLS_A, 2, 2.4f), 2.0f, 1e-6f);
-  zassert_within(sld_ao_apply(SLD_EP_CELLS_B, 2, 2.6f), 3.0f, 1e-6f);
-  zassert_within(sld_ao_apply(SLD_EP_CELLS_A, 2, 1), 1.0f, 1e-6f);
+  zassert_within(sld_ao_apply(SLD_EP_CELLS, 2, 2.4f), 2.0f, 1e-6f);
+  zassert_within(sld_ao_apply(SLD_EP_CELLS, 2, 2.6f), 3.0f, 1e-6f);
+  zassert_within(sld_ao_apply(SLD_EP_CELLS, 2, 1), 1.0f, 1e-6f);
+  zassert_within(sld_ao_apply(SLD_EP_CELLS, 2, 3.7f), 4.0f, 1e-6f);
+  zassert_within(sld_ao_apply(SLD_EP_USB_LIMIT_PCB, 2, 777), 800.0f, 1e-6f);
   zassert_within(sld_ao_apply(SLD_EP_DUSK, 2, 0.7f), 1.0f, 1e-6f);
   zassert_within(sld_ao_apply(SLD_EP_DUSK, 2, 3), 1.0f, 1e-6f);
 
@@ -84,8 +92,7 @@ ZTEST(zattr, test_endpoint_to_output) {
   zassert_equal(sld_out_of_ep(SLD_EP_LIGHT, 2), 0);
   zassert_equal(sld_out_of_ep(SLD_EP_LIGHT_B, 2), 1);
   zassert_equal(sld_out_of_ep(SLD_EP_EFFECT_B, 2), 1);
-  zassert_equal(sld_out_of_ep(SLD_EP_CELLS_B, 2), 1);
-  zassert_equal(sld_out_of_ep(SLD_EP_CELLS_A, 2), 0);
+  zassert_equal(sld_out_of_ep(SLD_EP_CELLS, 2), 0);
   zassert_equal(sld_out_of_ep(SLD_EP_LIGHT_B, 1), 0, "one-output boards map everything to A");
   zassert_equal(sld_light_ep(0), SLD_EP_LIGHT);
   zassert_equal(sld_light_ep(1), SLD_EP_LIGHT_B);

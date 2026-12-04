@@ -59,6 +59,15 @@ typedef struct {   // Analog Output (0x000D): ZBOSS has no implementation, decla
   zb_uint16_t units;
 } ao_attrs_t;
 
+typedef struct {   // Analog Input (0x000C): read-only values
+  zb_uint16_t rev;
+  zb_uint8_t desc[24];
+  float pv, res;
+  zb_uint8_t oos;
+  zb_uint8_t status;
+  zb_uint16_t units;
+} ai_attrs_t;
+
 typedef struct {   // Binary Input (0x000F)
   zb_uint16_t rev;
   zb_uint8_t desc[24];
@@ -89,6 +98,17 @@ static power_attrs_t s_power;
       ATTR(0x0075, ZB_ZCL_ATTR_TYPE_16BIT_ENUM, ACC_RO, &(a).units),                                   \
       ATTR_END}
 
+#define AI_ATTR_LIST(name, a)                                                                       \
+  static zb_zcl_attr_t name[] = {                                                                  \
+      ATTR(ZB_ZCL_ATTR_GLOBAL_CLUSTER_REVISION_ID, ZB_ZCL_ATTR_TYPE_U16, ACC_RO, &(a).rev),        \
+      ATTR(0x001C, ZB_ZCL_ATTR_TYPE_CHAR_STRING, ACC_RO, (a).desc),                                \
+      ATTR(0x0051, ZB_ZCL_ATTR_TYPE_BOOL, ACC_RO, &(a).oos),                                       \
+      ATTR(0x0055, ZB_ZCL_ATTR_TYPE_SINGLE, ACC_RO_REP, &(a).pv),                                  \
+      ATTR(0x006A, ZB_ZCL_ATTR_TYPE_SINGLE, ACC_RO, &(a).res),                                     \
+      ATTR(0x006F, ZB_ZCL_ATTR_TYPE_8BITMAP, ACC_RO_REP, &(a).status),                             \
+      ATTR(0x0075, ZB_ZCL_ATTR_TYPE_16BIT_ENUM, ACC_RO, &(a).units),                               \
+      ATTR_END}
+
 #define BI_ATTR_LIST(name, a)                                                                       \
   static zb_zcl_attr_t name[] = {                                                                  \
       ATTR(ZB_ZCL_ATTR_GLOBAL_CLUSTER_REVISION_ID, ZB_ZCL_ATTR_TYPE_U16, ACC_RO, &(a).rev),            \
@@ -101,6 +121,10 @@ static power_attrs_t s_power;
 // Analog Output entities, indexed by endpoint - 1 (every endpoint 1..8 has at most one)
 static ao_attrs_t s_ao[SLD_EP_COUNT_MAX];
 static bi_attrs_t s_bi_charging, s_bi_usb;
+#if TWO
+static ai_attrs_t s_ai_rail;      // "String voltage" (DIP switch)
+static bi_attrs_t s_bi_mismatch;  // "String voltage mismatch" (the string type does not match it)
+#endif
 #if BOARD_HAS_FAULT
 static bi_attrs_t s_bi_fault;
 #endif
@@ -251,9 +275,24 @@ ENDPOINT(ep3, SLD_EP_SPEED, ep3_clusters, ep3_simple, 2, 0);
 
 // ---- endpoint 4: Auto-off hours -----------------------------------------------------------------------------------------
 AO_ATTR_LIST(ao4_attrs, s_ao[3]);
+#if TWO
+// PCB: + String voltage (read-only) and String voltage mismatch (diagnostic)
+AI_ATTR_LIST(ai_rail_attrs, s_ai_rail);
+BI_ATTR_LIST(bi_mismatch_attrs, s_bi_mismatch);
+static zb_zcl_cluster_desc_t ep4_clusters[] = {
+    AO_CLUSTER(ao4_attrs),
+    // read-only: no cluster handlers (the prebuilt ZBOSS has no Analog Input implementation to init)
+    {ZB_ZCL_CLUSTER_ID_ANALOG_INPUT, ARRAY_SIZE(ai_rail_attrs), ai_rail_attrs, ZB_ZCL_CLUSTER_SERVER_ROLE,
+     ZB_ZCL_MANUF_CODE_INVALID, NULL},
+    BI_CLUSTER(bi_mismatch_attrs)};
+SIMPLE_DESC(ep4_simple, SLD_EP_AUTOOFF, DEV_LEVEL_OUTPUT, 3, 0, ZB_ZCL_CLUSTER_ID_ANALOG_OUTPUT,
+            ZB_ZCL_CLUSTER_ID_ANALOG_INPUT, ZB_ZCL_CLUSTER_ID_BINARY_INPUT);
+ENDPOINT(ep4, SLD_EP_AUTOOFF, ep4_clusters, ep4_simple, 6, 0);
+#else
 static zb_zcl_cluster_desc_t ep4_clusters[] = {AO_CLUSTER(ao4_attrs)};
 SIMPLE_DESC(ep4_simple, SLD_EP_AUTOOFF, DEV_LEVEL_OUTPUT, 1, 0, ZB_ZCL_CLUSTER_ID_ANALOG_OUTPUT);
 ENDPOINT(ep4, SLD_EP_AUTOOFF, ep4_clusters, ep4_simple, 2, 0);
+#endif
 
 #define AO_ONLY_EP(n, epid)                                                                                \
   AO_ATTR_LIST(ao##n##_attrs, s_ao[(epid) - 1]);                                                           \
@@ -269,9 +308,9 @@ static zb_zcl_cluster_desc_t ep5_clusters[] = {LIGHT_CLUSTERS(b), AO_CLUSTER(ao5
 SIMPLE_DESC(ep5_simple, SLD_EP_LIGHT_B, DEV_DIMMABLE_LIGHT, 6, 0, LIGHT_CLUSTER_IDS, ZB_ZCL_CLUSTER_ID_ANALOG_OUTPUT);
 ENDPOINT(ep5, SLD_EP_LIGHT_B, ep5_clusters, ep5_simple, 4, 1);
 
-AO_ONLY_EP(6, SLD_EP_CELLS_A);
-AO_ONLY_EP(7, SLD_EP_CELLS_B);
-AO_ONLY_EP(8, SLD_EP_WIRING);
+AO_ONLY_EP(6, SLD_EP_CELLS);           // one string type for both outputs
+AO_ONLY_EP(7, SLD_EP_WIRING);
+AO_ONLY_EP(8, SLD_EP_USB_LIMIT_PCB);
 #else
 // ---- endpoint 5 (one-output boards): USB input limit ------------------------------------------------------------------
 AO_ONLY_EP(5, SLD_EP_USB_LIMIT);
@@ -347,9 +386,16 @@ static void attrs_init(void) {
   ao_init(SLD_EP_DUSK, g.dusk);
 #if TWO
   ao_init(SLD_EP_EFFECT_B, g.out[1].effect);
-  ao_init(SLD_EP_CELLS_A, g.out[0].cells);
-  ao_init(SLD_EP_CELLS_B, g.out[1].cells);
+  ao_init(SLD_EP_CELLS, g.cells);
   ao_init(SLD_EP_WIRING, g.wiring);
+  ao_init(SLD_EP_USB_LIMIT_PCB, g.vbus_limit_ma);
+  s_ai_rail.rev = 1;
+  sld_zcl_string(s_ai_rail.desc, sizeof s_ai_rail.desc, "String voltage");
+  s_ai_rail.res = 0.01f;
+  s_ai_rail.units = SLD_UNITS_VOLTS;
+  s_ai_rail.pv = sld_rail_volts(g.rail);
+  bi_init(&s_bi_mismatch, "String voltage mismatch");
+  s_bi_mismatch.pv = sld_type_match(g.cells, g.rail) != SLD_MATCH_OK;
 #else
   ao_init(SLD_EP_USB_LIMIT, g.vbus_limit_ma);
 #endif
@@ -364,9 +410,9 @@ static void ao_writeback(zb_cb_param_t ep) {
     case SLD_EP_AUTOOFF: v = g.autooff_h; break;
 #if TWO
     case SLD_EP_EFFECT_B: v = g.out[1].effect; break;
-    case SLD_EP_CELLS_A: v = g.out[0].cells; break;
-    case SLD_EP_CELLS_B: v = g.out[1].cells; break;
+    case SLD_EP_CELLS: v = g.cells; break;
     case SLD_EP_WIRING: v = g.wiring; break;
+    case SLD_EP_USB_LIMIT_PCB: v = g.vbus_limit_ma; break;
 #endif
     case SLD_EP_DUSK: v = g.dusk; break;
 #if !(TWO)
@@ -431,6 +477,20 @@ static void report_power_cb(zb_cb_param_t p) {
                        ZB_FALSE);
 #endif
 }
+
+static void report_rail_cb(zb_cb_param_t p) {
+  ARG_UNUSED(p);
+#if TWO
+  float v = sld_rail_volts(g.rail);
+  ZB_ZCL_SET_ATTRIBUTE(SLD_EP_RAIL, ZB_ZCL_CLUSTER_ID_ANALOG_INPUT, ZB_ZCL_CLUSTER_SERVER_ROLE, 0x0055,
+                       (zb_uint8_t *) &v, ZB_FALSE);
+  zb_uint8_t m = sld_type_match(g.cells, g.rail) != SLD_MATCH_OK;
+  ZB_ZCL_SET_ATTRIBUTE(SLD_EP_MISMATCH, ZB_ZCL_CLUSTER_ID_BINARY_INPUT, ZB_ZCL_CLUSTER_SERVER_ROLE, 0x0055, &m,
+                       ZB_FALSE);
+#endif
+}
+
+void zigbee_report_rail(void) { zigbee_schedule_callback(report_rail_cb, 0); }
 
 void zigbee_report_power(const power_status_t *s) {
   k_mutex_lock(&s_pending_lock, K_FOREVER);

@@ -1,7 +1,10 @@
 // Board layer (board.h). Pin maps: variants/<variant>.overlay.
 #include "board.h"
 
+#include "sld/protect.h"
+
 #include <math.h>
+#include <zephyr/drivers/adc.h>
 #include <zephyr/drivers/gpio.h>
 #include <zephyr/drivers/pwm.h>
 #include <zephyr/kernel.h>
@@ -23,11 +26,25 @@ static const struct gpio_dt_spec s_status = GPIO_DT_SPEC_GET_OR(SLD_NODE, status
 static const struct gpio_dt_spec s_fault = GPIO_DT_SPEC_GET_OR(SLD_NODE, fault_gpios, {0});
 static const struct gpio_dt_spec s_switch = GPIO_DT_SPEC_GET_OR(SLD_NODE, switch_gpios, {0});
 static const struct gpio_dt_spec s_led = GPIO_DT_SPEC_GET_OR(DT_ALIAS(led0), gpios, {0});
+#if DT_NODE_HAS_PROP(SLD_NODE, pair_gpios)
+static const struct gpio_dt_spec s_button = GPIO_DT_SPEC_GET(SLD_NODE, pair_gpios);
+#else
 static const struct gpio_dt_spec s_button = GPIO_DT_SPEC_GET_OR(DT_ALIAS(sw0), gpios, {0});
+#endif
+static const struct gpio_dt_spec s_power = GPIO_DT_SPEC_GET_OR(SLD_NODE, power_gpios, {0});
+static const struct gpio_dt_spec s_rail = GPIO_DT_SPEC_GET_OR(SLD_NODE, rail_gpios, {0});
+static const struct gpio_dt_spec s_ntc_en = GPIO_DT_SPEC_GET_OR(SLD_NODE, ntc_en_gpios, {0});
+#if BOARD_HAS_NTC
+static const struct adc_dt_spec s_ntc = ADC_DT_SPEC_GET_BY_NAME(SLD_NODE, ntc);
+#endif
+#if BOARD_HAS_ISENSE
+static const struct adc_dt_spec s_isense = ADC_DT_SPEC_GET_BY_NAME(SLD_NODE, isense);
+#endif
 
-static struct gpio_callback s_sense_cb, s_button_cb;
+static struct gpio_callback s_sense_cb, s_button_cb, s_power_cb, s_rail_cb;
 static void (*s_sense_changed)(void);
 static void (*s_button_fn)(void);
+static void (*s_power_fn)(void);
 static bool s_awake;
 
 static void sense_isr(const struct device *d, struct gpio_callback *cb, uint32_t pins) {
@@ -35,6 +52,9 @@ static void sense_isr(const struct device *d, struct gpio_callback *cb, uint32_t
 }
 static void button_isr(const struct device *d, struct gpio_callback *cb, uint32_t pins) {
   if (s_button_fn) s_button_fn();
+}
+static void power_isr(const struct device *d, struct gpio_callback *cb, uint32_t pins) {
+  if (s_power_fn) s_power_fn();
 }
 
 static void out(const struct gpio_dt_spec *g, int v) {
@@ -50,16 +70,17 @@ static int in_irq(const struct gpio_dt_spec *g, struct gpio_callback *cb, gpio_c
   return gpio_pin_interrupt_configure_dt(g, GPIO_INT_EDGE_BOTH);
 }
 
-int board_init(void (*sense_changed)(void), void (*button)(void)) {
+int board_init(void (*sense_changed)(void), void (*button)(void), void (*power)(void)) {
   s_sense_changed = sense_changed;
   s_button_fn = button;
+  s_power_fn = power;
   for (size_t i = 0; i < NPWM; i++) {
     if (!pwm_is_ready_dt(&s_pwm[i])) {
       LOG_ERR("PWM %u not ready", i);
       return -ENODEV;
     }
   }
-  const struct gpio_dt_spec *outs[] = {&s_sleep, &s_ain2, &s_boost, &s_status, &s_led};
+  const struct gpio_dt_spec *outs[] = {&s_sleep, &s_ain2, &s_boost, &s_status, &s_led, &s_ntc_en};
   for (size_t i = 0; i < ARRAY_SIZE(outs); i++)
     if (outs[i]->port) gpio_pin_configure_dt(outs[i], GPIO_OUTPUT_INACTIVE);
   // sense lines: one callback struct per line (they may be on different ports)
@@ -67,6 +88,14 @@ int board_init(void (*sense_changed)(void), void (*button)(void)) {
   in_irq(&s_switch, &s_sense_cb, sense_isr);
   in_irq(&s_fault, &fault_cb, sense_isr);
   in_irq(&s_button, &s_button_cb, button_isr);
+  in_irq(&s_power, &s_power_cb, power_isr);
+  in_irq(&s_rail, &s_rail_cb, sense_isr);
+#if BOARD_HAS_NTC
+  if (!adc_is_ready_dt(&s_ntc) || adc_channel_setup_dt(&s_ntc)) LOG_ERR("NTC ADC not ready");
+#endif
+#if BOARD_HAS_ISENSE
+  if (!adc_is_ready_dt(&s_isense) || adc_channel_setup_dt(&s_isense)) LOG_ERR("current-sense ADC not ready");
+#endif
   board_wake(false);
   LOG_INF("board %s: %d output(s), %u PWM, %d Hz", CONFIG_SLD_VARIANT_NAME, BOARD_OUTPUTS, NPWM, CONFIG_SLD_PWM_HZ);
   return 0;
@@ -120,6 +149,41 @@ void board_led_pairing(bool on) {
 void board_status_led(bool on) { out(&s_status, on); }
 
 bool board_button_pressed(void) { return s_button.port && gpio_pin_get_dt(&s_button) == 1; }
+
+bool board_power_pressed(void) { return s_power.port && gpio_pin_get_dt(&s_power) == 1; }
+
+sld_rail_t board_rail(void) { return s_rail.port && gpio_pin_get_dt(&s_rail) == 1 ? SLD_RAIL_6V3 : SLD_RAIL_4V7; }
+
+#if BOARD_HAS_NTC || BOARD_HAS_ISENSE
+static int32_t read_mv(const struct adc_dt_spec *ch) {
+  int16_t raw = 0;
+  struct adc_sequence seq = {.buffer = &raw, .buffer_size = sizeof raw};
+  if (adc_sequence_init_dt(ch, &seq) || adc_read_dt(ch, &seq)) return INT32_MIN;
+  int32_t mv = raw;
+  return adc_raw_to_millivolts_dt(ch, &mv) ? INT32_MIN : mv;
+}
+#endif
+
+float board_ntc_ratio(void) {
+#if BOARD_HAS_NTC
+  out(&s_ntc_en, 1);   // divider powered only for the reading (165 uA for a few ms)
+  k_msleep(2);
+  const int32_t mv = read_mv(&s_ntc);
+  out(&s_ntc_en, 0);
+  return mv == INT32_MIN ? NAN : (float) mv / CONFIG_SLD_NTC_VEN_MV;
+#else
+  return NAN;
+#endif
+}
+
+float board_isense_amps(void) {
+#if BOARD_HAS_ISENSE
+  const int32_t mv = read_mv(&s_isense);
+  return mv == INT32_MIN ? NAN : sld_isense_amps((float) mv, DT_PROP(SLD_NODE, isense_mv_per_a));
+#else
+  return NAN;
+#endif
+}
 
 bool board_switch_on(void) { return !s_switch.port || gpio_pin_get_dt(&s_switch) == 1; }
 

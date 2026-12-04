@@ -30,3 +30,28 @@ properties:
   switch-gpios:
     type: phandle-array
     description: Power switch sense, active = switch ON. Lights stay off while it reads inactive.
+  rail-gpios:
+    type: phandle-array
+    description: |
+      String-voltage DIP switch sense, active = 6.3 V (4xAA) rail, inactive = 4.71 V (3xAA). Without it the
+      firmware assumes 4.71 V.
+  pair-gpios:
+    type: phandle-array
+    description: PAIR button (short press = toggle, hold 5 s = re-pair). Without it, the board's sw0 button.
+  power-gpios:
+    type: phandle-array
+    description: POWER button sense (hold 3 s = ship mode; the button itself wakes the nPM1300 from ship mode).
+  ntc-en-gpios:
+    type: phandle-array
+    description: Supply of the cell NTC divider, high only while reading.
+  io-channels:
+    type: phandle-array
+    description: |
+      ADC channels, named by io-channel-names: "ntc" = the cell NTC divider (TH1 to GND, 10 k from ntc-en),
+      "isense" = the boost-input current sense (string current for the fuel gauge), each optional.
+  io-channel-names:
+    type: string-array
+  isense-mv-per-a:
+    type: int
+    default: 1000
+    description: Current-sense output at the ADC pin, mV per A of boost-input current.

@@ -6,7 +6,7 @@ project(string_light_driver_zigbee_nrf)
 
 target_include_directories(app PRIVATE lib/include src)
 target_sources(app PRIVATE
-  lib/src/fx.c lib/src/light.c lib/src/autooff.c lib/src/battery.c lib/src/route.c lib/src/zattr.c lib/src/dusk.c
+  lib/src/fx.c lib/src/light.c lib/src/autooff.c lib/src/battery.c lib/src/route.c lib/src/zattr.c lib/src/dusk.c lib/src/protect.c
   src/main.c src/board.c src/power.c src/zigbee.c src/settings.c src/zboss_mem.c)
 
 # Battery model for the nRF Fuel Gauge (src/power.c). Default: the example LiPo model shipped with the nRF Connect

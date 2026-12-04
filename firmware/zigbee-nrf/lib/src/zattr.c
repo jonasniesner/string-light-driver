@@ -15,9 +15,9 @@ static const sld_ao_def_t AO[] = {
     {SLD_EP_AUTOOFF, "Auto-off hours", 0, 24, 0.5f, SLD_UNITS_HOURS, SLD_NEEDS_NONE},
     {SLD_EP_EFFECT_B, "Effect B", 0, FX_COUNT, 1, SLD_UNITS_NONE, SLD_NEEDS_TWO_OUTPUTS},
     {SLD_EP_USB_LIMIT, "USB input limit", 100, 1500, 100, SLD_UNITS_MA, SLD_NEEDS_ONE_OUTPUT},
-    {SLD_EP_CELLS_A, "String A cells", 1, 3, 1, SLD_UNITS_NONE, SLD_NEEDS_TWO_OUTPUTS},
-    {SLD_EP_CELLS_B, "String B cells", 1, 3, 1, SLD_UNITS_NONE, SLD_NEEDS_TWO_OUTPUTS},
+    {SLD_EP_CELLS, "String type", 1, 4, 1, SLD_UNITS_NONE, SLD_NEEDS_TWO_OUTPUTS},
     {SLD_EP_WIRING, "Wiring", 0, SLD_WIRING_COUNT - 1, 1, SLD_UNITS_NONE, SLD_NEEDS_TWO_OUTPUTS},
+    {SLD_EP_USB_LIMIT_PCB, "USB input limit", 100, 1500, 100, SLD_UNITS_MA, SLD_NEEDS_TWO_OUTPUTS},
 };
 
 const sld_ao_def_t *sld_ao_defs(size_t *count) {
@@ -39,16 +39,18 @@ float sld_ao_apply(uint8_t ep, int nout, float in) {
   const sld_ao_def_t *d = sld_ao_def(ep, nout);
   if (!d) return in;
   if (isnan(in)) in = d->min;
-  if (d->needs == SLD_NEEDS_TWO_OUTPUTS && (ep == SLD_EP_CELLS_A || ep == SLD_EP_CELLS_B)) return sld_cells_from_ao(in);
-  if (d->needs == SLD_NEEDS_ONE_OUTPUT && ep == SLD_EP_USB_LIMIT) return (float) sld_vbus_limit_ma(in);
+  if (d->needs == SLD_NEEDS_TWO_OUTPUTS && ep == SLD_EP_CELLS) return sld_cells_from_ao(in);
+  if (ep == sld_usb_limit_ep(nout)) return (float) sld_vbus_limit_ma(in);
   float v = roundf(in / d->res) * d->res;   // to the step (effect / wiring: whole numbers)
   return fminf(d->max, fmaxf(d->min, v));
 }
 
 int sld_out_of_ep(uint8_t ep, int nout) {
   if (nout < 2) return 0;
-  return (ep == SLD_EP_LIGHT_B || ep == SLD_EP_CELLS_B) ? 1 : 0;
+  return ep == SLD_EP_LIGHT_B ? 1 : 0;
 }
+
+uint8_t sld_usb_limit_ep(int nout) { return nout > 1 ? SLD_EP_USB_LIMIT_PCB : SLD_EP_USB_LIMIT; }
 
 uint8_t sld_light_ep(int o) { return o ? SLD_EP_LIGHT_B : SLD_EP_LIGHT; }
 

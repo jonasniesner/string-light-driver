@@ -6,10 +6,11 @@
 #include <stdint.h>
 
 #define SLD_GAMMA      2.8f    // same as the ESPHome build (gamma_correct: 2.8)
-// String types (PCB, VM = the fixed 4.71 V boost; the DRV8833 chops at its ISEN limit, ~294 mA per output,
-// hardware/sim/SIM.md sections 4-5). The cap is the duty that brings the average current back to the string's stock
-// current on its own battery:
-//   3 = 3xAA string (built-in resistor): 100 % = stock brightness.
+// String types (PCB; the DRV8833 chops at its ISEN limit, ~294 mA per output, hardware/sim/SIM.md sections 4-5). The
+// cap is the duty that brings the average current back to the string's stock current on its own battery, on the
+// string's design rail (VM: the boost, 4.71 V, or 6.3 V with the PCB's string-voltage DIP switch):
+//   4 = 4xAA string (built-in resistor): 100 % on 6.3 V (4 fresh cells = 6.28 V). Design rail 6.3 V.
+//   3 = 3xAA string (built-in resistor): 100 % = stock brightness on 4.71 V (3 fresh cells).
 //   2 = resistorless 2xAA string: ~103 mA stock at 3.0 V -> 143 mA average at 100 % on the PCB: cap 0.72.
 //   1 = resistorless CR2032 "micro" string (20 LEDs in parallel on copper wire): a fresh coin cell's ~15-20 ohm internal
 //       resistance holds it at ~65 mA (~3.2 mA per LED at ~2.9 V). Without that resistance the 4.71 V rail drives
@@ -18,14 +19,37 @@
 #define SLD_CAP_2XAA   0.72f
 #define SLD_CAP_COIN   0.22f
 #define SLD_CELLS_COIN 1       // "cells" value of the coin-cell micro string profile
+#define SLD_CELLS_MAX  4       // 4 = 4xAA
+
+// String voltage (VM), set by the PCB's DIP switch and read on a GPIO
+typedef enum { SLD_RAIL_4V7 = 0, SLD_RAIL_6V3 = 1 } sld_rail_t;
+#define SLD_RAIL_4V7_V 4.71f
+#define SLD_RAIL_6V3_V 6.30f
+// Forward voltage of a string's LEDs (warm white, parallel): the part of VM the resistor / wire does not see
+#define SLD_LED_VF     2.9f
+
+// String type vs rail: OK, the rail is higher than the string's design (capped further), or lower (the string is
+// dimmer than stock; no cap can fix that, flip the switch).
+typedef enum { SLD_MATCH_OK = 0, SLD_MATCH_OVER = 1, SLD_MATCH_UNDER = 2 } sld_match_t;
+
+float sld_rail_volts(sld_rail_t rail);
+sld_rail_t sld_type_rail(uint8_t cells);               // the rail a string type is designed for
+sld_match_t sld_type_match(uint8_t cells, sld_rail_t rail);
+// Duty cap of a string type on a rail. On its design rail: the table above. On a higher rail the cap shrinks by the
+// headroom ratio (design - Vf) / (rail - Vf), i.e. the same average current through the string's resistance, so a
+// mismatch never runs a string harder than stock (3xAA on 6.3 V: 1.81 / 3.40 = 0.53). On a lower rail: unchanged.
+float sld_type_cap(uint8_t cells, sld_rail_t rail);
 #define SLD_FLASH_COUNT 3      // identify / joined: 3 flashes
 #define SLD_FLASH_HALF_MS 250  // 250 ms on / 250 ms off
 
-// Duty cap of one output: the string type (cells: 1 = CR2032 micro string, 2 = 2xAA, 3 = 3xAA; only on boards with
-// string types) times the board's max H-bridge duty (max_pct, 10..100).
-float sld_out_cap(uint8_t cells, bool has_string_types, int max_pct);
+// Duty cap of one output: the string type on the current rail (cells: 1 = CR2032 micro string, 2 = 2xAA, 3 = 3xAA,
+// 4 = 4xAA; only on boards with string types) times the board's max H-bridge duty (max_pct, 10..100).
+float sld_out_cap_rail(uint8_t cells, sld_rail_t rail, bool has_string_types, int max_pct);
+static inline float sld_out_cap(uint8_t cells, bool has_string_types, int max_pct) {
+  return sld_out_cap_rail(cells, SLD_RAIL_4V7, has_string_types, max_pct);
+}
 
-// Write value for the "String cells" Analog Output: < 1.5 -> 1 (coin cell), < 2.5 -> 2, else 3.
+// Write value for the "String cells" Analog Output: rounded to 1..4 (1 coin cell, 2, 3, 4 = 4xAA).
 uint8_t sld_cells_from_ao(float in);
 
 // One fade step: gain moves towards 1 (on) or 0 (off) linearly over fade_ms (<= 0 = instant).

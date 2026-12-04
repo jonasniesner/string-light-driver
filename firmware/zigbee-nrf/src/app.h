@@ -6,6 +6,7 @@
 
 #include "board.h"
 #include "sld/fx.h"
+#include "sld/light.h"
 #include "sld/route.h"
 
 typedef struct {
@@ -13,7 +14,6 @@ typedef struct {
   volatile uint8_t level;      // ZCL CurrentLevel 1..254
   volatile int effect;         // 0..FX_COUNT
   volatile bool fx_restart;
-  volatile uint8_t cells;      // string type: 1 coin cell, 2 = 2xAA, 3 = 3xAA
   fx_state_t fx;               // light thread only
 } sld_out_t;
 
@@ -22,6 +22,10 @@ typedef struct {
   volatile float speed;        // 0.25..4
   volatile float autooff_h;    // 0..24, 0 = never
   volatile sld_wiring_t wiring;
+  volatile uint8_t cells;      // string type, one for the board (strings are never mixed): 1 = CR2032 micro string,
+                               // 2 = 2xAA, 3 = 3xAA, 4 = 4xAA
+  volatile sld_rail_t rail;    // string voltage from the DIP switch (4.71 / 6.3 V)
+  volatile float duty[BOARD_MAX_OUTPUTS];   // current output duties (light thread), for the fuel gauge
   volatile bool dusk;          // dusk mode enabled (USB-C solar panel)
   volatile int vbus_limit_ma;  // nPM1300 VBUS input current limit
   // power / sensing (written by power.c)

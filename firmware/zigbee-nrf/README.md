@@ -7,7 +7,7 @@ voltage, state of charge from the nRF Fuel Gauge, charging, USB-C input limit) a
 mode** for USB-C solar panels.
 
 **Status:** v1.3.0 (`VERSION`). Builds and passes its unit tests in CI; **not yet run on hardware**. The `pcb-v0.4`
-pin map is provisional until `hardware/DESIGN.md` has the v0.4 pin map (see Boards).
+pin map follows `hardware/DESIGN.md` "Pin map"; the string-voltage DIP switch's sense pin is not in it yet (see Boards).
 
 ## Zigbee on the nRF54LM20A
 Supported: Nordic's **Zigbee R23 add-on v2.0.0** (ZBOSS 5.0.5.2) supports the nRF54LM20A and pins **nRF Connect SDK
@@ -24,14 +24,17 @@ edit, no code change.
 | Variant | Hardware | Outputs | Model id / OTA image type |
 |---|---|---|---|
 | `diy` | Hand-wired XIAO nRF54LM20A + DRV8833 breakout, same XIAO pads as the C6 DIY build | 1 | `StringLights-nRF` / 0x0F11 |
-| `pcb-v0.4` | The v0.4 carrier (two strings or one 3-wire string, boost, switch, nFAULT) | 2 | `StringLights-nRF-PCB` / 0x0F12 |
+| `pcb-v0.4` | The v0.4 carrier (two strings or one 3-wire string, boost, PAIR + POWER buttons, NTC, nFAULT) | 2 | `StringLights-nRF-PCB` / 0x0F12 |
 
 **`diy` pins:** D0 (P1.00) = AIN1, PWM (pwm21 OUT0); D1 (P1.31) = AIN2, held low; D2 (P1.30) = EEP / nSLEEP.
 
-**`pcb-v0.4` pins (provisional):** the v0.3 XIAO pad assignment (`hardware/v0.3/DESIGN.md` "Pin map") with the
-nPM1300 doing charging, battery and USB sensing: D0/D1 = AIN1/AIN2, D4/D5 = BIN1/BIN2 (pwm21 OUT0-3), D3 = nSLEEP,
-D6 = status LED, D7 = BOOST_CTL, D8 = nFAULT, D9 = SW_SENSE; D2 and D10 are free. The XIAO's I2C / UART / SPI
-peripherals on those pads are disabled in the overlay.
+**`pcb-v0.4` pins** (`hardware/DESIGN.md` "Pin map"): D0 = PAIR button, D1 = status LED, D2 = BOOST_EN, D3/D4 =
+AIN1/AIN2, D6/D5 = BIN1/BIN2 (pwm21 OUT0-3), D7 = POWER button sense, D8 (A6) = cell NTC, D20 (P0.01) = nFAULT,
+D21 (P0.02) = nSLEEP, D25 (P3.09) = NTC_EN. The XIAO's I2C / UART / SPI peripherals on those pads are disabled in
+the overlay. **String-voltage DIP switch** (4.71 V for 3xAA strings / 6.3 V for 4xAA): its sense pin is not in
+DESIGN.md yet; add `rail-gpios` (active = 6.3 V) to `variants/pcb-v0.4.overlay` when it is. Until then the firmware
+assumes 4.71 V. A boost-input **current sense** ADC, if the board gets one, is `io-channels` named `isense` (with
+`isense-mv-per-a`): the fuel gauge then uses the measured string current instead of the estimate (Power).
 
 The OTA image types differ per variant (and from the ESP32-C6 builds' 0x0F01/0x0F02), so an update never crosses
 boards or chips.
@@ -69,9 +72,10 @@ limit, dusk confirm minutes.
 
 ## Tests
 Hardware-independent logic lives in `lib/` (no Zephyr, no ZBOSS) and is unit-tested with **ztest on native_sim**:
-effects engine (`fx`), fades / string-type caps / gamma / identify timing (`light`), auto-off (`autooff`), battery %
-and the low-battery cut-off (`battery`), USB-C input limit settings, wiring routing (`route`), dusk mode (`dusk`) and
-the Zigbee attribute mapping (`zattr`: endpoint layout, Analog Output ranges and rounding). `sample.yaml` adds build
+effects engine (`fx`), fades / the string type x string voltage cap matrix / gamma / identify timing (`light`),
+auto-off (`autooff`), battery %, the low-battery cut-off and ship mode (`battery`), USB-C input limit settings, wiring
+routing (`route`), dusk mode (`dusk`), fault back-off, NTC charging window and the fuel-gauge string current
+(`protect`), and the Zigbee attribute mapping (`zattr`: endpoint layout, Analog Output ranges and rounding). `sample.yaml` adds build
 tests of every variant (with and without the console). Run everything with twister:
 ```bash
 west twister -T . --board-root boards -x BOARD_ROOT=$PWD --disable-warnings-as-errors \
@@ -96,8 +100,11 @@ goes on with OpenOCD or pyOCD. Flashing rewrites the whole RRAM: **it forgets th
   the status LED on the PCB). HA: Settings > Devices & services > Zigbee > **Add device**. LED off once joined.
 - Shows as **mrdarrengriffin StringLights-nRF** (or `StringLights-nRF-PCB`); on a successful join the string
   **flashes 3 times**, then stays off.
-- **Re-pair / factory reset:** hold the user button **5 s** (LED flickers): it leaves the network, forgets it and
-  pairs again. **Short press** (< 1.5 s) toggles the light. Removing it in ZHA also resets it.
+- **Re-pair / factory reset:** hold the PAIR button (`diy`: the XIAO's user button) **5 s** (LED flickers): it
+  leaves the network, forgets it and pairs again. **Short press** (< 1.5 s) toggles the light. Removing it in ZHA
+  also resets it.
+- **POWER** (`pcb-v0.4`): hold **3 s** = off (nPM1300 ship mode, ~1.2 µA for the board); press it (or plug in USB)
+  to start again (a cold boot: the network and settings are kept).
 - Zigbee2MQTT has no converter for it yet: the light works through Z2M's generic dimmable-light support; the
   Analog Outputs need an external converter.
 
@@ -118,25 +125,38 @@ own; `src/zigbee.c` uses the Zigbee FOTA library's attribute list).
 | USB power (binary sensor) | ep 2: Binary Input | VBUS present: USB charger or a USB-C solar panel |
 | Effect speed (number) | ep 3: Analog Output, 0.25..4 step 0.25 | scales every effect. Persisted |
 | Auto-off hours (number) | ep 4: Analog Output, 0..24 step 0.5, default 6 | restarts on every On; 0 = never. Also the dusk-mode on time. Persisted |
-| USB input limit (number, `diy`) | ep 5: Analog Output, 100..1500 mA | nPM1300 VBUS current limit (100, 500, 600..1500). Persisted |
+| USB input limit (number) | ep 5 (`diy`) / ep 8 (`pcb-v0.4`): Analog Output, 100..1500 mA | nPM1300 VBUS current limit (100, 500, 600..1500), default 500. Persisted |
 
 **`pcb-v0.4` only:**
 
 | Entity | Endpoint / cluster | Notes |
 |---|---|---|
-| Driver fault (binary sensor) | ep 3: Binary Input | DRV8833 nFAULT while the driver is awake |
+| Driver fault (binary sensor) | ep 3: Binary Input | DRV8833 nFAULT while the driver is awake (lights off, retried after 1, 2, 4 .. 60 s) |
+| String voltage (sensor) | ep 4: Analog Input, V, read-only | the DIP switch: 4.71 (3xAA) or 6.3 (4xAA) |
+| String voltage mismatch (binary sensor) | ep 4: Binary Input | on = the string type does not match the switch (see String types) |
 | Light (2nd) | ep 5: On/Off + Level Control | string B, or set 2 of a 3-wire string |
 | Effect B (number) | ep 5: Analog Output, 0..24 | effect on output B |
-| String A cells / String B cells (number) | ep 6 / ep 7: Analog Output, 1..3 | **3** = 3xAA (100 %), **2** = resistorless 2xAA (72 %), **1** = resistorless CR2032 micro string (22 %: ~65 mA stock / 294 mA chopper limit) |
-| Wiring (number) | ep 8: Analog Output, 0..2 | as `../zigbee/README.md`: two 2-wire strings / 3-wire common + / 3-wire common - |
+| String type (number) | ep 6: Analog Output, 1..4 | **one for both outputs** (strings are never mixed): **4** = 4xAA, **3** = 3xAA (default), **2** = resistorless 2xAA, **1** = resistorless CR2032 micro string. Persisted |
+| Wiring (number) | ep 7: Analog Output, 0..2 | as `../zigbee/README.md`: two 2-wire strings / 3-wire common + / 3-wire common - |
 
-On `pcb-v0.4` the USB input limit is Kconfig only (`CONFIG_SLD_VBUS_LIMIT_MA`, default 500): the 8 endpoints are used.
+### String types
+The duty cap of both outputs depends on the string type **and** the measured string voltage (`lib/src/light.c`,
+cap matrix unit-tested): on its design rail a type gets its own cap; on a higher rail the cap also shrinks by the
+headroom ratio (design - Vf) / (rail - Vf), Vf = 2.9 V, so a mismatched string is never driven harder than stock; on a
+lower rail it just runs dimmer.
+
+| String type | Design rail | Cap at 4.71 V | Cap at 6.3 V |
+|---|---|---|---|
+| 4 = 4xAA (resistor) | 6.3 V | 100 % (dim: mismatch) | 100 % |
+| 3 = 3xAA (resistor) | 4.71 V | 100 % | 53 % (mismatch) |
+| 2 = 2xAA (no resistor) | 4.71 V | 72 % | 38 % (mismatch) |
+| 1 = CR2032 micro string (no resistor) | 4.71 V | 22 % (~65 mA stock / 294 mA chopper limit) | 12 % (mismatch) |
 Endpoints 1-4 match the ESP32-C6 build's layout. Settings persist (Zephyr settings, ZMS in the `storage` partition);
 the light always boots off and remembers its last brightness.
 
 Low battery (on battery only): below 3.4 V brightness is capped at 50 %; below 3.3 V (two readings in a row) the
-lights turn off and an On is refused until the cell is above 3.5 V or USB power is back. On `pcb-v0.4` the power
-switch OFF keeps the lights off the same way.
+lights turn off and an On is refused until the cell is above 3.5 V or USB power is back; below 3.0 V (two readings)
+it enters ship mode (the POWER button or USB brings it back).
 
 ## Dusk mode (USB-C solar panel)
 For a USB-C solar panel plugged into the XIAO's USB-C (no extra wiring): daylight = the panel powers VBUS. With
@@ -165,11 +185,18 @@ since 0x127F is Nordic's shared code). To release: bump `VERSION` (the OTA file 
   indefinitely at a static brightness (the nRF PWM peripheral keeps running on its own), wakes only for effect frames
   (each effect's own frame interval, 10-1000 ms) and fades; while off it blocks until a command. All-zero duty stops
   the PWM; the DRV8833 sleeps (nSLEEP low; PCB: boost off) after the fade-out.
-- **nPM1300:** charges a 1S LiPo at **500 mA** (2000 mAh cell, 0.25 C) to 4.20 V, with the XIAO's 10 k NTC (beta
-  3380) gating it by temperature (JEITA: reduced / stopped when cold or hot); USB input limit 500 mA (setting above).
-  The **battery %** is the nRF Fuel Gauge's SoC; the model is the NCS example LiPo (`CONFIG_SLD_BATTERY_MODEL` takes
-  a model profiled for your cell with nPM PowerUP, which makes the % accurate). Without the gauge: the resting-voltage
-  curve.
+- **nPM1300:** charges a 1S LiPo at **500 mA** (2000 mAh cell, 0.25 C) to 4.20 V; USB input limit 500 mA (setting
+  above). On `pcb-v0.4` the module does not expose the nPM1300's NTC pin, so the firmware reads the carrier NTC (TH1,
+  divider powered by NTC_EN only for the reading) every 30 s while USB is present and **stops charging below 0 °C or
+  above 45 °C** (resumes 2 °C inside the window).
+- **Battery %** is the nRF Fuel Gauge's SoC; the model is the NCS example LiPo (`CONFIG_SLD_BATTERY_MODEL` takes a
+  model profiled for your cell with nPM PowerUP). The strings draw from the cell through the boost, past the
+  nPM1300's current sense, so the firmware adds the string current to the battery current it gives the gauge:
+  measured by a boost-input current sense if the board has one (`isense` ADC), else estimated from the output duties
+  (`CONFIG_SLD_STRING_FULL_MA` = 150 mA per string at 100 %, hardware/SPEC.md section 8). Without the gauge: the
+  resting-voltage curve.
+- **DRV8833 fault** (nFAULT: over-current, over-temperature, under-voltage): bridge and boost off, retry after 1 s,
+  then 2, 4 .. 60 s; the back-off resets after 2 min without a fault.
 - Unused RAM is powered down at boot. `--low-power` builds drop the UART console (~0.5 mA).
 - `diy` max duty 88 % (5 V USB as VM); set `CONFIG_SLD_MAX_POWER_PCT=100` when VM is the LiPo.
 
@@ -182,5 +209,5 @@ since 0x127F is Nordic's shared code). To release: bump `VERSION` (the OTA file 
 
 ## Untested
 Everything on hardware: pairing, sleepy polling, OTA through ZHA, the nPM1300 charger / fuel gauge readings, PWM on the
-DRV8833, the pcb-v0.4 pin map (provisional), flashing via OpenOCD / pyOCD on the XIAO's debugger, dusk mode with a
-real panel.
+DRV8833, the pcb-v0.4 pin map, ship mode (register write), the NTC charging window, the fault back-off, flashing via
+OpenOCD / pyOCD on the XIAO's debugger, dusk mode with a real panel. The DIP switch sense pin is still to come.

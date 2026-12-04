@@ -25,7 +25,42 @@ ZTEST(light, test_coin_cell_cap_matches_stock_current) {
   zassert_within(sld_duty(1, 1, 1, sld_out_cap(SLD_CELLS_COIN, true, 100), 1, true), SLD_CAP_COIN, 1e-6f);
 }
 
+// The cap matrix: every string type x both rails (DIP switch). Expected values worked out by hand from the
+// headroom rule (design - Vf) / (rail - Vf), Vf = 2.9 V: 4.71 -> 6.3 V = 1.81 / 3.40 = 0.5324.
+ZTEST(light, test_cap_matrix) {
+  static const struct { uint8_t cells; sld_rail_t rail; float cap; sld_match_t match; } M[] = {
+      {1, SLD_RAIL_4V7, 0.22f, SLD_MATCH_OK},      {1, SLD_RAIL_6V3, 0.22f * 0.5324f, SLD_MATCH_OVER},
+      {2, SLD_RAIL_4V7, 0.72f, SLD_MATCH_OK},      {2, SLD_RAIL_6V3, 0.72f * 0.5324f, SLD_MATCH_OVER},
+      {3, SLD_RAIL_4V7, 1.00f, SLD_MATCH_OK},      {3, SLD_RAIL_6V3, 0.5324f, SLD_MATCH_OVER},
+      {4, SLD_RAIL_4V7, 1.00f, SLD_MATCH_UNDER},   {4, SLD_RAIL_6V3, 1.00f, SLD_MATCH_OK},
+  };
+  for (size_t i = 0; i < ARRAY_SIZE(M); i++) {
+    zassert_within(sld_type_cap(M[i].cells, M[i].rail), M[i].cap, 0.001f, "type %u rail %d", M[i].cells, M[i].rail);
+    zassert_equal(sld_type_match(M[i].cells, M[i].rail), M[i].match, "type %u rail %d", M[i].cells, M[i].rail);
+    zassert_within(sld_out_cap_rail(M[i].cells, M[i].rail, true, 50), M[i].cap * 0.5f, 0.001f);
+    zassert_within(sld_out_cap_rail(M[i].cells, M[i].rail, false, 100), 1.0f, 1e-6f, "no string types: no cap");
+  }
+  zassert_equal(sld_type_rail(4), SLD_RAIL_6V3);
+  zassert_equal(sld_type_rail(3), SLD_RAIL_4V7);
+  zassert_within(sld_rail_volts(SLD_RAIL_6V3), 6.3f, 1e-6f);
+}
+
+// A mismatch never drives a string harder than on its own rail: average current through the string's resistance,
+// proportional to duty x (VM - Vf), stays at or below its design value.
+ZTEST(light, test_cap_never_exceeds_stock_current) {
+  for (uint8_t c = 1; c <= SLD_CELLS_MAX; c++) {
+    const float design = sld_type_cap(c, sld_type_rail(c)) * (sld_rail_volts(sld_type_rail(c)) - SLD_LED_VF);
+    for (int r = 0; r <= 1; r++) {
+      const float drive = sld_type_cap(c, (sld_rail_t) r) * (sld_rail_volts((sld_rail_t) r) - SLD_LED_VF);
+      zassert_true(drive <= design + 1e-4f, "type %u rail %d: %f > %f", c, r, (double) drive, (double) design);
+    }
+  }
+}
+
 ZTEST(light, test_cells_from_ao) {
+  zassert_equal(sld_cells_from_ao(4), 4);
+  zassert_equal(sld_cells_from_ao(3.5f), 4);
+  zassert_equal(sld_cells_from_ao(9), 4);
   zassert_equal(sld_cells_from_ao(1), SLD_CELLS_COIN);
   zassert_equal(sld_cells_from_ao(1.49f), SLD_CELLS_COIN);
   zassert_equal(sld_cells_from_ao(1.5f), 2);
@@ -34,7 +69,6 @@ ZTEST(light, test_cells_from_ao) {
   zassert_equal(sld_cells_from_ao(2.5f), 3);
   zassert_equal(sld_cells_from_ao(3), 3);
   zassert_equal(sld_cells_from_ao(-7), SLD_CELLS_COIN);
-  zassert_equal(sld_cells_from_ao(99), 3);
 }
 
 ZTEST(light, test_fade) {

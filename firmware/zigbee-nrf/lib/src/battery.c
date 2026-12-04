@@ -18,6 +18,7 @@ float sld_lipo_percent(float v) {
 
 void sld_bat_init(sld_bat_t *b) {
   b->low_count = 0;
+  b->ship_count = 0;
   b->cutoff = false;
   b->cap = 1;
 }
@@ -26,15 +27,18 @@ sld_bat_event_t sld_bat_update(sld_bat_t *b, float vbat, bool usb) {
   const bool was_cut = b->cutoff;
   if (usb) {   // on USB the charger feeds the system: no limits
     b->low_count = 0;
+    b->ship_count = 0;
     b->cutoff = false;
     b->cap = 1;
     return was_cut ? SLD_BAT_RECOVERED : SLD_BAT_NONE;
   }
   if (isnan(vbat)) return SLD_BAT_NONE;
   b->low_count = vbat < SLD_CUTOFF_V ? b->low_count + 1 : 0;
+  b->ship_count = vbat < SLD_SHIP_V ? b->ship_count + 1 : 0;
   if (!b->cutoff && b->low_count >= 2) b->cutoff = true;
   else if (b->cutoff && vbat > SLD_RECOVER_V) b->cutoff = false;
   b->cap = vbat < SLD_LOWBAT_CAP_V ? SLD_LOWBAT_CAP : 1;
+  if (b->ship_count >= 2) return SLD_BAT_SHIP;
   if (b->cutoff != was_cut) return b->cutoff ? SLD_BAT_CUTOFF : SLD_BAT_RECOVERED;
   return SLD_BAT_NONE;
 }

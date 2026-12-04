@@ -13,11 +13,12 @@ enum {
   SLD_EP_LIGHT = 1,      // Dimmable Light A, Power Configuration, OTA Upgrade client, AO "Dusk mode", BI "Charging"
   SLD_EP_EFFECT = 2,     // AO "Effect", BI "USB power"
   SLD_EP_SPEED = 3,      // AO "Effect speed", PCB: BI "Driver fault"
-  SLD_EP_AUTOOFF = 4,    // AO "Auto-off hours" (also the dusk-mode on time)
+  SLD_EP_AUTOOFF = 4,    // AO "Auto-off hours" (also the dusk-mode on time); PCB: AI "String voltage",
+                         // BI "String voltage mismatch"
   SLD_EP_LIGHT_B = 5,    // PCB: Dimmable Light B + AO "Effect B"; one-output boards: AO "USB input limit"
-  SLD_EP_CELLS_A = 6,    // PCB: AO "String A cells"
-  SLD_EP_CELLS_B = 7,    // PCB: AO "String B cells"
-  SLD_EP_WIRING = 8,     // PCB: AO "Wiring"
+  SLD_EP_CELLS = 6,      // PCB: AO "String type" (one for the board: strings are never mixed)
+  SLD_EP_WIRING = 7,     // PCB: AO "Wiring"
+  SLD_EP_USB_LIMIT_PCB = 8,  // PCB: AO "USB input limit"
   SLD_EP_COUNT_MAX = 8,
 };
 // Where the other entities live
@@ -26,11 +27,14 @@ enum {
 #define SLD_EP_CHARGING  SLD_EP_LIGHT      // BI "Charging" (nPM1300)
 #define SLD_EP_USB       SLD_EP_EFFECT     // BI "USB power" (VBUS present: USB or a USB-C solar panel)
 #define SLD_EP_FAULT     SLD_EP_SPEED      // BI "Driver fault" (DRV8833 nFAULT)
-#define SLD_EP_USB_LIMIT SLD_EP_LIGHT_B    // AO "USB input limit" (mA), one-output boards (PCB: Kconfig only)
+#define SLD_EP_RAIL      SLD_EP_AUTOOFF    // PCB: AI "String voltage" (V, 4.71 or 6.3, from the DIP switch)
+#define SLD_EP_MISMATCH  SLD_EP_AUTOOFF    // PCB: BI "String voltage mismatch" (a string type that does not match it)
+#define SLD_EP_USB_LIMIT SLD_EP_LIGHT_B    // AO "USB input limit" (mA) on one-output boards (PCB: endpoint 8)
 
 #define SLD_UNITS_NONE  95   // BACnet engineering units: no units
 #define SLD_UNITS_HOURS 71   // hours
 #define SLD_UNITS_MA    2    // milliamperes
+#define SLD_UNITS_VOLTS 5    // volts
 
 typedef struct {
   uint8_t ep;
@@ -44,13 +48,15 @@ enum { SLD_NEEDS_NONE = 0, SLD_NEEDS_TWO_OUTPUTS = 1, SLD_NEEDS_ONE_OUTPUT = 2 }
 
 // Analog Output definition of ep on a board with nout outputs, or NULL. sld_ao_defs()/count: the whole table, in
 // endpoint order (endpoint 5 appears twice: Effect B on two-output boards, USB input limit on one-output boards).
+// sld_usb_limit_ep(nout): where "USB input limit" lives on a board.
+uint8_t sld_usb_limit_ep(int nout);
 const sld_ao_def_t *sld_ao_def(uint8_t ep, int nout);
 const sld_ao_def_t *sld_ao_defs(size_t *count);
 
-// The value a written PresentValue becomes on ep (clamped, rounded to the step; cells -> 1, 2 or 3).
+// The value a written PresentValue becomes on ep (clamped, rounded to the step; cells -> 1..4).
 float sld_ao_apply(uint8_t ep, int nout, float in);
 
-// Which output (0 = A, 1 = B) an endpoint's light / effect / string type belongs to; nout = outputs on this board.
+// Which output (0 = A, 1 = B) an endpoint's light / effect belongs to; nout = outputs on this board.
 int sld_out_of_ep(uint8_t ep, int nout);
 // Light endpoint of output o.
 uint8_t sld_light_ep(int o);
