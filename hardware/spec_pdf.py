@@ -18,6 +18,18 @@ def embed(m):
 
 
 body = re.sub(r'src="([^"]+\.png)"', embed, body)
+REPO = 'https://github.com/mrdarrengriffin/string-light-driver/blob/main/hardware/'
+
+
+def absolute(m):     # relative links -> the file on GitHub (a PDF has no repo next to it)
+    href = m.group(1)
+    if re.match(r'^(https?:|mailto:|#|data:)', href):
+        return m.group(0)
+    path, _, frag = href.partition('#')
+    return 'href="%s%s"' % (REPO + os.path.normpath(path).replace(os.sep, '/'), '#' + frag if frag else '')
+
+
+body = re.sub(r'href="([^"]+)"', absolute, body)
 css = """
 @page { size: A4; margin: 14mm 13mm; }
 body { font-family: 'DejaVu Sans', Arial, sans-serif; font-size: 9.6pt; line-height: 1.38; color: #1d1d1f; }
