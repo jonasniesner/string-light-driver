@@ -1,5 +1,5 @@
 {
- "_source": "case/v0.3-pcb/export_board.py from hardware/string-light-driver.silk.kicad_pcb + renders/board-noxiao.glb",
+ "_source": "case/v0.3-pcb/export_board.py from hardware/v0.3/string-light-driver.silk.kicad_pcb + renders/board-noxiao.glb",
  "board": {
   "w": 55.0,
   "h": 30.0,

@@ -8,7 +8,7 @@ KiCad's own GLB export: x -> x, KiCad y -> glTF z, height -> glTF y, mm -> m, bo
 import json, os, re, struct, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-BOARD_GLB = os.path.join(HERE, '..', '..', 'hardware', 'renders', 'board.glb')
+BOARD_GLB = os.path.join(HERE, '..', '..', 'hardware', 'v0.3', 'renders', 'board.glb')
 LIFT = float(sys.argv[1]) if len(sys.argv) > 1 else 28.0
 X0, Y0, TOP = 100.0, 100.0, 1.6    # board top-left corner in KiCad coords, board top surface height
 PARTS = [('case-base', 'base_k', (0.035, 0.035, 0.038, 1), 0.0), ('case-lipo', 'battery_k', (0.55, 0.57, 0.6, 1), 0.0),

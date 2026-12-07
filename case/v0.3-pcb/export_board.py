@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Writes board.json for case.scad from the board of record (KiCad 9 pcbnew Python) and KiCad's own 3D models.
 
-2D positions (outline, holes, parts) come from hardware/string-light-driver.silk.kicad_pcb via pcbnew. Heights come from
-hardware/renders/board-noxiao.glb (export.sh: KiCad library models only). The XIAO isn't in that GLB (Seeed's model
+2D positions (outline, holes, parts) come from hardware/v0.3/string-light-driver.silk.kicad_pcb via pcbnew. Heights come from
+hardware/v0.3/renders/board-noxiao.glb (export.sh: KiCad library models only). The XIAO isn't in that GLB (Seeed's model
 has no stated licence), so its USB-C numbers are relative to MOD1 and were measured once from Seeed's model:
 XIAO_* below. All coordinates in board.json are mm, origin = the board's top-left corner, x right, y down (KiCad),
 z up from the board's top surface.
@@ -13,7 +13,7 @@ import json, os, struct
 import pcbnew
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-HW = os.path.join(HERE, '..', '..', 'hardware')
+HW = os.path.join(HERE, '..', '..', 'hardware', 'v0.3')
 PCB = os.path.join(HW, 'string-light-driver.silk.kicad_pcb')
 GLB = os.path.join(HW, 'renders', 'board-noxiao.glb')
 
@@ -90,7 +90,7 @@ def main():
     top = T   # GLB z of the board's top surface (board underside at 0)
     zrel = lambda z: round(z - top, 3)
 
-    d = {'_source': 'case/v0.3-pcb/export_board.py from hardware/string-light-driver.silk.kicad_pcb + renders/board-noxiao.glb',
+    d = {'_source': 'case/v0.3-pcb/export_board.py from hardware/v0.3/string-light-driver.silk.kicad_pcb + renders/board-noxiao.glb',
          'board': {'w': round(X1 - X0, 3), 'h': round(Y1 - Y0, 3), 't': T, 'corner_r': round(radius, 3)}}
     holes = []
     for r in sorted(x for x in fp if x.startswith('H')):

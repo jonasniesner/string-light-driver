@@ -17,7 +17,7 @@ edges, no visible fasteners on the sides. Print it in black to match the board.
 | `case.scad` | The case, parametric (OpenSCAD 2021). `part` = `base`, `lid`, `assembly`, `exploded`. |
 | `board.json` | Board numbers read from KiCad: outline, the four holes, the USB-C, switch actuator, LEDs, J3, terminals, pin depth. |
 | `board.scad` | The same numbers as OpenSCAD variables (OpenSCAD 2021 can't read JSON). Generated: don't edit. |
-| `export_board.py` | Writes `board.json` + `board.scad` from `hardware/string-light-driver.silk.kicad_pcb` (pcbnew) and the KiCad 3D models in `hardware/renders/board-noxiao.glb`. |
+| `export_board.py` | Writes `board.json` + `board.scad` from `hardware/v0.3/string-light-driver.silk.kicad_pcb` (pcbnew) and the KiCad 3D models in `hardware/v0.3/renders/board-noxiao.glb`. |
 | `base.stl`, `lid.stl` | Print files, already in print orientation. |
 | `make_glb.py` | The site's 3D preview (case + board, lid lifted). |
 
@@ -35,7 +35,7 @@ boss would land over the board, or there's no room left for the battery lead or 
 - **Board:** hangs on 4 standoffs (4.2 mm, M2 pilot) from the lid. The board sits against the USB-C end and the
   switch side, which leaves a 7.6 mm gap along its top edge for the battery lead to come up to J3.
 - **USB-C:** window 9.9 x 4.2 mm (the shell + 0.3 mm), centred 14.3 mm above the board. The XIAO sits on 8.5 mm
-  sockets plus its own 2.5 mm header plastic, measured from Seeed's model (`hardware/DESIGN.md`). An outer pocket
+  sockets plus its own 2.5 mm header plastic, measured from Seeed's model (`hardware/v0.3/DESIGN.md`). An outer pocket
   (12.6 x 7.0 mm, 45° chamfer) leaves 0.8 mm of wall at the receptacle face, so a moulded plug seats fully.
 - **Switch:** window over the actuator's full travel, in a chamfered pocket. The actuator ends about 0.9 mm inside the
   outer surface: slide it with a fingernail or a pen tip.
