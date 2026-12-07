@@ -122,8 +122,8 @@ static power_attrs_t s_power;
 static ao_attrs_t s_ao[SLD_EP_COUNT_MAX];
 static bi_attrs_t s_bi_charging, s_bi_usb;
 #if TWO
-static ai_attrs_t s_ai_rail;      // "String voltage" (DIP switch)
-static bi_attrs_t s_bi_mismatch;  // "String voltage mismatch" (the string type does not match it)
+static ai_attrs_t s_ai_rail;      // "Light voltage" (DIP switch)
+static bi_attrs_t s_bi_mismatch;  // "Light voltage mismatch" (the string type does not match it)
 #endif
 #if BOARD_HAS_FAULT
 static bi_attrs_t s_bi_fault;
@@ -276,7 +276,7 @@ ENDPOINT(ep3, SLD_EP_SPEED, ep3_clusters, ep3_simple, 2, 0);
 // ---- endpoint 4: Auto-off hours -----------------------------------------------------------------------------------------
 AO_ATTR_LIST(ao4_attrs, s_ao[3]);
 #if TWO
-// PCB: + String voltage (read-only) and String voltage mismatch (diagnostic)
+// PCB: + Light voltage (read-only) and Light voltage mismatch (diagnostic)
 AI_ATTR_LIST(ai_rail_attrs, s_ai_rail);
 BI_ATTR_LIST(bi_mismatch_attrs, s_bi_mismatch);
 static zb_zcl_cluster_desc_t ep4_clusters[] = {
@@ -390,11 +390,11 @@ static void attrs_init(void) {
   ao_init(SLD_EP_WIRING, g.wiring);
   ao_init(SLD_EP_USB_LIMIT_PCB, g.vbus_limit_ma);
   s_ai_rail.rev = 1;
-  sld_zcl_string(s_ai_rail.desc, sizeof s_ai_rail.desc, "String voltage");
+  sld_zcl_string(s_ai_rail.desc, sizeof s_ai_rail.desc, "Light voltage");
   s_ai_rail.res = 0.01f;
   s_ai_rail.units = SLD_UNITS_VOLTS;
   s_ai_rail.pv = sld_rail_volts(g.rail);
-  bi_init(&s_bi_mismatch, "String voltage mismatch");
+  bi_init(&s_bi_mismatch, "Light voltage mismatch");
   s_bi_mismatch.pv = sld_type_match(g.cells, g.rail) != SLD_MATCH_OK;
 #else
   ao_init(SLD_EP_USB_LIMIT, g.vbus_limit_ma);

@@ -13,8 +13,8 @@ enum {
   SLD_EP_LIGHT = 1,      // Dimmable Light A, Power Configuration, OTA Upgrade client, AO "Dusk mode", BI "Charging"
   SLD_EP_EFFECT = 2,     // AO "Effect", BI "USB power"
   SLD_EP_SPEED = 3,      // AO "Effect speed", PCB: BI "Driver fault"
-  SLD_EP_AUTOOFF = 4,    // AO "Auto-off hours" (also the dusk-mode on time); PCB: AI "String voltage",
-                         // BI "String voltage mismatch"
+  SLD_EP_AUTOOFF = 4,    // AO "Auto-off hours" (also the dusk-mode on time); PCB: AI "Light voltage",
+                         // BI "Light voltage mismatch"
   SLD_EP_LIGHT_B = 5,    // PCB: Dimmable Light B + AO "Effect B"; one-output boards: AO "USB input limit"
   SLD_EP_CELLS = 6,      // PCB: AO "String type" (one for the board: strings are never mixed)
   SLD_EP_WIRING = 7,     // PCB: AO "Wiring"
@@ -27,8 +27,8 @@ enum {
 #define SLD_EP_CHARGING  SLD_EP_LIGHT      // BI "Charging" (nPM1300)
 #define SLD_EP_USB       SLD_EP_EFFECT     // BI "USB power" (VBUS present: USB or a USB-C solar panel)
 #define SLD_EP_FAULT     SLD_EP_SPEED      // BI "Driver fault" (DRV8833 nFAULT)
-#define SLD_EP_RAIL      SLD_EP_AUTOOFF    // PCB: AI "String voltage" (V, 4.71 or 6.3, from the DIP switch)
-#define SLD_EP_MISMATCH  SLD_EP_AUTOOFF    // PCB: BI "String voltage mismatch" (a string type that does not match it)
+#define SLD_EP_RAIL      SLD_EP_AUTOOFF    // PCB: AI "Light voltage" (V, 4.71 or 6.3, from the DIP switch)
+#define SLD_EP_MISMATCH  SLD_EP_AUTOOFF    // PCB: BI "Light voltage mismatch" (a string type that does not match it)
 #define SLD_EP_USB_LIMIT SLD_EP_LIGHT_B    // AO "USB input limit" (mA) on one-output boards (PCB: endpoint 8)
 
 #define SLD_UNITS_NONE  95   // BACnet engineering units: no units

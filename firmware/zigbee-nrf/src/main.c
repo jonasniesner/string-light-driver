@@ -133,7 +133,7 @@ float app_ao_written(uint8_t ep, float in) {
       sld_settings_save_u32("cells", (uint32_t) v);
       LOG_INF("string type %d on %.2f V: cap %.2f%s", (int) v, (double) sld_rail_volts(g.rail),
               (double) sld_out_cap_rail(g.cells, g.rail, true, CONFIG_SLD_MAX_POWER_PCT),
-              sld_type_match(g.cells, g.rail) ? " (string voltage mismatch)" : "");
+              sld_type_match(g.cells, g.rail) ? " (light voltage mismatch)" : "");
       zigbee_report_rail();
       break;
     case SLD_EP_WIRING:
@@ -344,7 +344,7 @@ static void light_thread(void *a, void *b, void *c) {
         last_isns = now;
       }
       if (BOARD_HAS_ISENSE) next_ms = MIN(next_ms, ISNS_PERIOD_MS);
-      if (BOARD_HAS_RAIL && now - last_rail >= 1000) {   // STRING V: poll ~1 Hz while lit (edges also interrupt)
+      if (BOARD_HAS_RAIL && now - last_rail >= 1000) {   // LIGHT VOLTAGE: poll ~1 Hz while lit (edges also interrupt)
         last_rail = now;
         if (board_rail() != g.rail) power_kick();
       }

@@ -174,11 +174,11 @@ static void sense_work(struct k_work *w) {
   s.fault = fault;
   g.switch_on = board_switch_on();
 
-  // string voltage (DIP switch): read at boot and on every change (the sense line interrupts)
+  // light voltage (DIP switch): read at boot and on every change (the sense line interrupts)
   const sld_rail_t rail = board_rail();
   if (rail != g.rail) {
     g.rail = rail;
-    LOG_INF("string voltage %.2f V%s", (double) sld_rail_volts(rail),
+    LOG_INF("light voltage %.2f V%s", (double) sld_rail_volts(rail),
             BOARD_HAS_STRING_TYPES && sld_type_match(g.cells, rail) ? ": does not match the string type" : "");
     zigbee_report_rail();
   }

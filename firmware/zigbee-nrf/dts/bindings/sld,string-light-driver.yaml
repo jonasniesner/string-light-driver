@@ -37,7 +37,7 @@ properties:
   rail-gpios:
     type: phandle-array
     description: |
-      String-voltage DIP switch sense (input only: the firmware reads the switch, it can never select the
+      Light-voltage DIP switch sense (input only: the firmware reads the switch, it can never select the
       voltage), active = 6.3 V (4xAA) rail, inactive = 4.7 V (3xAA). Without it the firmware assumes 4.7 V.
   pair-gpios:
     type: phandle-array

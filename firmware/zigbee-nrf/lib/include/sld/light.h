@@ -8,7 +8,7 @@
 #define SLD_GAMMA      2.8f    // same as the ESPHome build (gamma_correct: 2.8)
 // String types (PCB; the DRV8833 chops at its ISEN limit, ~294 mA per output, hardware/sim/SIM.md sections 4-5). The
 // cap is the duty that brings the average current back to the string's stock current on its own battery, on the
-// string's design rail (VM: the boost, 4.71 V, or 6.3 V with the PCB's string-voltage DIP switch):
+// string's design rail (VM: the boost, 4.71 V, or 6.3 V with the PCB's light-voltage DIP switch):
 //   4 = 4xAA string (built-in resistor): 100 % on 6.3 V (4 fresh cells = 6.28 V). Design rail 6.3 V.
 //   3 = 3xAA string (built-in resistor): 100 % = stock brightness on 4.71 V (3 fresh cells).
 //   2 = resistorless 2xAA string: ~103 mA stock at 3.0 V -> 143 mA average at 100 % on the PCB: cap 0.72.
@@ -21,7 +21,7 @@
 #define SLD_CELLS_COIN 1       // "cells" value of the coin-cell micro string profile
 #define SLD_CELLS_MAX  4       // 4 = 4xAA
 
-// String voltage (VM), set by the PCB's DIP switch and read on a GPIO
+// Light voltage (VM), set by the PCB's DIP switch and read on a GPIO
 typedef enum { SLD_RAIL_4V7 = 0, SLD_RAIL_6V3 = 1 } sld_rail_t;
 #define SLD_RAIL_4V7_V 4.69f   // TPS61089 set points (hardware/SPEC.md: 4.69 V / 6.27 V)
 #define SLD_RAIL_6V3_V 6.27f

@@ -18,7 +18,7 @@
 #define BOARD_HAS_ISENSE DT_PROP_HAS_NAME(SLD_NODE, io_channels, isense)
 #define BOARD_HAS_POWER_BUTTON DT_NODE_HAS_PROP(SLD_NODE, power_gpios)
 
-// sense_changed: called (from an ISR) when the switch / nFAULT / string-voltage line changes. button / power: called
+// sense_changed: called (from an ISR) when the switch / nFAULT / light-voltage line changes. button / power: called
 // (ISR) on a PAIR (or the XIAO's user button) / POWER button edge.
 int board_init(void (*sense_changed)(void), void (*button)(void), void (*power)(void));
 // Driver awake (boost first, then nSLEEP) or asleep (inputs low, nSLEEP low, boost off).
@@ -29,7 +29,7 @@ void board_led_pairing(bool on);   // XIAO blue LED (+ status LED)
 void board_status_led(bool on);    // status LED only (no-op without one)
 bool board_button_pressed(void);
 bool board_power_pressed(void);    // POWER button (false without one)
-sld_rail_t board_rail(void);       // string voltage from the DIP switch (4.71 V without one)
+sld_rail_t board_rail(void);       // light voltage from the DIP switch (4.71 V without one)
 float board_ntc_ratio(void);       // cell NTC divider Vsense / Ven, NaN without an NTC
 float board_isense_amps(void);     // boost-input current (A), NaN without a current sense
 bool board_switch_on(void);        // true on boards without a switch

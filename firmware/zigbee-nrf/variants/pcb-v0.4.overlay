@@ -3,7 +3,7 @@
  *   D1  (P1.31) STATUS LED (red), active high           D6  (P1.08) BIN1   pwm21 OUT2
  *   D2  (P1.30) BOOST_EN: boost-input load switch Q3    D7  (P1.09) POWER button sense, pull-up, low = pressed
  *   D3  (P1.29) AIN1   pwm21 OUT0                       D8  (P1.04, A6 = SAADC AIN6) NTC_SENSE
- *   D4  (P1.03) AIN2   pwm21 OUT1                       D9  (P1.05) VSEL: STRING V switch sense pole, pull-up,
+ *   D4  (P1.03) AIN2   pwm21 OUT1                       D9  (P1.05) VSEL: LIGHT VOLTAGE switch sense pole, pull-up,
  *                                                                   low = 6.3 V (input only: it can't select 6.3 V)
  *   D10 (P1.06, A4 = SAADC AIN4) ISNS: boost-input current, 2 V/A (20 mOhm x INA180A3), 0 V when the boost is off
  *   D20 (P0.01) nFAULT, open drain, pull-up             D21 (P0.02) nSLEEP

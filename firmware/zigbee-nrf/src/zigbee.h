@@ -13,4 +13,4 @@ void zigbee_set_onoff(int o, bool on);          // reflect an on/off change made
 void zigbee_set_poll(bool lights_on);           // poll interval for the light state
 void zigbee_factory_reset(void);                // leave + forget the network, start pairing again
 void zigbee_report_power(const power_status_t *s);
-void zigbee_report_rail(void);                  // String voltage + mismatch (PCB)
+void zigbee_report_rail(void);                  // Light voltage + mismatch (PCB)

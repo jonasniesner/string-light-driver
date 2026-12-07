@@ -30,7 +30,7 @@ edit, no code change.
 
 **`pcb-v0.4` pins** (`hardware/DESIGN.md` "Pin map", 60 x 24 mm strip; the pin map is the same as the 58 x 36 mm square): D0 = PAIR button, D1 = status LED,
 D2 = BOOST_EN (boost-input load switch), D3/D4 = AIN1/AIN2, D6/D5 = BIN1/BIN2 (pwm21 OUT0-3), D7 = POWER button
-sense, D8 (A6) = cell NTC, **D9 = STRING V switch sense** (pull-up, low = 6.3 V; an input only, so no firmware path can
+sense, D8 (A6) = cell NTC, **D9 = LIGHT VOLTAGE switch sense** (pull-up, low = 6.3 V; an input only, so no firmware path can
 select 6.3 V: the switch's other pole sets the boost), **D10 (A4) = ISNS** (boost-input current, 2 V/A), D20 (P0.01) =
 nFAULT, D21 (P0.02) = nSLEEP, **D22 (P0.03) = BST_ON** (TPS61089 enable, its own GPIO), D25 (P3.09) = NTC_EN. The
 XIAO's I2C / UART / SPI peripherals on those pads are disabled in the overlay.
@@ -71,7 +71,7 @@ limit, dusk confirm minutes.
 
 ## Tests
 Hardware-independent logic lives in `lib/` (no Zephyr, no ZBOSS) and is unit-tested with **ztest on native_sim**:
-effects engine (`fx`), fades / the string type x string voltage cap matrix / gamma / identify timing (`light`),
+effects engine (`fx`), fades / the string type x light voltage cap matrix / gamma / identify timing (`light`),
 auto-off (`autooff`), battery %, the low-battery cut-off and ship mode (`battery`), USB-C input limit settings, wiring
 routing (`route`), dusk mode (`dusk`), fault back-off, NTC charging window and the fuel-gauge string current
 (`protect`), driver power sequencing and the 1.0 A input budget (`drive`), and the Zigbee attribute mapping (`zattr`: endpoint layout, Analog Output ranges and rounding). `sample.yaml` adds build
@@ -131,15 +131,21 @@ own; `src/zigbee.c` uses the Zigbee FOTA library's attribute list).
 | Entity | Endpoint / cluster | Notes |
 |---|---|---|
 | Driver fault (binary sensor) | ep 3: Binary Input | DRV8833 nFAULT while the driver is awake (lights off, retried after 1, 2, 4 .. 60 s) |
-| String voltage (sensor) | ep 4: Analog Input, V, read-only | the STRING V switch: 4.69 (3xAA) or 6.27 (4xAA); read at boot, on every change and ~1 Hz while lit |
-| String voltage mismatch (binary sensor) | ep 4: Binary Input | on = the string type does not match the switch (see String types) |
+| Light voltage (sensor) | ep 4: Analog Input, V, read-only | the LIGHT VOLTAGE switch: 4.69 (3xAA) or 6.27 (4xAA); read at boot, on every change and ~1 Hz while lit |
+| Light voltage mismatch (binary sensor) | ep 4: Binary Input | on = the string type does not match the switch (see String types) |
 | Light (2nd) | ep 5: On/Off + Level Control | string B, or set 2 of a 3-wire string |
 | Effect B (number) | ep 5: Analog Output, 0..24 | effect on output B |
 | String type (number) | ep 6: Analog Output, 1..4 | **one for both outputs** (strings are never mixed): **4** = 4xAA, **3** = 3xAA (default), **2** = resistorless 2xAA, **1** = resistorless CR2032 micro string. Persisted |
 | Wiring (number) | ep 7: Analog Output, 0..2 | as `../zigbee/README.md`: two 2-wire strings / 3-wire common + / 3-wire common - |
 
+Names follow the board's silkscreen (`hardware/DESIGN.md` "Silkscreen and naming"): the switch is **LIGHT VOLTAGE**
+(OFF = 3xAA lights, ON = 4xAA lights). Firmware 1.3.0 builds before this rename called the two entities "String
+voltage" / "String voltage mismatch": only their ZCL Description text changed, the endpoint, clusters and attribute
+ids are the same, so existing pairings keep working (ZHA shows the new names after a re-configure or re-pair; entity
+ids you already use stay). Internal names in the code (`rail`, `SLD_EP_RAIL`) are unchanged.
+
 ### String types
-The duty cap of both outputs depends on the string type **and** the measured string voltage (`lib/src/light.c`,
+The duty cap of both outputs depends on the string type **and** the measured light voltage (`lib/src/light.c`,
 cap matrix unit-tested): on its design rail a type gets its own cap; on a higher rail the cap also shrinks by the
 headroom ratio (design - Vf) / (rail - Vf), Vf = 2.9 V, rails 4.69 / 6.27 V, so a mismatched string is never driven harder than stock; on a
 lower rail it just runs dimmer.

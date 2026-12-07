@@ -24,7 +24,7 @@ typedef struct {
   volatile sld_wiring_t wiring;
   volatile uint8_t cells;      // string type, one for the board (strings are never mixed): 1 = CR2032 micro string,
                                // 2 = 2xAA, 3 = 3xAA, 4 = 4xAA
-  volatile sld_rail_t rail;    // string voltage from the DIP switch (4.71 / 6.3 V)
+  volatile sld_rail_t rail;    // light voltage from the DIP switch (4.71 / 6.3 V)
   volatile float duty[BOARD_MAX_OUTPUTS];   // current output duties (light thread), for the fuel gauge
   volatile float vbat;         // last cell voltage (power.c), for the current budget; 0 = unknown
   volatile bool dusk;          // dusk mode enabled (USB-C solar panel)
