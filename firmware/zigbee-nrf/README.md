@@ -85,11 +85,16 @@ west twister -T . --board-root boards -x BOARD_ROOT=$PWD --disable-warnings-as-e
 ## Flash (USB-C)
 The XIAO nRF54LM20A (v1.0) has an onboard SAMD11 CMSIS-DAP debugger on its USB-C; the full .hex (MCUboot + app)
 goes on with OpenOCD or pyOCD. Flashing rewrites the whole RRAM: **it forgets the Zigbee network**, re-pair afterwards.
-- **west** (from a build): `west flash -d build-diy --runner openocd` (needs an OpenOCD with nRF54L support, e.g. the
-  Zephyr SDK host tools; the board's `support/openocd.cfg` is used).
-- **pyOCD** (in the NCS toolchain): `pyocd pack install nrf54lm20a`, then
-  `pyocd flash -t nrf54lm20a dist/diy/string-lights-zigbee-nrf-diy.hex`.
-- A protected chip (or one that won't flash): OpenOCD `nrf54l_mass_erase`, or `pyocd erase --chip -t nrf54lm20a`.
+- **OpenOCD (tested, Windows, 2026-12-07):** use the board's OpenOCD config, which enables RRAM writes before loading
+  (`boards/seeed/xiao_nrf54lm20a/support/openocd.cfg`, proc `nrf54lm20a-load`). With
+  [xPack OpenOCD](https://github.com/xpack-dev-tools/openocd-xpack/releases) 0.12.0-7 (forward slashes in paths):
+  ```
+  openocd -f <path>/openocd.cfg -c "init" -c "reset halt" -c "nrf54lm20a-load <path>/string-lights-zigbee-nrf-diy.hex" -c "verify_image <path>/string-lights-zigbee-nrf-diy.hex" -c "reset run" -c "exit"
+  ```
+  Success = `verified <n> bytes`. Locked chip: `-c "init" -c "nrf54l_mass_erase" -c "exit"`, then flash again.
+- **west** (from a build): `west flash -d build-diy --runner openocd` (uses the same board config).
+- **pyOCD does not work** on this board (0.46.1): it erases, then times out on `flash program page` at 0x0 because it
+  doesn't enable RRAM writes.
 - **XIAO nRF54LM20A v2.0** (no SAMD11, native USB): Seeed's board has an MCUboot USB loader instead; this build is
   for v1.0 and is untested on v2.0.
 - Console: uart20, 115200 baud, on the debugger's USB serial port (off in `--low-power` builds).
