@@ -5,13 +5,23 @@
 *.kicad_sch-bak
 _autosave-*
 *.lck
+~*.lck
+#auto_saved_files#
+*.kicad_pcb.bak
+*.kicad_sch.bak
 fp-info-cache
+*-cache.lib
 *.bak
 hardware/**/lib/3d/*.stp*
 hardware/**/lib/3d/*.step
 hardware/**/sim/out/
 hardware/sim/out/
 __pycache__/
+*.pyc
+# export.sh temporaries; Freerouting DSN (build_pcb.py writes it; route/*.ses is what --import-ses needs)
+hardware/fab/pos.csv
+hardware/fab/bom-raw.csv
+hardware/route/*.dsn
 
 # ESP-IDF / ESPHome
 firmware/zigbee/build/
