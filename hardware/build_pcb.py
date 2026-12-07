@@ -6,8 +6,8 @@ route, pour GND on both layers and stitch it.
     python3 build_pcb.py             # place + Freerouting (kept only if every net is complete) + pours + stitching
     python3 build_pcb.py --import-ses route/string-light-driver.ses   # finish from a saved Freerouting session
 
-Board coordinates: mm from the board's top-left corner, top view. The XIAO sits on the left, soldered flat:
-its RF/IPEX end at the top edge, its USB-C at the bottom edge (the receptacle overhangs the edge by ~1.5 mm).
+Board coordinates: mm from the board's top-left corner, top view (60 x 24 mm strip). The XIAO sits at the left end,
+soldered flat: its USB-C at the left edge (the receptacle overhangs it by ~1.5 mm), its RF/IPEX end facing right.
 """
 import math
 import os
@@ -25,66 +25,63 @@ PCB = os.path.join(HERE, NAME + '.kicad_pcb')
 FPDIR = '/usr/share/kicad/footprints'
 FREEROUTING = os.path.expanduser('~/.local/share/freerouting/freerouting-2.1.0.jar')
 OX, OY = 100.0, 100.0          # board origin on the KiCad sheet
-W, H = 58.0, 36.0              # 4 layers; the footprint of the 60 x 38 mm 1S LiPo it stacks on (board <= 60 x 38)
-XC, YC = 10.48, 13.25          # XIAO centre (top-left corner, an M2 hole above it); rotation 180: USB-C at the left edge
+W, H = 60.0, 24.0              # 4-layer strip: the XIAO's height + margin, within the 60 x 38 mm 1S LiPo it stacks on
+XC, YC = 10.48, 9.7            # XIAO centre (left end, top edge); rotation 180: USB-C at the left edge, RF end at x ~21
 
 
-def _grp(d, dx, dy):
-    return {r: (x + dx, y + dy, rot, side) for r, (x, y, rot, side) in d.items()}
+def _rel(anchor, d):
+    ax, ay = anchor
+    return {r: (ax + x, ay + y, rot, side) for r, (x, y, rot, side) in d.items()}
 
 
-# TPS61089 boost (top band, right of the XIAO): SW to the left (L1), input cap C1 on L1/VIN, output caps C7/C2 hard on
-# VOUT/GND, FB divider (R12/R11/R16) next to FB and COMP network below it, all away from the SW node
-BOOST_D = (0.0, -6.5)
-BOOST = _grp({
-    'L1': (25.4, 13.4, 0, 'F'), 'U2': (29.7, 13.4, 90, 'F'), 'C11': (28.3, 10.4, 90, 'F'), 'C1': (25.2, 10.09, 0, 'F'),
-    'C7': (32.25, 13.4, 270, 'F'), 'C2': (34.3, 13.4, 270, 'F'), 'C8': (37.4, 14.7, 0, 'F'), 'D4': (37.8, 17.1, 0, 'F'),
-    'R13': (27.6, 16.75, 90, 'F'), 'C10': (29.2, 16.7, 90, 'F'), 'R12': (30.65, 16.2, 90, 'F'),
-    'R11': (31.65, 16.2, 90, 'F'), 'R16': (32.65, 16.2, 90, 'F'), 'R15': (30.4, 18.9, 0, 'F'),
-    'C12': (32.4, 18.9, 0, 'F'), 'C13': (30.4, 20.0, 0, 'F'), 'R14': (36.6, 10.8, 0, 'F'), 'R26': (39.4, 10.8, 0, 'F'),
-}, *BOOST_D)
-# FB/COMP fan-out under U2 (absolute): FB divider in a row with all FB pads on top, COMP network to its right
-BOOST.update({
-    'C10': (29.0, 10.15, 270, 'F'),
-    'R12': (30.65, 11.0, 270, 'F'), 'R11': (31.65, 11.0, 90, 'F'), 'R16': (32.65, 11.0, 270, 'F'),
-    'R15': (33.6, 12.8, 270, 'F'), 'C13': (34.6, 12.8, 270, 'F'), 'C12': (33.6, 14.7, 270, 'F'),
+# TPS61089 boost, relative to U2 (top middle). Datasheet layout: SW to the left (L1, short and wide), boot cap C11
+# across BOOT/SW, input cap C1 on L1/VIN, output caps C7/C2 hard on VOUT/GND with GND vias into L2; FB divider
+# (R12/R11/R16) and COMP network (R15/C13/C12) below U2, on the side away from the SW node.
+U2_AT = (38.55, 5.0)
+BOOST = _rel(U2_AT, {
+    'U2': (0, 0, 90, 'F'), 'L1': (-4.3, 0, 0, 'F'), 'C11': (-1.4, -3.0, 90, 'F'), 'C1': (-4.5, -3.31, 0, 'F'),
+    'C7': (2.55, 0, 270, 'F'), 'C2': (4.6, 0, 270, 'F'), 'C10': (-0.7, 3.25, 270, 'F'), 'R13': (-2.1, 3.35, 90, 'F'),
+    'R12': (0.95, 4.1, 270, 'F'), 'R11': (1.95, 4.1, 90, 'F'), 'R16': (2.95, 4.1, 270, 'F'),
+    'R15': (3.9, 5.9, 270, 'F'), 'C13': (4.9, 5.9, 270, 'F'), 'C12': (3.9, 7.8, 270, 'F'),
+    'R14': (1.2, -2.7, 0, 'F'), 'R26': (3.3, -2.7, 0, 'F'),
 })
-# boost load switch (Q3/Q4) + 20 mOhm input sense (R20, U8 IN+/IN- right above its pads = kelvin), bottom middle
-SENSE_D = (-19.2, 21.0)
-SENSE = _grp({
-    'C9': (44.8, 0.0, 0, 'F'), 'Q3': (48.2, 2.6, 90, 'F'), 'Q4': (48.2, 6.9, 90, 'F'), 'R19': (50.6, 2.3, 90, 'F'),
-    'C16': (50.6, 4.9, 90, 'F'), 'R20': (53.2, 5.0, 0, 'F'), 'U8': (53.2, 2.2, 0, 'F'), 'R21': (56.4, 2.2, 90, 'F'),
-    'C15': (57.5, 2.2, 90, 'F'),
-    # Q3 soft turn-on: R25 (Q4 drain -> gate) + C17 (gate-source), Q4 gate pull-down R10
-    'R25': (50.6, 7.3, 90, 'F'), 'C17': (48.2, 0.0, 0, 'F'), 'R10': (50.6, 9.6, 90, 'F'),
-}, *SENSE_D)
-# battery chain (reverse FET, OVP detector + FET, PTC) right of the battery socket, below the XIAO
-BATT = _grp({
-    'Q1': (34.4, 2.6, 90, 'F'), 'U6': (34.4, 6.9, 90, 'F'), 'R1': (37.0, 6.9, 90, 'F'), 'C6': (38.1, 6.9, 90, 'F'),
-    'Q2': (40.7, 2.6, 90, 'F'), 'F1': (41.8, 7.0, 0, 'F'),
-    # Q1 gate driver (follows the cell's polarity): Q5 + R22/R23/R24
-    'Q5': (34.4, 10.8, 90, 'F'), 'R22': (37.0, 10.6, 90, 'F'), 'R23': (38.1, 10.6, 90, 'F'), 'R24': (39.2, 10.6, 90, 'F'),
-}, -17.4, 22.4)
-# DRV8833 (pins 1-8 face the terminal) + caps + sense resistors; terminal on the right edge; BAV99S output ESD
-# steering diodes (to VM / GND) at the terminal's ends
-DRV = _grp({
-    'U1': (51.0, 13.99, 180, 'F'), 'C3': (45.0, 12.49, 90, 'F'), 'C4': (46.4, 13.44, 270, 'F'),
-    'C5': (46.0, 14.965, 180, 'F'), 'R3': (54.3, 17.99, 180, 'F'), 'R17': (51.0, 17.99, 180, 'F'),
-    'R18': (51.0, 20.45, 180, 'F'), 'J4': (60.35, 9.44, 270, 'F'), 'D8': (57.4, 5.2, 0, 'F'), 'D7': (57.4, 21.3, 0, 'F'),
-}, -6.0, 4.75)
+# U8 sits right above R20 (IN+/IN- on its pads = kelvin); boost load switch Q3/Q4 + gate parts below the boost
+U8_AT = (38.2, 15.6)
+SENSE = {
+    'U8': (U8_AT[0], U8_AT[1], 0, 'F'), 'R20': (U8_AT[0], U8_AT[1] + 2.8, 0, 'F'),
+    'R21': (41.2, 15.6, 90, 'F'), 'C15': (42.3, 15.6, 90, 'F'),
+    'Q3': (33.9, 16.6, 90, 'F'), 'Q4': (33.9, 21.4, 90, 'F'),
+    'R19': (36.4, 21.0, 90, 'F'), 'R25': (37.5, 21.0, 90, 'F'), 'C17': (38.6, 21.0, 90, 'F'),
+    'R10': (39.7, 21.0, 90, 'F'), 'C16': (40.8, 21.0, 90, 'F'), 'C9': (25.4, 21.4, 0, 'F'),
+}
+# battery chain under the JST: reverse FET Q1 (+ gate driver Q5/R22-24), OVP detector U6 + FET Q2 (R1/C6), PTC F1
+BATT = {
+    'Q1': (25.0, 11.0, 90, 'F'), 'U6': (28.6, 11.0, 90, 'F'), 'R1': (30.9, 11.0, 90, 'F'),
+    'Q2': (25.0, 15.2, 90, 'F'), 'Q5': (28.6, 15.2, 90, 'F'), 'C6': (30.9, 15.2, 90, 'F'),
+    'F1': (25.4, 18.6, 0, 'F'), 'R22': (28.4, 18.4, 90, 'F'), 'R23': (29.5, 18.4, 90, 'F'), 'R24': (30.6, 18.4, 90, 'F'),
+}
+# DRV8833 (pins 1-8 face the terminal) + caps, the two 0R68 sense resistors and VM TVS/bulk above it, BAV99S output
+# ESD at the terminal's ends, terminal on the right edge (pins top to bottom B2 B1 A2 A1)
+DRV = {
+    'U1': (48.3, 12.0, 180, 'F'), 'C3': (45.3, 6.4, 0, 'F'), 'C4': (45.3, 7.6, 0, 'F'), 'C5': (45.3, 15.6, 0, 'F'),
+    'R3': (51.3, 15.6, 0, 'F'), 'R17': (46.9, 1.6, 180, 'F'), 'R18': (46.9, 4.1, 180, 'F'),
+    'D4': (51.9, 1.6, 0, 'F'), 'C8': (51.7, 4.1, 0, 'F'), 'D8': (50.0, 7.0, 0, 'F'), 'D7': (53.85, 19.4, 0, 'F'),
+    'J4': (W - 3.65, 8.19, 270, 'F'),
+}
 PLACE = {'MOD1': (XC, YC, 180, 'F'), **BOOST, **SENSE, **BATT, **DRV,
-    # vertical LiPo JST-PH at the bottom-left, under the XIAO: the cell's lead end lies under the board's left (USB) edge
-    'J3': (10.5, 29.6, 0, 'F'), 'TH1': (8.0, 34.6, 0, 'F'), 'R2': (11.0, 34.6, 0, 'F'),
-    # POWER + PAIR buttons, STRING V switch and status LED along the bottom edge; button-sense diode by SHPHLD
-    'D1': (24.2, 18.6, 0, 'F'),
-    'SW1': (30.0, 33.6, 0, 'F'), 'SW2': (36.5, 33.6, 0, 'F'), 'SW3': (44.5, 33.8, 0, 'F'),
-    'D2': (50.4, 33.7, 90, 'F'), 'R7': (51.9, 33.7, 90, 'F'),
-    # 4x M2, one per corner (left pair above and below the XIAO; compact courtyard = M2 head <= 3.8 mm)
-    'H1': (W - 2.4, 1.9, 0, 'F'), 'H2': (W - 2.4, H - 1.9, 0, 'F'), 'H3': (2.4, H - 1.9, 0, 'F'), 'H4': (2.4, 1.9, 0, 'F'),
+    # vertical LiPo JST-PH right of the XIAO's RF end, top edge (the cell's lead comes up past the top edge)
+    'J3': (27.1, 5.0, 0, 'F'), 'TH1': (21.8, 1.3, 90, 'F'), 'R2': (21.8, 3.4, 90, 'F'),
+    # PAIR + POWER buttons (labels between them) and the button-sense diode in the band below the XIAO; LIGHT
+    # VOLTAGE switch bottom right
+    'SW2': (7.5, 21.9, 0, 'F'), 'SW1': (14.9, 21.9, 0, 'F'), 'D1': (20.3, 21.6, 90, 'F'), 'SW3': (47.3, 21.5, 0, 'F'),
+    # status LED bottom middle, under the battery chain
+    'D2': (28.4, 22.0, 90, 'F'), 'R7': (30.0, 22.0, 90, 'F'),
+    # 3x M2: the right corners + bottom left below the XIAO (compact courtyard = M2 head <= 3.8 mm)
+    'H1': (W - 2.4, 1.9, 0, 'F'), 'H2': (W - 2.4, H - 1.9, 0, 'F'), 'H3': (2.4, H - 1.9, 0, 'F'),
 }
 # test pads on the bottom side: SWD under the XIAO's USB end, the rest by their parts
-TPS = {'TP6': (2.0, 17.55), 'TP8': (4.4, 17.55), 'TP7': (2.0, 8.85), 'TP5': (4.4, 8.85), 'TP3': (6.9, 6.65),
-       'TP1': (1.6, 6.65), 'TP2': (22.5, 21.3), 'TP4': (40.0, 13.0), 'TP9': (14.0, 34.4)}
+TPS = {'TP6': (2.0, YC + 4.3), 'TP8': (4.4, YC + 4.3), 'TP7': (2.0, YC - 4.4), 'TP5': (4.4, YC - 4.4),
+       'TP3': (6.9, YC - 6.6), 'TP1': (1.6, YC - 6.6), 'TP2': (29.5, 21.8), 'TP4': (45.6, 18.4), 'TP9': (21.8, 5.6)}
 for r, (x, y) in TPS.items():
     PLACE[r] = (x, y, 0, 'B')
 
@@ -270,33 +267,40 @@ def _sh(pts, d):
     return [(x + d[0], y + d[1]) for x, y in pts]
 
 
-_PRE_BOOST = [
-    ('/BST_SW', F, 1.0, [(26.9, 13.4), (28.9, 13.4)]),
-    ('/BST_SW', F, 0.35, [(28.3, 9.92), (27.4, 10.2), (27.1, 11.6)]),
-    ('/BST_BOOT', F, 0.25, [(28.95, 12.22), (28.95, 11.6), (28.3, 10.95)]),
-    ('/VM', F, 0.45, [(30.6, 13.05), (31.4, 13.05), (32.25, 12.5)]),
-    ('/VM', F, 0.6, [(32.25, 12.45), (34.3, 12.45)]),
-    ('/GND', F, 0.45, [(30.6, 13.75), (31.4, 13.75), (32.25, 14.3)]),
-    ('/GND', F, 0.6, [(32.25, 14.35), (34.3, 14.35)]),
-    ('/BOOST_IN', F, 0.6, [(23.9, 11.7), (24.25, 10.6)]),
-    ('/BOOST_IN', F, 0.25, [(29.45, 12.22), (29.45, 11.0)]),
+_PRE_BOOST = [   # relative to U2
+    ('/BST_SW', F, 1.0, [(-2.8, 0), (-0.8, 0)]),
+    ('/BST_SW', F, 0.35, [(-1.4, -3.48), (-2.3, -3.2), (-2.6, -1.8)]),
+    ('/BST_BOOT', F, 0.25, [(-0.75, -1.18), (-0.75, -1.8), (-1.4, -2.45)]),
+    ('/VM', F, 0.45, [(0.9, -0.35), (1.7, -0.35), (2.55, -0.9)]),
+    ('/VM', F, 0.6, [(2.55, -0.95), (4.6, -0.95)]),
+    ('/GND', F, 0.45, [(0.9, 0.35), (1.7, 0.35), (2.55, 0.9)]),
+    ('/GND', F, 0.6, [(2.55, 0.95), (4.6, 0.95)]),
+    ('/BOOST_IN', F, 0.6, [(-5.8, -1.7), (-5.45, -2.8)]),
+    ('/BOOST_IN', F, 0.25, [(-0.25, -1.18), (-0.25, -2.4)]),
+    # FB/COMP fan-out from U2's bottom pins (FSW, VCC, FB, COMP) to the divider row and the COMP network
+    ('/BST_VCC', F, 0.25, [(-0.25, 1.18), (-0.25, 1.9), (-0.7, 2.47)]),
+    ('/BST_FB', F, 0.2, [(0.25, 1.18), (0.25, 3.3), (0.54, 3.59), (2.95, 3.59)]),
+    ('/BST_COMP', F, 0.2, [(0.75, 1.18), (0.75, 2.1), (1.05, 2.4), (3.6, 2.4), (3.9, 2.7), (3.9, 5.39)]),
+    ('/BST_COMP', F, 0.2, [(3.9, 5.0), (4.5, 5.0), (4.9, 5.39)]),
+    ('/BST_RC', F, 0.2, [(3.9, 6.41), (3.9, 7.29)]),
 ]
-_PRE_SENSE = [
-    ('/BST_SUP', F, 0.2, [(52.06, 3.15), (52.29, 4.4)]),
-    ('/BOOST_IN', F, 0.2, [(54.34, 3.15), (54.11, 4.4)]),
+_PRE_SENSE = [   # relative to U8: kelvin from R20's pads to IN+/IN-
+    ('/BST_SUP', F, 0.2, [(-1.14, 0.95), (-0.91, 2.2)]),
+    ('/BOOST_IN', F, 0.2, [(1.14, 0.95), (0.91, 2.2)]),
 ]
-_PRE_FB = [    # absolute: U2 bottom pins (FSW 28.95, VCC 29.45, FB 29.95, COMP 30.45 at y 8.08) to their parts
-    ('/BST_VCC', F, 0.25, [(29.45, 8.08), (29.45, 8.8), (29.0, 9.37)]),
-    ('/BST_FB', F, 0.2, [(29.95, 8.08), (29.95, 10.2), (30.24, 10.49), (32.65, 10.49)]),
-    ('/BST_COMP', F, 0.2, [(30.45, 8.08), (30.45, 9.0), (30.75, 9.3), (33.3, 9.3), (33.6, 9.6), (33.6, 12.29)]),
-    ('/BST_COMP', F, 0.2, [(33.6, 11.9), (34.2, 11.9), (34.6, 12.29)]),
-    ('/BST_RC', F, 0.2, [(33.6, 13.31), (33.6, 14.19)]),
-]
-PREROUTE = _PRE_FB + [(n, l, w, _sh(p, BOOST_D)) for n, l, w, p in _PRE_BOOST] + \
-           [(n, l, w, _sh(p, SENSE_D)) for n, l, w, p in _PRE_SENSE]
-PREVIAS = [(n, _sh([p], BOOST_D)[0]) for n, p in [
-    ('/GND', (31.3, 14.9)), ('/GND', (33.3, 15.05)), ('/GND', (34.9, 15.05)), ('/VM', (33.27, 11.9)),
-    ('/VM', (35.0, 11.75)), ('/BOOST_IN', (29.45, 11.0))]]
+# DRV8833 inputs from the XIAO's bottom row (D3 AIN1, D4 AIN2, D5 BIN2, D6 BIN1): stub + via just inside the module
+# edge, then four B.Cu lanes under the module and the battery chain (top to bottom in the order of U1's pins);
+# Freerouting finishes the last hop into U1.
+_LANE = {'/BIN1': (18.1, 16.3), '/BIN2': (15.56, 16.9), '/AIN2': (13.02, 17.5), '/AIN1': (10.48, 18.1)}
+_PRE_XIAO = []
+for _n, (_x, _y) in _LANE.items():
+    _PRE_XIAO.append((_n, F, 0.2, [(_x, 17.3), (_x, 16.3)]))
+    _PRE_XIAO.append((_n, B, 0.2, [(_x, 16.3)] + ([(_x + _y - 16.3, _y)] if _y > 16.3 else []) + [(34.0 + _y - 16.3, _y)]))
+PREROUTE = [(n, l, w, _sh(p, U2_AT)) for n, l, w, p in _PRE_BOOST] + \
+           [(n, l, w, _sh(p, U8_AT)) for n, l, w, p in _PRE_SENSE] + _PRE_XIAO
+PREVIAS = [(n, _sh([p], U2_AT)[0]) for n, p in [
+    ('/GND', (1.6, 1.5)), ('/GND', (3.6, 1.65)), ('/GND', (5.2, 1.65)), ('/VM', (3.57, -1.5)),
+    ('/VM', (5.3, -1.65)), ('/BOOST_IN', (-0.25, -2.4))]] + [(n, (x, 16.3)) for n, (x, y) in _LANE.items()]
 
 
 def preroute(board):
@@ -329,9 +333,11 @@ def zone(board, net, layer, pts, prio=0, clearance=0.25):
 
 FULL = [(0, 0), (W, 0), (W, H), (0, H)]
 # L3 power islands (exported to Freerouting as planes; GND fills the rest of L3 after routing, at lower priority)
-BOOST_IN_ZONE = [(23.3, 1.6), (30.8, 1.6), (30.8, 5.1), (27.6, 5.1), (27.6, 20.8), (37.0, 20.8), (37.0, 28.0),
-                 (23.3, 28.0)]
-VM_ZONE = [(31.2, 2.2), (40.5, 2.2), (40.5, 8.3), (53.0, 8.3), (53.0, 28.5), (37.6, 28.5), (37.6, 20.2), (31.2, 20.2)]
+BOOST_IN_ZONE = [(31.9, 0.8), (38.9, 0.8), (38.9, 3.2), (35.8, 3.2), (35.8, 13.4), (40.3, 13.4), (40.3, 19.6), (36.2, 19.6), (36.2, 14.2),
+                 (31.9, 14.2)]
+VM_ZONE = [(40.4, 3.0), (44.3, 3.0), (44.3, 0.8), (54.5, 0.8), (54.5, 5.6), (52.5, 5.6), (52.5, 17.0), (55.4, 17.0),
+           (55.4, 20.9), (51.9, 20.9), (51.9, 18.8), (44.3, 18.8),
+           (44.3, 13.3), (39.0, 13.3), (39.0, 9.9), (40.4, 9.9)]
 
 
 def plane_zones(board):
@@ -450,11 +456,44 @@ def strip_planes(dsn):
     open(dsn, 'w').write(s)
 
 
+def _ses_nets(path):
+    tree = sexp.parse(open(path).read())[0]
+    out = set()
+
+    def walk(n):
+        if isinstance(n, list):
+            if n and n[0] == 'network_out':
+                out.update(sexp.val(q[1]) for q in n[1:] if isinstance(q, list) and q[0] == 'net')
+            for c in n:
+                walk(c)
+    walk(tree)
+    return out
+
+
+def verify(dsn, ses):
+    """Import check: every multi-pin signal net of the DSN has wiring in the SES (the open connections are then
+    counted by DRC on the saved board)."""
+    import re
+    dnets = {n for n in re.findall(r'\n    \(net (\S+)\n', open(dsn).read()) if 'unconnected-' not in n}
+    missing = sorted(dnets - _ses_nets(ses))
+    print('DSN signal nets:', len(dnets), '| without wiring in the SES:', missing or 'none')
+    return missing
+
+
 def route(board, minutes=6):
+    """Freerouting on the signal nets. F.Cu and B.Cu, plus In2.Cu (L3) outside the VM / BOOST_IN islands for the
+    slow GPIO runs the 24 mm strip has no room for on two layers; L2 stays a solid GND plane."""
     work = tempfile.mkdtemp()
     dsn, ses = os.path.join(work, NAME + '.dsn'), os.path.join(work, NAME + '.ses')
+    tmp = []
+    for poly in (VM_ZONE, BOOST_IN_ZONE):
+        rule_area(board, 'tmp: L3 island', poly, tracks=True, vias=False, pour=False, layers=(pcbnew.In2_Cu,))
+        tmp.append([z for z in board.Zones() if z.GetZoneName() == 'tmp: L3 island'][-1])
     assert pcbnew.ExportSpecctraDSN(board, dsn), 'DSN export failed'
     strip_planes(dsn)
+    s = open(dsn).read()
+    s = s.replace('(layer In2.Cu\n      (type power)', '(layer In2.Cu\n      (type signal)')
+    open(dsn, 'w').write(s)
     r = subprocess.run(['java', '-jar', FREEROUTING, '-de', dsn, '-do', ses, '-host', 'KiCad,9.0', '--gui.enabled=false',
                         '-mp', '20', '--router.job_timeout=00:%02d:00' % minutes],
                        capture_output=True, text=True, timeout=minutes * 60 + 120)
@@ -463,12 +502,15 @@ def route(board, minutes=6):
     os.makedirs(os.path.join(HERE, 'route'), exist_ok=True)
     subprocess.run(['cp', ses, dsn, os.path.join(HERE, 'route')])
     assert pcbnew.ImportSpecctraSES(board, ses), 'SES import failed'
+    for z in tmp:
+        board.Remove(z)
+    verify(dsn, ses)
 
 
 if __name__ == '__main__':
     if '--second-pass' in sys.argv:      # Freerouting again on the routed board: finishes what the first SES dropped
         b = pcbnew.LoadBoard(PCB)
-        route(b, minutes=3)
+        route(b, minutes=4)
     elif '--import-ses' in sys.argv:
         b = pcbnew.LoadBoard(PCB)
         assert pcbnew.ImportSpecctraSES(b, sys.argv[sys.argv.index('--import-ses') + 1]), 'SES import failed'

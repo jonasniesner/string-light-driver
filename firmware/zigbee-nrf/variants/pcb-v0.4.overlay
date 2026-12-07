@@ -1,4 +1,4 @@
-/* pcb-v0.4: the v0.4 carrier (58 x 36 mm, XIAO nRF54LM20A reflowed flat). Pin map: hardware/DESIGN.md "Pin map".
+/* pcb-v0.4: the v0.4 carrier (60 x 24 mm strip, XIAO nRF54LM20A reflowed flat). Pin map: hardware/DESIGN.md "Pin map".
  *   D0  (P1.00) PAIR button, pull-up, low = pressed     D5  (P1.07) BIN2   pwm21 OUT3
  *   D1  (P1.31) STATUS LED (red), active high           D6  (P1.08) BIN1   pwm21 OUT2
  *   D2  (P1.30) BOOST_EN: boost-input load switch Q3    D7  (P1.09) POWER button sense, pull-up, low = pressed

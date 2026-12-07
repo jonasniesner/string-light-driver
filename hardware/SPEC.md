@@ -27,7 +27,7 @@ Values marked **(est.)** are estimates, not measurements.
 | Battery gauge | State of charge includes the string current | Boost input current sensed (20 mΩ + INA180A3) and added by the firmware fuel gauge |
 | Cell safety | No charging below 0 °C (outdoor Christmas lights), PTC, polarity | Carrier NTC read by firmware, 2 A PTC, reverse-polarity FET driven from the cell (holds with USB plugged in), 2S cut-off |
 | Manufacturing | JLCPCB PCBA, mostly basic parts, LCSC numbers on everything | 52 JLC parts (17 of 36 lines basic/preferred); XIAO consigned or hand-placed |
-| Mechanical | Stacks on its 60 x 38 x 8 mm 1S LiPo, M2 holes, USB-C at an edge | 58.0 x 36.0 mm (inside the cell's footprint), 4 layers, 4x M2 (one per corner), USB-C flush with the left edge |
+| Mechanical | Stacks on its 60 x 38 x 8 mm 1S LiPo, M2 holes, USB-C at an edge | 60.0 x 24.0 mm strip (inside the cell's footprint), 4 layers, 3x M2 (right corners + bottom left), USB-C flush with the left edge |
 | Strings | Both outputs, one string type | One boost feeds both outputs: both strings must be the same type (silk + docs) |
 
 ## 2. Architecture
@@ -138,7 +138,7 @@ press is the nPM1300's hardware reset (recovers a hung firmware).
 
 ### 3.4a String voltage selection: why a hardware switch
 **SW3** is a **2-position** recessed slide DIP (KingTek DSHP02TSGER, C3293142, 20 k in stock; KiCad's own
-`SW_DIP_SPSTx02_Slide_KingTek_DSHP02TS_W7.62mm_P1.27mm` footprint), both poles switched together by the user, labelled "V: OFF 4.7  ON 6.3" on top and "STRING V: OFF 4.7 (3xAA)  ON 6.3 (4xAA)" on the back.
+`SW_DIP_SPSTx02_Slide_KingTek_DSHP02TS_W7.62mm_P1.27mm` footprint), both poles switched together by the user, labelled "LIGHT VOLTAGE", "3xAA" / "4xAA", "OFF" / "ON" on top and "LIGHT VOLTAGE (set both levers) OFF = 3xAA lights ON = 4xAA" on the back (DESIGN.md "Silkscreen and naming").
 - It sets the voltage for **both outputs** (one boost), so both strings must be the same type.
 - Hardware, not firmware: a 3xAA string at 6.3 V draws ~3x its normal current (12 Ω built in, LEDs at 2.7-3.1 V).
   A setting in HA or a bad OTA must never be able to do that. The DIP defaults to OFF (4.7 V, safe for every 3xAA/2xAA
@@ -240,29 +240,36 @@ soldered to isolated carrier pads.
 | L4 B.Cu | signals, GND fill | 35 µm |
 
 ENIG, black mask, white silk. Rules: 0.15 mm track/space, 0.3/0.6 mm vias (all through), 0.3 mm copper to edge.
-Every GND pad has its own via into L2 (61 fan-out vias), the DRV8833 pad has 2x3 thermal vias, the TPS61089 GND pin
-and output caps have three vias, and 44 GND stitching vias run along the board edge and around the boost.
+Every GND pad has its own via into L2 (58 fan-out vias; two GND pads in the crowded battery chain reach L2 through
+the L1 GND pour), the DRV8833 pad has 2x3 thermal vias, the TPS61089 GND pin and output caps have three vias, and 11
+GND stitching vias sit along the edge and around the boost where the strip leaves room. L3 also carries six short runs
+Freerouting needed on the 24 mm strip (DESIGN.md "Decisions"): nFAULT, SHPHLD, PWR_BTN, BST_G, BOUT2 (0.6 mm) and the
+BAT_P feed to the XIAO (0.6 / 0.4 mm); the VM and BOOST_IN islands were blocked to it.
 
-**2 or 4 layers?** 4. At 58 x 36 mm a 2-layer board would probably route, but only with the bottom as a broken GND
+**2 or 4 layers?** 4. Even the 58 x 36 mm square (branch `v0.4-square`) would only route on 2 layers but only with the bottom as a broken GND
 pour under the boost and DRV8833. The 4-layer stack gives the boost loop an unbroken GND plane right under L1
 (0.21 mm away), puts the 1.4 A paths (BOOST_IN, VM) on L3 islands instead of long top-side tracks, and routed
-cleanly. **Cost delta** (JLC price list, estimate, not a quote; 58 x 36 mm, 1.6 mm, ENIG adds the same to both):
+cleanly; the 60 x 24 mm strip needs the 4 layers anyway. **Cost delta** (JLC price list, estimate made for the 58 x 36 mm
+square, not a quote; the strip is 31 % smaller, 1.6 mm, ENIG adds the same to both):
 5 boards ≈ US$2 (2-layer) vs ≈ US$7-8 (4-layer), **+≈ US$5-6 per order (≈ +US$1.1 per board)**; 100 boards ≈ US$15
 vs ≈ US$45, **+≈ US$0.30 per board**. Check JLC's live quote before ordering.
 
-### 5.2 Floor plan (58.0 x 36.0 mm, matches the 60 x 38 mm cell it stacks on)
-- **Top-left**: XIAO flat (x 0-21, y 3.9-22.6), USB-C flush with the left edge, M2 holes above and below it (compact
-  3.8 mm courtyard: use M2 screws with heads ≤ 3.8 mm).
-- **Antenna end**: all-layer copper keep-out (tracks, vias, pours, both planes) at x 17-23, y 10.25-16.65 around the
+### 5.2 Floor plan (60.0 x 24.0 mm strip, within the 60 x 38 mm cell it stacks on)
+- **Left end**: XIAO flat (x 0-21, y 0.8-18.6), USB-C flush with the left edge. Below it, in a 5 mm band: the bottom-left
+  M2 hole, PAIR (SW2), POWER (SW1) and the button-sense diode D1, with their labels between them.
+- **Antenna end**: all-layer copper keep-out (tracks, vias, pours, both planes) at x 17-23, y 6.7-13.1 around the
   IPEX4 connector. **Keep-out, not a notch**: this XIAO has no chip or PCB antenna (its only antenna path is the
-  IPEX4 connector to an external antenna), so there is nothing to overhang; a notch would only cut 12 mm² out of the
-  middle of the board. The keep-out keeps the connector and cable exit clear of copper.
-- **Top band right of the XIAO**: TPS61089 + L1 + caps (x 23-40, y 2-15), the FB divider and COMP network under U2.
-- **Bottom-left**: vertical JST-PH (J3) below the XIAO. **The cell's lead end goes under the left (USB) edge**: leads
-  come up beside the left edge, below the XIAO, into J3. Battery chain (Q1, Q5, U6, Q2, F1) to its right.
-- **Middle-bottom**: boost load switch + sense (Q3, Q4, R20, U8). **Right**: DRV8833, shared sense resistors, the
-  4-pole terminal on the right edge, ESD diodes D8 (above) and D7 (below) the terminal.
-- **Bottom edge**: POWER, PAIR, STRING V DIP (recessed, top side), status LED. 4x M2 in the corners.
+  IPEX4 connector to an external antenna), so there is nothing to overhang. The copper-free strip carries the
+  BATTERY labels.
+- **Battery column (x 22-32)**: vertical JST-PH J3 on the top edge; **the cell's lead comes up past the top long edge**
+  into it. Below it the battery chain (Q1/Q5 polarity, U6/Q2 OVP, F1 PTC, C9) and the status LED.
+- **Boost column (x 32-44)**: TPS61089 + L1 + caps at the top, the FB divider and COMP network under U2; boost load
+  switch + sense (Q3, Q4, R20, U8) below it.
+- **Driver column (x 44-53)**: sense resistors R17/R18, VM TVS D4 + bulk C8 and ESD D8 above the DRV8833, the LIGHT
+  VOLTAGE DIP (recessed, top side) below it; ESD D7 under the terminal.
+- **Right end**: the 4-pole terminal on the right edge (B2 B1 A2 A1 top to bottom), M2 holes in both right corners.
+- The four DRV8833 inputs leave the XIAO's bottom row through vias just inside the module edge and run as four B.Cu
+  lanes under the module and the battery chain (pre-routed), in the order of U1's pins.
 
 ### 5.3 Boost layout (TPS61089 datasheet rules)
 - SW node: L1 pad → U2 SW pin, 1.0 mm wide, 2 mm long, top layer; boot cap C11 directly on BOOT/SW.
@@ -276,13 +283,15 @@ vs ≈ US$45, **+≈ US$0.30 per board**. Check JLC's live quote before ordering
 ### 5.4 Routing
 Pre-routes (`build_pcb.py` PREROUTE: boost loop, FB/COMP, kelvin), per-pad plane fan-out vias, then Freerouting 2.1
 on the signal nets only (plane nets removed from the DSN, pours removed during routing) with a second pass on the
-routed board; six nets its sessions left open were finished with explicit waypoints (`finish_pcb.py` FIXES). Every
-net is checked after import: DRC 0 violations, 0 unconnected, schematic parity, ERC 0.
+routed board (two passes). The import is checked (every multi-pin signal net of the DSN has wiring in the SES);
+two gaps the sessions left (an AIN1 lane joint, D7's second VM pin) are closed with explicit waypoints
+(`finish_pcb.py` FIXES). Result: DRC 0 violations, 0 unconnected, schematic parity, ERC 0. Pin map unchanged.
 
 - **Test points** (bottom, 1 mm pads): GND, 3V3, SWDIO, SWCLK, RST, 5V under the XIAO's USB end (pogo-pin jig);
   BAT, VM, NTC near their parts. Silk names each by function.
-- **Mechanical**: 58.0 x 36.0 mm, 1 mm corner radius; 4x M2 at (2.4, 1.9), (55.6, 1.9), (2.4, 34.1), (55.6, 34.1);
-  J3 top entry; terminal on the right edge; buttons and DIP top-actuated. The v0.3 case does not fit (new outline).
+- **Mechanical**: 60.0 x 24.0 mm, 1 mm corner radius; 3x M2 at (57.6, 1.9), (57.6, 22.1), (2.4, 22.1) (mm from the
+  top-left corner, top view); J3 top entry on the top edge (x 22-32); terminal on the right edge; buttons and DIP
+  top-actuated. The v0.3 case does not fit (new outline).
 
 ## 6. BOM
 

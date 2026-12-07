@@ -216,10 +216,9 @@ PARTS = [
       {'1': net}, 'PCB pad') for i, (net, lbl) in enumerate(
     [('VBUS', 'VBUS'), ('BAT_P', 'BAT'), ('3V3', '3V3'), ('VM', 'VM'), ('GND', 'GND'),
      ('SWDIO', 'SWDIO'), ('SWCLK', 'SWCLK'), ('nRESET', 'RST'), ('NTC_SENSE', 'NTC')], 1)] + [
-    ('H1', 'Mechanical:MountingHole', 'M2', 'M2', '', None, (309.88, 220.98), {}, 'M2 hole'),
-    ('H2', 'Mechanical:MountingHole', 'M2', 'M2', '', None, (325.12, 220.98), {}, 'M2 hole'),
+    ('H1', 'Mechanical:MountingHole', 'M2', 'M2', '', None, (309.88, 220.98), {}, 'M2 hole (right end)'),
+    ('H2', 'Mechanical:MountingHole', 'M2', 'M2', '', None, (325.12, 220.98), {}, 'M2 hole (right end)'),
     ('H3', 'Mechanical:MountingHole', 'M2', 'M2', '', None, (340.36, 220.98), {}, 'M2 hole (bottom left, below the XIAO)'),
-    ('H4', 'Mechanical:MountingHole', 'M2', 'M2', '', None, (355.6, 220.98), {}, 'M2 hole (top left, above the XIAO)'),
 ]
 
 # PWR_FLAGs: nets fed only through passive pins (connectors / FETs / fuse / module) or the DRV's own VINT regulator.
@@ -256,7 +255,7 @@ TEXTS = [
      'D7/D8 BAV99S clamp A1 A2 B1 B2 to VM / GND (SRV05-4 would conduct at 6.3 V). J4 = 4-pole 2.54 mm screw\n'
      'terminal, top to bottom B2 B1 A2 A1. BOTH OUTPUTS: SAME STRING TYPE.\n'
      '2-wire: A1+A2 or B1+B2. 3-wire: COM = A1, SETS = B1 + B2.'),
-    ((304.8, 152.4), 'TEST POINTS (bring-up, SWD) + 4x M2 HOLES (one per corner).'),
+    ((304.8, 152.4), 'TEST POINTS (bring-up, SWD) + 3x M2 HOLES (right corners, bottom left).'),
 ]
 
 # (ref dx, dy, value dx, dy, justify) per symbol, so text clears the pin labels

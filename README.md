@@ -16,10 +16,10 @@ single-cell LiPo over USB-C with the XIAO's own nPM1300 PMIC (with a real fuel g
 *v0.4, KiCad render. Not made yet.*
 
 ## What's on it
-- **58 x 36 mm, 4 layers, 4x M2 holes (one per corner)**: the size of the 60 x 38 mm 1S LiPo it stacks on.
+- **60 x 24 mm strip, 4 layers, 3x M2 holes** (both right corners + bottom left): fits on the 60 x 38 mm 1S LiPo it stacks on. The 58 x 36 mm square layout of the same circuit is on branch `v0.4-square`.
 - **Seeed XIAO nRF54LM20A**, reflowed flat in the top-left corner, USB-C at the left edge, its IPEX antenna end under
   an all-layer copper keep-out. Its **nPM1300** does LiPo charging, 3.3 V and battery state of charge.
-- **TI TPS61089** boost to 4.7 V (3xAA strings) or 6.3 V (4xAA strings), set by a recessed STRING V switch, switched off
+- **TI TPS61089** boost to 4.7 V (3xAA strings) or 6.3 V (4xAA strings), set by a recessed LIGHT VOLTAGE switch (labelled 3xAA / 4xAA), switched off
   (with a soft-start load switch) when the lights are off.
 - **TI DRV8833** for the strings, with a hardware current limit shared by both outputs (~590 mA total, so 3-wire
   strings are protected too) and steering-diode ESD protection on the terminals.
@@ -46,7 +46,7 @@ battery box and wire the string into the A1/A2 (and B1/B2) terminals. Set the st
 | 2xAA strings (3 V) | 2xAA | 2- or 3-wire | Yes | Use the "2xAA" string type (caps the drive). |
 | Coin-cell micro strings | CR2032 | 2-wire, usually no resistor | Yes, with care | Use the "coin cell" string type (low cap). |
 | Solar string lights | small panel + NiMH cell | 2-wire | Yes (the string) | The LEDs are normal; for solar charging use a USB-C solar panel on the board's USB-C. |
-| 4xAA strips/strings (6 V), e.g. 3 m 90-LED strips | 4xAA | 2-wire (incl. anti-parallel 8-function) | Yes, set STRING V to 6.3 | v0.4 board: the STRING V switch sets 6.3 V for both outputs. |
+| 4xAA strips/strings (6 V), e.g. 3 m 90-LED strips | 4xAA | 2-wire (incl. anti-parallel 8-function) | Yes, set LIGHT VOLTAGE to ON (4xAA) | v0.4 board: the LIGHT VOLTAGE switch sets 6.3 V for both outputs. |
 | Long sets over ~300 mA (200+ LEDs) | 4xAA or USB | 2-wire | Partly | Firmware caps the drive (1 A input budget, ~590 mA hardware limit for both outputs), so they run dimmer. |
 | Addressable "RGB IC" / "dream colour" | USB 5 V | 2-3 wire data | No | Needs a data signal, not a driver. |
 | 4-wire RGB strings | USB / adaptor | 4-wire | No | |

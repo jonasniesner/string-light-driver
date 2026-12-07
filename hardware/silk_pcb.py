@@ -16,19 +16,20 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, 'string-light-driver.kicad_pcb')
 MINIMAL = '--minimal' in sys.argv
 OUT = os.path.join(HERE, 'string-light-driver.silk%s.kicad_pcb' % ('-minimal' if MINIMAL else ''))
-OX, OY, W, H = 100.0, 100.0, 58.0, 36.0
+OX, OY, W, H = 100.0, 100.0, 60.0, 24.0
 TITLE_FONT = 'Greybeard 11px'   # product name only; converted to polygons below
 MIN = 1.0                       # JLC min text height
 STD = 1.2                       # preferred label height
 LW = 0.15                       # JLC min silk line
 items = []
+TEXTS = []          # for the label / pad clash check
 
 
 def _u():
     return str(uuid.uuid4())
 
 
-def text(s, x, y, size=STD, side='F', bold=False, just='left', rot=0, face=None):
+def text(s, x, y, size=STD, side='F', bold=False, just='left', rot=0, face=None, wf=1.0):
     """Board coords for 'F'. For 'B', x is the bottom VIEW coordinate (from the left as seen from below).
     size = text height in mm (KiCad stroke font unless face is given), never below MIN."""
     size = max(size, MIN)
@@ -41,7 +42,8 @@ def text(s, x, y, size=STD, side='F', bold=False, just='left', rot=0, face=None)
     f = '(face "%s") ' % face if face else ''
     items.append('(gr_text "%s" (at %.3f %.3f %g) (layer "%s.SilkS") (uuid "%s") (effects (font %s'
                  '(size %.2f %.2f) (thickness %.2f)%s) %s))'
-                 % (s, OX + x, OY + y, rot, side, _u(), f, size, size, LW, ' (bold yes)' if bold else '', jj))
+                 % (s, OX + x, OY + y, rot, side, _u(), f, size, size * wf, LW, ' (bold yes)' if bold else '', jj))
+    TEXTS.append((s, x, y, size, side, just, rot, wf, face))
 
 
 _ADV = None
@@ -111,67 +113,94 @@ def bolt(x, y, h=1.5, side='F'):
           (x + 0.8 * k, y + 0.6 * k), (x + 0.44 * k, y + 0.6 * k), (x + 0.75 * k, y)], side)
 
 
-def bolt(x, y, h=1.5, side='F'):
-    """Small lightning bolt (power / charge), top-left at (x, y), height h."""
-    k = h / 1.6
-    poly([(x + 0.55 * k, y), (x, y + 0.9 * k), (x + 0.36 * k, y + 0.9 * k), (x + 0.12 * k, y + 1.6 * k),
-          (x + 0.8 * k, y + 0.6 * k), (x + 0.44 * k, y + 0.6 * k), (x + 0.75 * k, y)], side)
-
-
 def top():
-    # v0.4 top: functional labels only (the XIAO covers the top-left; legend, rules and product name are on the back).
-    # battery: big polarity marks above J3's pins (pin 1 - at x 9.5, pin 2 + at 11.5) + cell type
-    text('-', 9.5, 23.75, 1.2, just='center', bold=True)
-    text('+', 11.5, 23.75, 1.2, just='center', bold=True)
-    text('1S', 6.6, 23.75, MIN, just='center')
-    # buttons: label left of each switch, vertical
-    text('POWER', 26.35, 33.6, MIN, just='center', rot=90)
-    text('PAIR', 33.25, 33.6, MIN, just='center', rot=90)
-    # STRING V switch (one boost, both outputs): OFF = 4.7 V (3xAA strings), ON = 6.3 V (4xAA strings)
-    text('V  OFF 4.7  ON 6.3', 44.5, 31.3, MIN, just='center')
-    # string terminal (pins top to bottom B2 B1 A2 A1), labels between the DRV8833 and the terminal body
-    for n, y in (('B2', 14.19), ('B1', 16.73), ('A2', 19.27), ('A1', 21.81)):
-        text(n, 49.7, y, MIN, just='center')
-    text('v0.4', 42.0, 1.3, MIN)
+    """User side: every control and connector named where it is, in plain words (KiCad stroke font, 1.0-1.2 mm;
+    wf < 1 = narrower characters where the space between parts is tight). Engineer labels are on the bottom."""
+    # USB-C (charge / power), bottom-left under the XIAO's USB end
+    bolt(0.7, 19.15, 1.1)
+    text('USB-C', 1.7, 19.7, MIN, wf=0.8)
+    # battery socket J3 (pin 1 = -, pin 2 = +): big polarity marks beside the pins, the name + cell type in the
+    # copper-free strip left of it (the XIAO's RF keep-out), reading upwards
+    text('-', 24.9, 7.0, 1.5, just='center', bold=True)
+    text('+', 29.5, 7.0, 1.5, just='center', bold=True)
+    text('BATTERY', 21.7, 12.1, MIN, just='center', rot=90, wf=0.9)
+    text('3.7V LiPo ONLY', 22.75, 13.8, MIN, just='center', rot=90, wf=0.8)
+    # buttons: names in the gaps beside them
+    text('PAIR', 11.2, 21.9, MIN, just='center', rot=90, wf=0.9)
+    text('POWER', 18.75, 21.6, MIN, just='center', rot=90, wf=0.8)
+    text('LED', 31.35, 22.0, MIN, just='center', rot=90, wf=0.9)
+    # LIGHT VOLTAGE switch (both levers together): OFF (levers left) = 3xAA lights, ON (right) = 4xAA lights
+    text('LIGHT VOLTAGE', 47.3, 16.9, MIN, just='center', wf=0.8)
+    text('3xAA', 43.6, 18.35, MIN, wf=0.8)
+    text('4xAA', 51.1, 18.35, MIN, just='right', wf=0.8)
+    text('OFF', 42.15, 21.5, MIN, just='center', rot=90, wf=0.8)
+    text('ON', 52.6, 22.5, MIN, wf=0.8)
+    # light outputs: heading above the terminal, pin names between the DRV8833 and the terminal body (reading up)
+    text('LIGHTS', 54.1, 5.75, MIN, just='center', wf=0.8)
+    for n, y in (('B2', 8.19), ('B1', 10.73), ('A2', 13.27), ('A1', 15.81)):
+        text(n, 52.8, y, MIN, just='center', rot=90, wf=0.8)
 
 
 # ---------------------------------------------------------------- bottom -------------------------------------------
-def string_icon(x0, y0, wdt, side='B'):
-    """A sagging light string with small bulbs (bottom view coords)."""
-    n = 16
-    pts = [(x0 + wdt * i / n, y0 + 1.0 * (1 - (2 * i / n - 1) ** 2)) for i in range(n + 1)]
-    for a, b in zip(pts, pts[1:]):
-        line(a[0], a[1], b[0], b[1], side)
-    for k in (2, 6, 10, 14):
-        x, y = pts[k]
-        line(x, y, x, y + 0.45, side)
-        circle(x, y + 0.85, 0.38, side, fill=True)
+def qr(u0, y0, url, mod=0.3, quiet=2, side='B'):
+    """QR code as silkscreen: white silk = the light modules + quiet zone, black mask = the dark modules (reads as
+    a normal, not inverted, code). One polygon per horizontal run of light modules. Top-left at (u0, y0), view coords."""
+    import segno
+    m = segno.make(url, error='m', micro=False, boost_error=False).matrix
+    n = len(m) + 2 * quiet
+    light = [[True] * n for _ in range(n)]
+    for r, row in enumerate(m):
+        for c, v in enumerate(row):
+            light[r + quiet][c + quiet] = not v
+    for r in range(n):
+        c = 0
+        while c < n:
+            if light[r][c]:
+                c1 = c
+                while c1 < n and light[r][c1]:
+                    c1 += 1
+                x0, x1, ya, yb = u0 + c * mod, u0 + c1 * mod, y0 + r * mod, y0 + (r + 1) * mod
+                items.append('(gr_poly (pts %s) (stroke (width 0) (type solid)) (fill yes) (layer "%s.SilkS") (uuid "%s"))'
+                             % (' '.join('(xy %.3f %.3f)' % _p(x, y, side) for x, y in ((x0, ya), (x1, ya), (x1, yb), (x0, yb))),
+                                side, _u()))
+                c = c1
+            else:
+                c += 1
+    return n * mod
 
 
 def bottom():
-    S = 'B'      # bottom VIEW coordinates: u = 58 - board x (terminal on the left, the XIAO's USB-C end on the right)
-    text('String Light Driver', 6.0, 3.8, 1.5, S, bold=True, face=TITLE_FONT)
-    string_icon(33.0, 2.6, 9.0)
-    text('XIAO nRF54LM20A CARRIER  v0.4', 6.0, 6.3, MIN, side=S)
-    text('github.com/mrdarrengriffin', 6.0, 7.9, MIN, side=S)
-    text('1S 3.7V LiPo ONLY  JST-PH 1=- 2=+', 7.5, 10.0, MIN, side=S)
-    text('2-WIRE: A1+A2 OR B1+B2', 7.5, 11.6, MIN, side=S)
-    text('3-WIRE: COM=A1  SETS=B1+B2', 7.5, 14.4, MIN, side=S)
-    text('BOTH OUTPUTS: SAME STRING TYPE', 7.5, 16.0, MIN, side=S)
-    text('STRING V: OFF 4.7 (3xAA)  ON 6.3 (4xAA)', 7.5, 17.6, MIN, side=S)
-    text('LIGHTS ONLY: NO POWER IN', 7.5, 19.2, MIN, side=S)
-    for n, y in (('B2', 14.19), ('B1', 16.73), ('A2', 19.27), ('A1', 21.81)):
-        text(n, 5.6, y, MIN, side=S)
-    # test pads (bottom side), named by function
-    text('VM', 19.0, 13.0, MIN, side=S)
-    text('BAT', 36.6, 21.3, MIN, side=S)
-    text('NTC', 45.1, 34.4, MIN, side=S)
-    for n, x, y0, up in (('5V', 1.6, 5.85, True), ('3V3', 6.9, 5.85, True), ('CLK', 2.0, 9.65, False),
-                         ('GND', 4.4, 9.65, False), ('DIO', 2.0, 18.35, False), ('RST', 4.4, 18.35, False)):
+    S = 'B'      # bottom VIEW coordinates: u = 60 - board x (terminal on the left, the XIAO's USB-C end on the right)
+    text('String Light Driver', 6.4, 2.7, 1.5, S, bold=True, face=TITLE_FONT)
+    text('v0.4', 28.4, 2.7, MIN, side=S)
+    # terminal pin names next to the pins, then the wiring guide
+    for n, y in (('B2', 8.19), ('B1', 10.73), ('A2', 13.27), ('A1', 15.81)):
+        text(n, 5.6, y, STD, side=S)
+    text('LIGHTS', 9.0, 5.4, STD, side=S, bold=True)
+    text('2-wire: A1+A2 and B1+B2', 9.0, 7.6, MIN, side=S, wf=0.85)
+    text('3-wire: shared wire A1,', 9.0, 9.4, MIN, side=S, wf=0.85)
+    text('others B1 + B2', 15.4, 11.0, MIN, side=S, wf=0.85)
+    text('Same type of lights on A and B', 9.0, 12.8, MIN, side=S, wf=0.85)
+    text('LIGHT VOLTAGE (set both levers)', 9.0, 15.0, MIN, side=S, wf=0.85)
+    text('OFF = 3xAA lights  ON = 4xAA', 9.0, 16.6, MIN, side=S, wf=0.85)
+    text('BATTERY: 3.7V LiPo only, 1 cell', 9.0, 19.9, MIN, side=S, wf=0.8)
+    text('POWER: press = on, hold 3s = off', 6.2, 21.9, MIN, side=S, wf=0.75)
+    # QR to the repository (>= 8 mm, 2-module quiet zone), credit + licence beside it
+    q = qr(37.6, 6.2, 'HTTPS://GITHUB.COM/MRDARRENGRIFFIN/STRING-LIGHT-DRIVER', 0.3)
+    text('CERN-OHL-P', 37.6 + q / 2, 6.2 + q + 1.1, MIN, side=S, just='center', wf=0.85)
+    text('github.com/mrdarrengriffin', 37.6 + q / 2, 6.2 + q + 2.7, MIN, side=S, just='center', wf=0.8)
+    # test pads (bottom side), named by function (engineer side)
+    text('VM', 15.2, 18.4, MIN, side=S, wf=0.85)
+    text('BAT', 31.3, 21.8, MIN, side=S, wf=0.85)
+    text('NTC', 38.2, 4.1, MIN, side=S, just='center', wf=0.85)
+    text('5V', W - 2.8, 3.1, MIN, side=S, just='right', wf=0.85)
+    text('3V3', W - 8.1, 3.1, MIN, side=S, just='right', wf=0.85)
+    for n, x, y0, up in (('CLK', 2.0, 6.1, False),
+                         ('GND', 4.4, 6.1, False), ('DIO', 2.0, 14.8, False), ('RST', 4.4, 14.8, False)):
         u = W - x
-        L = tw(n, MIN)
+        L = tw(n, MIN) * 0.85
         yc = y0 - L / 2 if up else y0 + L / 2
-        text(n, u, yc, MIN, side=S, just='center', rot=90)
+        text(n, u, yc, MIN, side=S, just='center', rot=90, wf=0.85)
 
 
 STACKUP = '''(stackup
