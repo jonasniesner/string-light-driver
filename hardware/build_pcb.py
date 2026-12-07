@@ -41,26 +41,36 @@ BOOST = _grp({
     'C7': (32.25, 13.4, 270, 'F'), 'C2': (34.3, 13.4, 270, 'F'), 'C8': (37.4, 14.7, 0, 'F'), 'D4': (37.8, 17.1, 0, 'F'),
     'R13': (27.6, 16.75, 90, 'F'), 'C10': (29.2, 16.7, 90, 'F'), 'R12': (30.65, 16.2, 90, 'F'),
     'R11': (31.65, 16.2, 90, 'F'), 'R16': (32.65, 16.2, 90, 'F'), 'R15': (30.4, 18.9, 0, 'F'),
-    'C12': (32.4, 18.9, 0, 'F'), 'C13': (30.4, 20.0, 0, 'F'), 'R14': (36.6, 10.8, 0, 'F'), 'R10': (39.4, 10.8, 0, 'F'),
+    'C12': (32.4, 18.9, 0, 'F'), 'C13': (30.4, 20.0, 0, 'F'), 'R14': (36.6, 10.8, 0, 'F'), 'R26': (39.4, 10.8, 0, 'F'),
 }, *BOOST_D)
+# FB/COMP fan-out under U2 (absolute): FB divider in a row with all FB pads on top, COMP network to its right
+BOOST.update({
+    'C10': (29.0, 10.15, 270, 'F'),
+    'R12': (30.65, 11.0, 270, 'F'), 'R11': (31.65, 11.0, 90, 'F'), 'R16': (32.65, 11.0, 270, 'F'),
+    'R15': (33.6, 12.8, 270, 'F'), 'C13': (34.6, 12.8, 270, 'F'), 'C12': (33.6, 14.7, 270, 'F'),
+})
 # boost load switch (Q3/Q4) + 20 mOhm input sense (R20, U8 IN+/IN- right above its pads = kelvin), bottom middle
 SENSE_D = (-19.2, 21.0)
 SENSE = _grp({
     'C9': (44.8, 0.0, 0, 'F'), 'Q3': (48.2, 2.6, 90, 'F'), 'Q4': (48.2, 6.9, 90, 'F'), 'R19': (50.6, 2.3, 90, 'F'),
     'C16': (50.6, 4.9, 90, 'F'), 'R20': (53.2, 5.0, 0, 'F'), 'U8': (53.2, 2.2, 0, 'F'), 'R21': (56.4, 2.2, 90, 'F'),
     'C15': (57.5, 2.2, 90, 'F'),
+    # Q3 soft turn-on: R25 (Q4 drain -> gate) + C17 (gate-source), Q4 gate pull-down R10
+    'R25': (50.6, 7.3, 90, 'F'), 'C17': (48.2, 0.0, 0, 'F'), 'R10': (50.6, 9.6, 90, 'F'),
 }, *SENSE_D)
 # battery chain (reverse FET, OVP detector + FET, PTC) right of the battery socket, below the XIAO
 BATT = _grp({
     'Q1': (34.4, 2.6, 90, 'F'), 'U6': (34.4, 6.9, 90, 'F'), 'R1': (37.0, 6.9, 90, 'F'), 'C6': (38.1, 6.9, 90, 'F'),
-    'Q2': (40.7, 2.6, 90, 'F'), 'F1': (42.0, 7.0, 0, 'F'),
+    'Q2': (40.7, 2.6, 90, 'F'), 'F1': (41.8, 7.0, 0, 'F'),
+    # Q1 gate driver (follows the cell's polarity): Q5 + R22/R23/R24
+    'Q5': (34.4, 10.8, 90, 'F'), 'R22': (37.0, 10.6, 90, 'F'), 'R23': (38.1, 10.6, 90, 'F'), 'R24': (39.2, 10.6, 90, 'F'),
 }, -17.4, 22.4)
 # DRV8833 (pins 1-8 face the terminal) + caps + sense resistors; terminal on the right edge; BAV99S output ESD
 # steering diodes (to VM / GND) at the terminal's ends
 DRV = _grp({
     'U1': (51.0, 13.99, 180, 'F'), 'C3': (45.0, 12.49, 90, 'F'), 'C4': (46.4, 13.44, 270, 'F'),
     'C5': (46.0, 14.965, 180, 'F'), 'R3': (54.3, 17.99, 180, 'F'), 'R17': (51.0, 17.99, 180, 'F'),
-    'R18': (51.0, 20.09, 180, 'F'), 'J4': (60.35, 9.44, 270, 'F'), 'D8': (57.4, 5.2, 0, 'F'), 'D7': (57.4, 21.3, 0, 'F'),
+    'R18': (51.0, 20.45, 180, 'F'), 'J4': (60.35, 9.44, 270, 'F'), 'D8': (57.4, 5.2, 0, 'F'), 'D7': (57.4, 21.3, 0, 'F'),
 }, -6.0, 4.75)
 PLACE = {'MOD1': (XC, YC, 180, 'F'), **BOOST, **SENSE, **BATT, **DRV,
     # vertical LiPo JST-PH at the bottom-left, under the XIAO: the cell's lead end lies under the board's left (USB) edge
@@ -275,7 +285,14 @@ _PRE_SENSE = [
     ('/BST_SUP', F, 0.2, [(52.06, 3.15), (52.29, 4.4)]),
     ('/BOOST_IN', F, 0.2, [(54.34, 3.15), (54.11, 4.4)]),
 ]
-PREROUTE = [(n, l, w, _sh(p, BOOST_D)) for n, l, w, p in _PRE_BOOST] + \
+_PRE_FB = [    # absolute: U2 bottom pins (FSW 28.95, VCC 29.45, FB 29.95, COMP 30.45 at y 8.08) to their parts
+    ('/BST_VCC', F, 0.25, [(29.45, 8.08), (29.45, 8.8), (29.0, 9.37)]),
+    ('/BST_FB', F, 0.2, [(29.95, 8.08), (29.95, 10.2), (30.24, 10.49), (32.65, 10.49)]),
+    ('/BST_COMP', F, 0.2, [(30.45, 8.08), (30.45, 9.0), (30.75, 9.3), (33.3, 9.3), (33.6, 9.6), (33.6, 12.29)]),
+    ('/BST_COMP', F, 0.2, [(33.6, 11.9), (34.2, 11.9), (34.6, 12.29)]),
+    ('/BST_RC', F, 0.2, [(33.6, 13.31), (33.6, 14.19)]),
+]
+PREROUTE = _PRE_FB + [(n, l, w, _sh(p, BOOST_D)) for n, l, w, p in _PRE_BOOST] + \
            [(n, l, w, _sh(p, SENSE_D)) for n, l, w, p in _PRE_SENSE]
 PREVIAS = [(n, _sh([p], BOOST_D)[0]) for n, p in [
     ('/GND', (31.3, 14.9)), ('/GND', (33.3, 15.05)), ('/GND', (34.9, 15.05)), ('/VM', (33.27, 11.9)),
@@ -421,14 +438,27 @@ def fill_zones(board):
     zone(board, '/GND', pcbnew.In2_Cu, FULL, prio=0)
 
 
-def route(board, passes=100):
+def strip_planes(dsn):
+    """Drop the plane nets (GND, VM, BOOST_IN) from the DSN network: they are already fanned out to the L2/L3 planes,
+    so Freerouting sees their pads, stubs and vias as fixed obstacles and routes only the signals."""
+    import re
+    s = open(dsn).read()
+    for n in PLANE_AREA:
+        s = re.sub(r'\(net %s\n\s*\(pins[^)]*\)\n\s*\)\n' % re.escape(n), '', s)
+    s = re.sub(r'\(class Plane [^\n]*\n(?:\s+[^\n(]*\n)?', '(class Plane\n', s)
+    s = re.sub(r'\n    \(plane [^\n]*\n(?:[ \d-]+\n)*?[ \d-]+\)\)', '', s)    # pours: refilled after routing
+    open(dsn, 'w').write(s)
+
+
+def route(board, minutes=6):
     work = tempfile.mkdtemp()
     dsn, ses = os.path.join(work, NAME + '.dsn'), os.path.join(work, NAME + '.ses')
     assert pcbnew.ExportSpecctraDSN(board, dsn), 'DSN export failed'
+    strip_planes(dsn)
     r = subprocess.run(['java', '-jar', FREEROUTING, '-de', dsn, '-do', ses, '-host', 'KiCad,9.0', '--gui.enabled=false',
-                        '--router.max_passes=%d' % passes, '--router.ignore_net_classes=Plane', '--router.job_timeout=00:20:00'],
-                       capture_output=True, text=True, timeout=1500)
-    print(r.stdout[-1500:], r.stderr[-800:])
+                        '-mp', '20', '--router.job_timeout=00:%02d:00' % minutes],
+                       capture_output=True, text=True, timeout=minutes * 60 + 120)
+    print('\n'.join(l for l in r.stdout.splitlines() if 'unrouted' in l)[-600:])
     assert os.path.exists(ses), 'no SES from Freerouting'
     os.makedirs(os.path.join(HERE, 'route'), exist_ok=True)
     subprocess.run(['cp', ses, dsn, os.path.join(HERE, 'route')])
@@ -436,20 +466,26 @@ def route(board, passes=100):
 
 
 if __name__ == '__main__':
-    if '--import-ses' in sys.argv:
+    if '--second-pass' in sys.argv:      # Freerouting again on the routed board: finishes what the first SES dropped
+        b = pcbnew.LoadBoard(PCB)
+        route(b, minutes=3)
+    elif '--import-ses' in sys.argv:
         b = pcbnew.LoadBoard(PCB)
         assert pcbnew.ImportSpecctraSES(b, sys.argv[sys.argv.index('--import-ses') + 1]), 'SES import failed'
+        if not any(z.GetLayer() == pcbnew.In1_Cu for z in b.Zones()):
+            plane_zones(b)
     else:
         build()
         b = pcbnew.LoadBoard(PCB)          # reload so the project's net classes / rules apply
         preroute(b)
         fanout(b)
-        plane_zones(b)
+        # planes are added after routing: exported as Specctra planes they block Freerouting's signal vias
         if '--place' not in sys.argv and '--dsn' not in sys.argv:
             route(b)
         if '--dsn' in sys.argv:
             assert pcbnew.ExportSpecctraDSN(b, sys.argv[-1])
-    if '--place' not in sys.argv:
+        plane_zones(b)
+    if '--place' not in sys.argv and not any(z.GetLayer() == pcbnew.F_Cu and not z.GetIsRuleArea() for z in b.Zones()):
         fill_zones(b)
     pcbnew.ZONE_FILLER(b).Fill(b.Zones())
     pcbnew.SaveBoard(PCB, b)

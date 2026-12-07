@@ -440,31 +440,289 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "string-light-driver:XC61CC"
-			(pin_names (offset 1.016))
+		(symbol "Transistor_FET:Q_NMOS_GSD"
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
 			(exclude_from_sim no)
 			(in_bom yes)
 			(on_board yes)
-			(property "Reference" "U" (at -5.08 6.35 0) (effects (font (size 1.27 1.27))))
-			(property "Value" "XC61CC" (at -5.08 -6.35 0) (effects (font (size 1.27 1.27))))
-			(property "Footprint" "Package_TO_SOT_SMD:SOT-23" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
-			(property "Datasheet" "" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
-			(property "Description" "Torex XC61C CMOS-output voltage detector, active low, SOT-23 (1 VOUT, 2 VSS, 3 VIN)" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
-			(symbol "XC61CC_0_1"
-				(rectangle (start -5.08 5.08) (end 5.08 -5.08) (stroke (width 0.254) (type default)) (fill (type background)))
+			(property "Reference" "Q"
+				(at 5.08 1.905 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
 			)
-			(symbol "XC61CC_1_1"
-				(pin power_in line (at -7.62 2.54 0) (length 2.54)
-					(name "VIN" (effects (font (size 1.27 1.27))))
-					(number "3" (effects (font (size 1.27 1.27))))
+			(property "Value" "Q_NMOS_GSD"
+				(at 5.08 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
 				)
-				(pin power_in line (at 0.00 -7.62 90) (length 2.54)
-					(name "VSS" (effects (font (size 1.27 1.27))))
-					(number "2" (effects (font (size 1.27 1.27))))
+			)
+			(property "Footprint" ""
+				(at 5.08 2.54 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
 				)
-				(pin output line (at 7.62 2.54 180) (length 2.54)
-					(name "VOUT" (effects (font (size 1.27 1.27))))
-					(number "1" (effects (font (size 1.27 1.27))))
+			)
+			(property "Datasheet" "~"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Description" "N-MOSFET transistor, gate/source/drain"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_keywords" "transistor NMOS N-MOS N-MOSFET"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "Q_NMOS_GSD_0_1"
+				(polyline
+					(pts
+						(xy 0.254 1.905) (xy 0.254 -1.905)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.254 0) (xy -2.54 0)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.762 2.286) (xy 0.762 1.27)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.762 0.508) (xy 0.762 -0.508)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.762 -1.27) (xy 0.762 -2.286)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.762 -1.778) (xy 3.302 -1.778) (xy 3.302 1.778) (xy 0.762 1.778)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 1.016 0) (xy 2.032 0.381) (xy 2.032 -0.381) (xy 1.016 0)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(circle
+					(center 1.651 0)
+					(radius 2.794)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 2.54 2.54) (xy 2.54 1.778)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(circle
+					(center 2.54 1.778)
+					(radius 0.254)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(circle
+					(center 2.54 -1.778)
+					(radius 0.254)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(polyline
+					(pts
+						(xy 2.54 -2.54) (xy 2.54 0) (xy 0.762 0)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 2.921 0.381) (xy 3.683 0.381)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 3.302 0.381) (xy 2.921 -0.254) (xy 3.683 -0.254) (xy 3.302 0.381)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "Q_NMOS_GSD_1_1"
+				(pin input line
+					(at -5.08 0 0)
+					(length 2.54)
+					(name "G"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 2.54 5.08 270)
+					(length 2.54)
+					(name "D"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 2.54 -5.08 90)
+					(length 2.54)
+					(name "S"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
 				)
 			)
 			(embedded_fonts no)
@@ -589,6 +847,35 @@
 							)
 						)
 					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "string-light-driver:XC61CC"
+			(pin_names (offset 1.016))
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "U" (at -5.08 6.35 0) (effects (font (size 1.27 1.27))))
+			(property "Value" "XC61CC" (at -5.08 -6.35 0) (effects (font (size 1.27 1.27))))
+			(property "Footprint" "Package_TO_SOT_SMD:SOT-23" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+			(property "Datasheet" "" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+			(property "Description" "Torex XC61C CMOS-output voltage detector, active low, SOT-23 (1 VOUT, 2 VSS, 3 VIN)" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+			(symbol "XC61CC_0_1"
+				(rectangle (start -5.08 5.08) (end 5.08 -5.08) (stroke (width 0.254) (type default)) (fill (type background)))
+			)
+			(symbol "XC61CC_1_1"
+				(pin power_in line (at -7.62 2.54 0) (length 2.54)
+					(name "VIN" (effects (font (size 1.27 1.27))))
+					(number "3" (effects (font (size 1.27 1.27))))
+				)
+				(pin power_in line (at 0.00 -7.62 90) (length 2.54)
+					(name "VSS" (effects (font (size 1.27 1.27))))
+					(number "2" (effects (font (size 1.27 1.27))))
+				)
+				(pin output line (at 7.62 2.54 180) (length 2.54)
+					(name "VOUT" (effects (font (size 1.27 1.27))))
+					(number "1" (effects (font (size 1.27 1.27))))
 				)
 			)
 			(embedded_fonts no)
@@ -2018,293 +2305,6 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "Transistor_FET:Q_NMOS_GSD"
-			(pin_names
-				(offset 0)
-				(hide yes)
-			)
-			(exclude_from_sim no)
-			(in_bom yes)
-			(on_board yes)
-			(property "Reference" "Q"
-				(at 5.08 1.905 0)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(justify left)
-				)
-			)
-			(property "Value" "Q_NMOS_GSD"
-				(at 5.08 0 0)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(justify left)
-				)
-			)
-			(property "Footprint" ""
-				(at 5.08 2.54 0)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(hide yes)
-				)
-			)
-			(property "Datasheet" "~"
-				(at 0 0 0)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(hide yes)
-				)
-			)
-			(property "Description" "N-MOSFET transistor, gate/source/drain"
-				(at 0 0 0)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(hide yes)
-				)
-			)
-			(property "ki_keywords" "transistor NMOS N-MOS N-MOSFET"
-				(at 0 0 0)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(hide yes)
-				)
-			)
-			(symbol "Q_NMOS_GSD_0_1"
-				(polyline
-					(pts
-						(xy 0.254 1.905) (xy 0.254 -1.905)
-					)
-					(stroke
-						(width 0.254)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy 0.254 0) (xy -2.54 0)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy 0.762 2.286) (xy 0.762 1.27)
-					)
-					(stroke
-						(width 0.254)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy 0.762 0.508) (xy 0.762 -0.508)
-					)
-					(stroke
-						(width 0.254)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy 0.762 -1.27) (xy 0.762 -2.286)
-					)
-					(stroke
-						(width 0.254)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy 0.762 -1.778) (xy 3.302 -1.778) (xy 3.302 1.778) (xy 0.762 1.778)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy 1.016 0) (xy 2.032 0.381) (xy 2.032 -0.381) (xy 1.016 0)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type outline)
-					)
-				)
-				(circle
-					(center 1.651 0)
-					(radius 2.794)
-					(stroke
-						(width 0.254)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy 2.54 2.54) (xy 2.54 1.778)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(circle
-					(center 2.54 1.778)
-					(radius 0.254)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type outline)
-					)
-				)
-				(circle
-					(center 2.54 -1.778)
-					(radius 0.254)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type outline)
-					)
-				)
-				(polyline
-					(pts
-						(xy 2.54 -2.54) (xy 2.54 0) (xy 0.762 0)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy 2.921 0.381) (xy 3.683 0.381)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy 3.302 0.381) (xy 2.921 -0.254) (xy 3.683 -0.254) (xy 3.302 0.381)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-			)
-			(symbol "Q_NMOS_GSD_1_1"
-				(pin input line
-					(at -5.08 0 0)
-					(length 2.54)
-					(name "G"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "1"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at 2.54 5.08 270)
-					(length 2.54)
-					(name "D"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "3"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at 2.54 -5.08 90)
-					(length 2.54)
-					(name "S"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "2"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-			)
-			(embedded_fonts no)
-		)
 		(symbol "string-light-driver:TPS61089"
 			(pin_names (offset 1.016))
 			(exclude_from_sim no)
@@ -2528,7 +2528,7 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "Switch:SW_DIP_x01"
+		(symbol "Switch:SW_DIP_x02"
 			(pin_names
 				(offset 0)
 				(hide yes)
@@ -2537,14 +2537,14 @@
 			(in_bom yes)
 			(on_board yes)
 			(property "Reference" "SW"
-				(at 0 3.81 0)
+				(at 0 6.35 0)
 				(effects
 					(font
 						(size 1.27 1.27)
 					)
 				)
 			)
-			(property "Value" "SW_DIP_x01"
+			(property "Value" "SW_DIP_x02"
 				(at 0 -3.81 0)
 				(effects
 					(font
@@ -2570,7 +2570,7 @@
 					(hide yes)
 				)
 			)
-			(property "Description" "1x DIP Switch, Single Pole Single Throw (SPST) switch, small symbol"
+			(property "Description" "2x DIP Switch, Single Pole Single Throw (SPST) switch, small symbol"
 				(at 0 0 0)
 				(effects
 					(font
@@ -2588,7 +2588,7 @@
 					(hide yes)
 				)
 			)
-			(property "ki_fp_filters" "SW?DIP?x1*"
+			(property "ki_fp_filters" "SW?DIP?x2*"
 				(at 0 0 0)
 				(effects
 					(font
@@ -2597,10 +2597,33 @@
 					(hide yes)
 				)
 			)
-			(symbol "SW_DIP_x01_0_0"
+			(symbol "SW_DIP_x02_0_0"
+				(circle
+					(center -2.032 2.54)
+					(radius 0.508)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
 				(circle
 					(center -2.032 0)
 					(radius 0.508)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -1.524 2.667) (xy 2.3622 3.7084)
+					)
 					(stroke
 						(width 0)
 						(type default)
@@ -2622,6 +2645,17 @@
 					)
 				)
 				(circle
+					(center 2.032 2.54)
+					(radius 0.508)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(circle
 					(center 2.032 0)
 					(radius 0.508)
 					(stroke
@@ -2633,9 +2667,9 @@
 					)
 				)
 			)
-			(symbol "SW_DIP_x01_0_1"
+			(symbol "SW_DIP_x02_0_1"
 				(rectangle
-					(start -3.81 2.54)
+					(start -3.81 5.08)
 					(end 3.81 -2.54)
 					(stroke
 						(width 0.254)
@@ -2646,9 +2680,9 @@
 					)
 				)
 			)
-			(symbol "SW_DIP_x01_1_1"
+			(symbol "SW_DIP_x02_1_1"
 				(pin passive line
-					(at -7.62 0 0)
+					(at -7.62 2.54 0)
 					(length 5.08)
 					(name "~"
 						(effects
@@ -2666,7 +2700,7 @@
 					)
 				)
 				(pin passive line
-					(at 7.62 0 180)
+					(at -7.62 0 0)
 					(length 5.08)
 					(name "~"
 						(effects
@@ -2676,6 +2710,42 @@
 						)
 					)
 					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 7.62 2.54 180)
+					(length 5.08)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 7.62 0 180)
+					(length 5.08)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -3881,7 +3951,7 @@
 		(pin "2" (uuid "143ecc3e-9726-5a0f-8a2c-15a4625f3850"))
 		(instances (project "string-light-driver" (path "/392ccc37-3630-51d4-93c5-831a693c05a1" (reference "J3") (unit 1))))
 	)
-	(label "GND" (at 43.18 50.80 180) (fields_autoplaced yes)
+	(label "Q1_G" (at 43.18 50.80 180) (fields_autoplaced yes)
 		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid "5ba0755e-7ac7-5e68-b840-7d23703fe73c")
 	)
@@ -3907,6 +3977,99 @@
 		(pin "3" (uuid "75ee8876-fdc1-5478-9f7e-5ec9b03de472"))
 		(pin "2" (uuid "e2378414-e280-5304-8a9d-2dd5986b43d0"))
 		(instances (project "string-light-driver" (path "/392ccc37-3630-51d4-93c5-831a693c05a1" (reference "Q1") (unit 1))))
+	)
+	(label "Q5_G" (at 25.40 266.70 180) (fields_autoplaced yes)
+		(effects (font (size 1.27 1.27)) (justify right bottom))
+		(uuid "f9f91535-9190-579e-94a0-b654a1373ee8")
+	)
+	(label "GND" (at 33.02 271.78 270) (fields_autoplaced yes)
+		(effects (font (size 1.27 1.27)) (justify right bottom))
+		(uuid "cf84d00a-fd1d-501a-ac38-bc764f58d2b1")
+	)
+	(label "Q1_G" (at 33.02 261.62 90) (fields_autoplaced yes)
+		(effects (font (size 1.27 1.27)) (justify left bottom))
+		(uuid "99b8dfe3-92fd-5892-accc-f522ff42922c")
+	)
+	(symbol (lib_id "Transistor_FET:Q_NMOS_GSD") (at 30.48 266.70 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "b105d65c-3ab2-56e6-971e-7a393393e849")
+		(property "Reference" "Q5" (at 36.83 265.43 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Value" "AO3400A" (at 36.83 267.97 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Footprint" "Package_TO_SOT_SMD:SOT-23" (at 30.48 266.70 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "~" (at 30.48 266.70 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 30.48 266.70 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "LCSC" "C20917" (at 30.48 266.70 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "MPN" "AO3400A" (at 30.48 266.70 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Price_USD_q100" "0.0183" (at 30.48 266.70 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "a4214c31-71ab-5d22-8987-f6477ba5e642"))
+		(pin "3" (uuid "df99d29d-fd64-5711-94cf-2e4b97c2fc2a"))
+		(pin "2" (uuid "d0c049ac-8ca1-530c-8262-aa6628e4a257"))
+		(instances (project "string-light-driver" (path "/392ccc37-3630-51d4-93c5-831a693c05a1" (reference "Q5") (unit 1))))
+	)
+	(label "BAT_RP" (at 55.88 262.89 90) (fields_autoplaced yes)
+		(effects (font (size 1.27 1.27)) (justify left bottom))
+		(uuid "68b53d39-9d9e-5741-9873-da6656677af3")
+	)
+	(label "Q1_G" (at 55.88 270.51 270) (fields_autoplaced yes)
+		(effects (font (size 1.27 1.27)) (justify right bottom))
+		(uuid "097230af-0497-5abc-bd4c-1d309ae24eb6")
+	)
+	(symbol (lib_id "Device:R") (at 55.88 266.70 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "348805f9-7655-54f9-b779-a128f2af371f")
+		(property "Reference" "R22" (at 58.42 265.43 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Value" "10M" (at 58.42 267.97 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 55.88 266.70 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "~" (at 55.88 266.70 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 55.88 266.70 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "LCSC" "C26082" (at 55.88 266.70 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "MPN" "0402WGF1005TCE" (at 55.88 266.70 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Price_USD_q100" "0.0011" (at 55.88 266.70 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "b165e80e-acf1-5df2-80fc-0af1f46159a5"))
+		(pin "2" (uuid "92c79cd3-8f15-5ec6-81c8-3f8b4fd8bf46"))
+		(instances (project "string-light-driver" (path "/392ccc37-3630-51d4-93c5-831a693c05a1" (reference "R22") (unit 1))))
+	)
+	(label "BAT_IN" (at 73.66 262.89 90) (fields_autoplaced yes)
+		(effects (font (size 1.27 1.27)) (justify left bottom))
+		(uuid "122dddb8-2b8a-541c-9540-3f53407632fd")
+	)
+	(label "Q5_G" (at 73.66 270.51 270) (fields_autoplaced yes)
+		(effects (font (size 1.27 1.27)) (justify right bottom))
+		(uuid "15e9ce18-ef76-5ca7-bc25-611a9ac6170b")
+	)
+	(symbol (lib_id "Device:R") (at 73.66 266.70 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "6bc2fb7a-37e6-5fc4-911b-a1952a34a76a")
+		(property "Reference" "R23" (at 76.20 265.43 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Value" "1M" (at 76.20 267.97 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 73.66 266.70 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "~" (at 73.66 266.70 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 73.66 266.70 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "LCSC" "C26083" (at 73.66 266.70 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "MPN" "0402WGF1004TCE" (at 73.66 266.70 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Price_USD_q100" "0.0011" (at 73.66 266.70 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "0e2bd82b-49b3-5db5-ace5-84a9937dfbaf"))
+		(pin "2" (uuid "5ec4b6ca-9098-5379-8e6f-fbe66cb6ef69"))
+		(instances (project "string-light-driver" (path "/392ccc37-3630-51d4-93c5-831a693c05a1" (reference "R23") (unit 1))))
+	)
+	(label "Q5_G" (at 91.44 262.89 90) (fields_autoplaced yes)
+		(effects (font (size 1.27 1.27)) (justify left bottom))
+		(uuid "dd0d5a3a-a3ea-5fbb-9b81-c7ec4d4501ff")
+	)
+	(label "GND" (at 91.44 270.51 270) (fields_autoplaced yes)
+		(effects (font (size 1.27 1.27)) (justify right bottom))
+		(uuid "1c6eb7fa-6638-5baa-a58f-46f37699f425")
+	)
+	(symbol (lib_id "Device:R") (at 91.44 266.70 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "fc0bef71-7c1e-5eb0-8711-2ba96ffc794c")
+		(property "Reference" "R24" (at 93.98 265.43 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Value" "10M" (at 93.98 267.97 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 91.44 266.70 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "~" (at 91.44 266.70 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 91.44 266.70 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "LCSC" "C26082" (at 91.44 266.70 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "MPN" "0402WGF1005TCE" (at 91.44 266.70 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Price_USD_q100" "0.0011" (at 91.44 266.70 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "d17efda9-4f8e-534c-be00-9eda339eeac3"))
+		(pin "2" (uuid "413e65da-3ad4-583b-8986-5e09131e2b87"))
+		(instances (project "string-light-driver" (path "/392ccc37-3630-51d4-93c5-831a693c05a1" (reference "R24") (unit 1))))
 	)
 	(label "BAT_RP" (at 68.58 73.66 180) (fields_autoplaced yes)
 		(effects (font (size 1.27 1.27)) (justify right bottom))
@@ -4017,12 +4180,12 @@
 	(symbol (lib_id "Device:Polyfuse") (at 152.40 63.50 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
 		(uuid "53696cda-c767-5a88-8693-0f645ecb9212")
 		(property "Reference" "F1" (at 154.94 62.23 0) (effects (font (size 1.27 1.27)) (justify left)))
-		(property "Value" "1.5A PTC" (at 154.94 64.77 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Value" "2A PTC 6V" (at 154.94 64.77 0) (effects (font (size 1.27 1.27)) (justify left)))
 		(property "Footprint" "Fuse:Fuse_1206_3216Metric" (at 152.40 63.50 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Datasheet" "~" (at 152.40 63.50 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Description" "" (at 152.40 63.50 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(property "LCSC" "C118413" (at 152.40 63.50 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(property "MPN" "1206L150THWR" (at 152.40 63.50 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "LCSC" "C19078715" (at 152.40 63.50 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "MPN" "1206L200/6NR" (at 152.40 63.50 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Price_USD_q100" "0.0530" (at 152.40 63.50 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(pin "1" (uuid "2477031e-b2ab-591a-85ef-eeee415f2bcb"))
 		(pin "2" (uuid "ec1b7086-3bab-5ed8-80df-510f7cf0956e"))
@@ -4167,7 +4330,10 @@
 		(effects (font (size 1.27 1.27)) (justify left bottom))
 		(uuid "3d6362c0-7d1d-5558-aa89-146579ae0dbc")
 	)
-	(no_connect (at 246.38 66.04) (uuid "75319647-9bd7-57ab-a9f3-1c5caf5bd38e"))
+	(label "BST_ON" (at 246.38 66.04 0) (fields_autoplaced yes)
+		(effects (font (size 1.27 1.27)) (justify left bottom))
+		(uuid "a29fd527-4047-59ec-94cf-818d454c1fc7")
+	)
 	(no_connect (at 246.38 68.58) (uuid "bf1dc7ce-b6f1-581f-a3d0-e7ab8057ed80"))
 	(no_connect (at 246.38 71.12) (uuid "e2160837-6cec-574b-9c8a-cb986561ddff"))
 	(label "NTC_EN" (at 246.38 73.66 0) (fields_autoplaced yes)
@@ -4568,7 +4734,7 @@
 		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid "6f1c5f70-3936-55dd-b519-c61e8274b711")
 	)
-	(label "BST_G" (at 12.70 170.18 90) (fields_autoplaced yes)
+	(label "BST_GD" (at 12.70 170.18 90) (fields_autoplaced yes)
 		(effects (font (size 1.27 1.27)) (justify left bottom))
 		(uuid "71ec85a1-c90b-555d-ba4e-90e4372eb0ad")
 	)
@@ -4587,11 +4753,77 @@
 		(pin "2" (uuid "ce5c711d-7712-5fd2-8c46-ab580595f8b3"))
 		(instances (project "string-light-driver" (path "/392ccc37-3630-51d4-93c5-831a693c05a1" (reference "Q4") (unit 1))))
 	)
+	(label "BST_GD" (at 114.30 262.89 90) (fields_autoplaced yes)
+		(effects (font (size 1.27 1.27)) (justify left bottom))
+		(uuid "caad1ba2-bc6f-5a7d-b440-27da10b40aa9")
+	)
+	(label "BST_G" (at 114.30 270.51 270) (fields_autoplaced yes)
+		(effects (font (size 1.27 1.27)) (justify right bottom))
+		(uuid "69ecc147-7018-5e2b-b008-0d303b1f9e08")
+	)
+	(symbol (lib_id "Device:R") (at 114.30 266.70 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "5d431521-f8fa-5504-aa56-a1e801fc2c77")
+		(property "Reference" "R25" (at 116.84 265.43 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Value" "100k" (at 116.84 267.97 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 114.30 266.70 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "~" (at 114.30 266.70 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 114.30 266.70 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "LCSC" "C25741" (at 114.30 266.70 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "MPN" "0402WGF1003TCE" (at 114.30 266.70 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Price_USD_q100" "0.0040" (at 114.30 266.70 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "20ad40bb-9408-566f-8642-75f24c99e7a2"))
+		(pin "2" (uuid "855b6efc-0624-56bf-950f-36bae15f3f31"))
+		(instances (project "string-light-driver" (path "/392ccc37-3630-51d4-93c5-831a693c05a1" (reference "R25") (unit 1))))
+	)
+	(label "BST_G" (at 132.08 262.89 90) (fields_autoplaced yes)
+		(effects (font (size 1.27 1.27)) (justify left bottom))
+		(uuid "7f9e29bb-8285-5ca4-837f-5530f73479a0")
+	)
+	(label "BAT_P" (at 132.08 270.51 270) (fields_autoplaced yes)
+		(effects (font (size 1.27 1.27)) (justify right bottom))
+		(uuid "f014af2e-4593-5f99-9918-a0d3fb15c193")
+	)
+	(symbol (lib_id "Device:C") (at 132.08 266.70 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "40a02b9f-8384-5677-94e6-76e7db0a6b8f")
+		(property "Reference" "C17" (at 134.62 265.43 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Value" "100nF" (at 134.62 267.97 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric" (at 132.08 266.70 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "~" (at 132.08 266.70 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 132.08 266.70 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "LCSC" "C1525" (at 132.08 266.70 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "MPN" "CL05B104KO5NNNC" (at 132.08 266.70 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Price_USD_q100" "0.0060" (at 132.08 266.70 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "6366066e-fcb7-58ff-82da-75d3701db52c"))
+		(pin "2" (uuid "bfe0143d-249c-57c7-af68-41f92454152b"))
+		(instances (project "string-light-driver" (path "/392ccc37-3630-51d4-93c5-831a693c05a1" (reference "C17") (unit 1))))
+	)
+	(label "BST_ON" (at 152.40 262.89 90) (fields_autoplaced yes)
+		(effects (font (size 1.27 1.27)) (justify left bottom))
+		(uuid "b7a5bf30-c548-5868-a25f-a38994e2c053")
+	)
+	(label "GND" (at 152.40 270.51 270) (fields_autoplaced yes)
+		(effects (font (size 1.27 1.27)) (justify right bottom))
+		(uuid "d2c02f44-2730-5091-ba66-83462a45ac6f")
+	)
+	(symbol (lib_id "Device:R") (at 152.40 266.70 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "cc880908-9812-5b62-b75f-9f2c7cc5e0c6")
+		(property "Reference" "R26" (at 154.94 265.43 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Value" "100k" (at 154.94 267.97 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 152.40 266.70 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "~" (at 152.40 266.70 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 152.40 266.70 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "LCSC" "C25741" (at 152.40 266.70 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "MPN" "0402WGF1003TCE" (at 152.40 266.70 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Price_USD_q100" "0.0040" (at 152.40 266.70 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "2bfa95a8-da23-5205-bbad-5bbd3b2196bc"))
+		(pin "2" (uuid "61566a15-1bdc-5bbf-900f-d535374a051e"))
+		(instances (project "string-light-driver" (path "/392ccc37-3630-51d4-93c5-831a693c05a1" (reference "R26") (unit 1))))
+	)
 	(label "BOOST_IN" (at 55.88 195.58 180) (fields_autoplaced yes)
 		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid "699dfc5f-74ca-5cac-8f5f-80629d002b33")
 	)
-	(label "BOOST_EN" (at 55.88 198.12 180) (fields_autoplaced yes)
+	(label "BST_ON" (at 55.88 198.12 180) (fields_autoplaced yes)
 		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid "cd27530b-a94f-5f45-aafc-bf5bae34149d")
 	)
@@ -4900,7 +5132,7 @@
 		(effects (font (size 1.27 1.27)) (justify left bottom))
 		(uuid "50b0101a-ed8e-5955-87ec-cd992b93bf9c")
 	)
-	(label "VSEL" (at 139.70 217.17 270) (fields_autoplaced yes)
+	(label "BST_SEL" (at 139.70 217.17 270) (fields_autoplaced yes)
 		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid "b27a4141-0555-5200-bfd1-795faf97590d")
 	)
@@ -4918,26 +5150,36 @@
 		(pin "2" (uuid "4886f718-60f2-59e2-a8c1-2fc812d9fe39"))
 		(instances (project "string-light-driver" (path "/392ccc37-3630-51d4-93c5-831a693c05a1" (reference "R16") (unit 1))))
 	)
-	(label "VSEL" (at 147.32 223.52 180) (fields_autoplaced yes)
+	(label "BST_SEL" (at 147.32 220.98 180) (fields_autoplaced yes)
 		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid "2606d9b3-3629-58a8-98d6-dad6e6b415ec")
 	)
-	(label "GND" (at 162.56 223.52 0) (fields_autoplaced yes)
+	(label "GND" (at 162.56 220.98 0) (fields_autoplaced yes)
 		(effects (font (size 1.27 1.27)) (justify left bottom))
+		(uuid "fb3d8ce9-e078-5a65-84d4-90b9b8bbb41d")
+	)
+	(label "VSEL" (at 147.32 223.52 180) (fields_autoplaced yes)
+		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid "283571c1-8b6d-55e4-b126-bf4b0e8eca29")
 	)
-	(symbol (lib_id "Switch:SW_DIP_x01") (at 154.94 223.52 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+	(label "GND" (at 162.56 223.52 0) (fields_autoplaced yes)
+		(effects (font (size 1.27 1.27)) (justify left bottom))
+		(uuid "33302ee7-9bfe-5e54-a1b4-148dc49794af")
+	)
+	(symbol (lib_id "Switch:SW_DIP_x02") (at 154.94 223.52 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
 		(uuid "59226877-304f-5ab4-aa1f-35e117ccdd4e")
-		(property "Reference" "SW3" (at 154.94 219.71 0) (effects (font (size 1.27 1.27))))
-		(property "Value" "STRING V 4.7 / 6.3" (at 154.94 227.33 0) (effects (font (size 1.27 1.27))))
-		(property "Footprint" "Button_Switch_SMD:SW_DIP_SPSTx01_Slide_Copal_CHS-01B_W7.62mm_P1.27mm" (at 154.94 223.52 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Reference" "SW3" (at 154.94 218.44 0) (effects (font (size 1.27 1.27))))
+		(property "Value" "STRING V 4.7 / 6.3" (at 154.94 228.60 0) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "Button_Switch_SMD:SW_DIP_SPSTx02_Slide_KingTek_DSHP02TS_W7.62mm_P1.27mm" (at 154.94 223.52 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Datasheet" "~" (at 154.94 223.52 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Description" "" (at 154.94 223.52 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(property "LCSC" "C3293141" (at 154.94 223.52 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(property "MPN" "KingTek DSHP01TSGER (1-pos recessed slide DIP, 1.27 mm)" (at 154.94 223.52 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "LCSC" "C3293142" (at 154.94 223.52 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "MPN" "KingTek DSHP02TSGER (2-pos recessed slide DIP, 1.27 mm)" (at 154.94 223.52 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Price_USD_q100" "0.4769" (at 154.94 223.52 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(pin "1" (uuid "8ba4f05c-87a6-5514-b80d-d194b47eeaa6"))
 		(pin "2" (uuid "4f35989e-1c37-54fa-8955-f44520d02c62"))
+		(pin "4" (uuid "431babed-99d1-56f4-966b-0fce01027616"))
+		(pin "3" (uuid "4cc7c105-6ee2-574e-89fb-b5c500c31551"))
 		(instances (project "string-light-driver" (path "/392ccc37-3630-51d4-93c5-831a693c05a1" (reference "SW3") (unit 1))))
 	)
 	(label "BOOST_EN" (at 10.16 207.01 90) (fields_autoplaced yes)
@@ -5080,11 +5322,11 @@
 		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid "009cf059-2a92-51c5-8a1d-b2ea73473039")
 	)
-	(label "AISEN" (at 200.66 185.42 180) (fields_autoplaced yes)
+	(label "ISEN" (at 200.66 185.42 180) (fields_autoplaced yes)
 		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid "34dfa1de-e8e4-5bc4-88bc-20b96a8b4c58")
 	)
-	(label "BISEN" (at 200.66 187.96 180) (fields_autoplaced yes)
+	(label "ISEN" (at 200.66 187.96 180) (fields_autoplaced yes)
 		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid "dd639660-02cd-5b25-a4c9-ff56dd9686bd")
 	)
@@ -5165,7 +5407,7 @@
 		(pin "5" (uuid "5fcfdb1b-919b-5b93-aacd-af1e1040f711"))
 		(instances (project "string-light-driver" (path "/392ccc37-3630-51d4-93c5-831a693c05a1" (reference "U1") (unit 1))))
 	)
-	(label "AISEN" (at 198.12 224.79 90) (fields_autoplaced yes)
+	(label "ISEN" (at 198.12 224.79 90) (fields_autoplaced yes)
 		(effects (font (size 1.27 1.27)) (justify left bottom))
 		(uuid "fe1bc8e9-9954-50cf-b1d4-99c8cc23514f")
 	)
@@ -5176,18 +5418,18 @@
 	(symbol (lib_id "Device:R") (at 198.12 228.60 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
 		(uuid "a38a0a14-34c6-5841-8a10-592c179c3d65")
 		(property "Reference" "R17" (at 200.66 227.33 0) (effects (font (size 1.27 1.27)) (justify left)))
-		(property "Value" "0R68 1% 0805 250mW" (at 200.66 229.87 0) (effects (font (size 1.27 1.27)) (justify left)))
-		(property "Footprint" "Resistor_SMD:R_0805_2012Metric" (at 198.12 228.60 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "0R68 1% 1206 500mW" (at 200.66 229.87 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Footprint" "Resistor_SMD:R_1206_3216Metric" (at 198.12 228.60 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Datasheet" "~" (at 198.12 228.60 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Description" "" (at 198.12 228.60 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(property "LCSC" "C912570" (at 198.12 228.60 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(property "MPN" "RL10FTNR680" (at 198.12 228.60 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "LCSC" "C188074" (at 198.12 228.60 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "MPN" "RL12FTNR680" (at 198.12 228.60 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Price_USD_q100" "0.0101" (at 198.12 228.60 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(pin "1" (uuid "90d04c56-6624-51b1-97d0-fe8ee918deb4"))
 		(pin "2" (uuid "3a7d4235-e47a-559b-8d73-34e962816f5e"))
 		(instances (project "string-light-driver" (path "/392ccc37-3630-51d4-93c5-831a693c05a1" (reference "R17") (unit 1))))
 	)
-	(label "BISEN" (at 210.82 224.79 90) (fields_autoplaced yes)
+	(label "ISEN" (at 210.82 224.79 90) (fields_autoplaced yes)
 		(effects (font (size 1.27 1.27)) (justify left bottom))
 		(uuid "fbfeaa96-57e2-545f-a515-d170c5c77f56")
 	)
@@ -5198,12 +5440,12 @@
 	(symbol (lib_id "Device:R") (at 210.82 228.60 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
 		(uuid "de09a86c-ffd2-5c05-afa6-b60aa33a4f48")
 		(property "Reference" "R18" (at 213.36 227.33 0) (effects (font (size 1.27 1.27)) (justify left)))
-		(property "Value" "0R68 1% 0805 250mW" (at 213.36 229.87 0) (effects (font (size 1.27 1.27)) (justify left)))
-		(property "Footprint" "Resistor_SMD:R_0805_2012Metric" (at 210.82 228.60 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "0R68 1% 1206 500mW" (at 213.36 229.87 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Footprint" "Resistor_SMD:R_1206_3216Metric" (at 210.82 228.60 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Datasheet" "~" (at 210.82 228.60 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Description" "" (at 210.82 228.60 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(property "LCSC" "C912570" (at 210.82 228.60 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(property "MPN" "RL10FTNR680" (at 210.82 228.60 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "LCSC" "C188074" (at 210.82 228.60 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "MPN" "RL12FTNR680" (at 210.82 228.60 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Price_USD_q100" "0.0101" (at 210.82 228.60 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(pin "1" (uuid "ff45e391-7109-54fb-ae59-d2ff2e946d54"))
 		(pin "2" (uuid "296a9f58-4606-539b-93b5-aae9e1f96d15"))
@@ -5678,7 +5920,7 @@
 		(pin "1" (uuid "5cb7014b-2939-5d51-a192-256634fd8dc4"))
 		(instances (project "string-light-driver" (path "/392ccc37-3630-51d4-93c5-831a693c05a1" (reference "#FLG08") (unit 1))))
 	)
-	(text "BATTERY IN: REVERSE POLARITY, 2S / OVERVOLTAGE CUT-OFF, PTC. J3 JST-PH: pin 1 = BAT-, pin 2 = BAT+.\nQ1 = reverse-polarity guard (gate to GND: a correct cell enhances it, ~60 mOhm, both directions; reversed = off).\nU6 XC61CC4502 (4.5 V detector, CMOS push-pull, active low, 0.7 uA, 0.7-10 V) drives Q2: VIN < 4.5 V -> OUT low ->\nQ2 on; VIN > 4.5 V + 5 % hysteresis (~4.73 V) -> OUT = VIN -> Q2 off. 1S (<= 4.35 V) passes, 2S (>= 6 V) is blocked.\nC6 holds Q2 Vgs = 0 at plug-in (2S never conducts during U6 30 us response); R1 x C6 = 100 ms soft start for 1S.\nF1 1.5 A PTC (after the OVP: it never sees 2S) feeds BAT_P = XIAO BAT+ pad (nPM1300 VBAT) + the boost.\nTH1 10k NTC by the cell: R2 from NTC_EN (P3.09) -> NTC_SENSE (D8/A6). Firmware blocks charging < 0 C / > 45 C." (exclude_from_sim no) (at 20.32 17.78 0)
+	(text "BATTERY IN: REVERSE POLARITY, 2S / OVERVOLTAGE CUT-OFF, PTC. J3 JST-PH: pin 1 = BAT-, pin 2 = BAT+.\nQ1 = reverse-polarity guard; its gate follows the CELL (Q5 + R22/R23/R24), so a reversed cell stays cut off\neven with USB powering the board (a correct cell enhances Q1, ~60 mOhm, both directions).\nU6 XC61CC4502 (4.5 V detector, CMOS push-pull, active low, 0.7 uA, 0.7-10 V) drives Q2: VIN < 4.5 V -> OUT low ->\nQ2 on; VIN > 4.5 V + 5 % hysteresis (~4.73 V) -> OUT = VIN -> Q2 off. 1S (<= 4.35 V) passes, 2S (>= 6 V) is blocked.\nC6 holds Q2 Vgs = 0 at plug-in (2S never conducts during U6 30 us response); R1 x C6 = 100 ms soft start for 1S.\nF1 2 A PTC (after the OVP: it never sees 2S) feeds BAT_P = XIAO BAT+ pad (nPM1300 VBAT) + the boost.\nTH1 10k NTC by the cell: R2 from NTC_EN (P3.09) -> NTC_SENSE (D8/A6). Firmware blocks charging < 0 C / > 45 C." (exclude_from_sim no) (at 20.32 17.78 0)
 		(effects (font (size 1.0 1.0)) (justify left top))
 		(uuid "6a8cd27c-020c-5356-8bf4-e14aa71abf0c")
 	)
@@ -5690,11 +5932,11 @@
 		(effects (font (size 1.0 1.0)) (justify left top))
 		(uuid "85024b48-e9a3-5076-9ac3-453c63f7036f")
 	)
-	(text "STRING VOLTAGE BOOST, ON ONLY WHILE LIT. Q3 (driven by Q4 from BOOST_EN) switches BAT_P to the boost, so VM = 0 V\nand nothing on VM draws current when off. R20 20 mOhm + U8 INA180A3 (100 V/V) -> ISNS on D10/A4 = 2 V/A: the\nfirmware adds the string current to the nPM1300 fuel gauge (the module exposes no VSYS pin). U2 TPS61089, 1 MHz,\n3.1 A peak limit. VOUT = 1.212 x (1 + 430k / R): SW3 OFF R = 150k -> 4.69 V (3xAA strings); SW3 ON R = 150k || 330k\n-> 6.27 V (4xAA strings). SW3 also tells the firmware (D9 low = ON when read with the pull-up, lights off).\nONE boost feeds BOTH outputs: both strings must be the same type. D4 SMF7.0A on VM; caps 25 V." (exclude_from_sim no) (at 20.32 125.00 0)
+	(text "STRING VOLTAGE BOOST, ON ONLY WHILE LIT. Q3 (Q4 from BOOST_EN on D2, R25/C17 10 ms soft turn-on) switches BAT_P to\nthe boost (EN = BST_ON on D22, its own GPIO), so VM = 0 V\nand nothing on VM draws current when off. R20 20 mOhm + U8 INA180A3 (100 V/V) -> ISNS on D10/A4 = 2 V/A: the\nfirmware adds the string current to the nPM1300 fuel gauge (the module exposes no VSYS pin). U2 TPS61089, 1 MHz,\n3.1 A peak limit. VOUT = 1.212 x (1 + 430k / R): SW3 OFF R = 150k -> 4.69 V (3xAA strings); SW3 ON R = 150k || 330k\n-> 6.27 V (4xAA strings). SW3 pole 2 is a separate contact on D9 (low = ON) so firmware can read but never set it.\nONE boost feeds BOTH outputs: both strings must be the same type. D4 SMF7.0A on VM; caps 25 V." (exclude_from_sim no) (at 20.32 125.00 0)
 		(effects (font (size 1.0 1.0)) (justify left top))
 		(uuid "45298718-0e57-537b-aa6e-dd7472bf4e02")
 	)
-	(text "DRV8833: VM 10 uF + 100 nF, VCP 10 nF to VM, VINT 2.2 uF. xISEN -> R17/R18 0R68 to GND: chopping\nat 200 mV / 0.68R = 294 mA per bridge (235-353 mA). nSLEEP pulled down (R3). nFAULT open drain (D8 pull-up).\nD7/D8 BAV99S clamp A1 A2 B1 B2 to VM / GND (SRV05-4 would conduct at 6.3 V). J4 = 4-pole 2.54 mm screw\nterminal, top to bottom B2 B1 A2 A1. BOTH OUTPUTS: SAME STRING TYPE.\n2-wire: A1+A2 or B1+B2. 3-wire: COM = A1, SETS = B1 + B2." (exclude_from_sim no) (at 165.10 147.32 0)
+	(text "DRV8833: VM 10 uF + 100 nF, VCP 10 nF to VM, VINT 2.2 uF. AISEN + BISEN = one node -> R17 || R18 (2x 0R68 1206):\nchopping at 200 mV / 0.34R = 588 mA combined (466-714 mA), 2-wire and 3-wire. nSLEEP pulled down (R3). nFAULT open drain (D8 pull-up).\nD7/D8 BAV99S clamp A1 A2 B1 B2 to VM / GND (SRV05-4 would conduct at 6.3 V). J4 = 4-pole 2.54 mm screw\nterminal, top to bottom B2 B1 A2 A1. BOTH OUTPUTS: SAME STRING TYPE.\n2-wire: A1+A2 or B1+B2. 3-wire: COM = A1, SETS = B1 + B2." (exclude_from_sim no) (at 165.10 147.32 0)
 		(effects (font (size 1.0 1.0)) (justify left top))
 		(uuid "6fba9a85-668d-58e4-b702-736ffdd0efb0")
 	)

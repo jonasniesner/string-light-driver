@@ -36,7 +36,8 @@ FP = {
     'SOT363': 'Package_TO_SOT_SMD:SOT-363_SC-70-6',
     'L4030': 'Inductor_SMD:L_Changjiang_FNR4030S',
     'C0603': 'Capacitor_SMD:C_0603_1608Metric',
-    'DIP1': 'Button_Switch_SMD:SW_DIP_SPSTx01_Slide_Copal_CHS-01B_W7.62mm_P1.27mm',
+    'DIP2': 'Button_Switch_SMD:SW_DIP_SPSTx02_Slide_KingTek_DSHP02TS_W7.62mm_P1.27mm',
+    'R1206': 'Resistor_SMD:R_1206_3216Metric',
     'F1206': 'Fuse:Fuse_1206_3216Metric',
     'L3015': 'Inductor_SMD:L_Changjiang_FNR3015S',
     'HTSSOP16': 'string-light-driver:HTSSOP-16-1EP_4.4x5mm_P0.65mm_EP2.46x5mm_Mask2.46x2.31mm',
@@ -57,7 +58,7 @@ XIAO_PADS = {
     '11': ('D10/P1.06/A4', 'ISNS'), '12': ('3V3', '3V3'), '13': ('GND', 'GND'), '14': ('VBUS', 'VBUS'),
     '15': ('D11/P3.00', None), '16': ('D12/P3.01', None), '17': ('D13/P3.02', None), '18': ('D14/P3.03', None),
     '19': ('D15/P3.04', None), '20': ('D16/P3.05', None), '21': ('D17/P3.06', None), '22': ('D18/P3.07', None),
-    '23': ('D19/P0.00', None), '24': ('D20/P0.01', 'nFAULT'), '25': ('D21/P0.02', 'nSLEEP'), '26': ('D22/P0.03', None),
+    '23': ('D19/P0.00', None), '24': ('D20/P0.01', 'nFAULT'), '25': ('D21/P0.02', 'nSLEEP'), '26': ('D22/P0.03', 'BST_ON'),
     '27': ('D23/P0.04', None), '28': ('D24/P0.05', None), '29': ('D25/P3.09', 'NTC_EN'), '30': ('D26/P3.10', None),
     '31': ('D27/P3.11', None), '32': ('SWDIO', 'SWDIO'), '33': ('SWCLK', 'SWCLK'), '34': ('nRESET', 'nRESET'),
     '35': ('GND', 'GND'), '36': ('SAMD11_SWDIO', None), '37': ('SAMD11_SWCLK', None), '38': ('SAMD11_nRST', None),
@@ -72,7 +73,17 @@ PARTS = [
     ('J3', 'Connector_Generic:Conn_01x02', 'BAT JST-PH', 'JSTPH', 'C160352', 0.1721, (25.4, 50.8),
      {'1': 'GND', '2': 'BAT_IN'}, 'JST B2B-PH-SM4-TB (vertical, top entry)'),
     ('Q1', 'Transistor_FET:Q_PMOS_GSD', 'AO3401A', 'SOT23', 'C15127', 0.0648, (48.26, 50.8),
-     {'1': 'GND', '3': 'BAT_IN', '2': 'BAT_RP'}, 'AO3401A'),
+     {'1': 'Q1_G', '3': 'BAT_IN', '2': 'BAT_RP'}, 'AO3401A'),
+    # Q1's gate follows the CELL's polarity (EE review P1): a correct cell turns Q5 on (gate from BAT_IN via R23), which
+    # pulls Q1's gate low (10M/1M/10M: ~0.7 uA from a 3.7 V cell); reversed or missing cell -> Q5 off, R22 holds Q1 off, even with USB powering the board side
+    ('Q5', 'Transistor_FET:Q_NMOS_GSD', 'AO3400A', 'SOT23', 'C20917', 0.0183, (30.48, 266.7),
+     {'1': 'Q5_G', '2': 'GND', '3': 'Q1_G'}, 'AO3400A'),
+    ('R22', 'Device:R', '10M', 'R0402', 'C26082', 0.0011, (55.88, 266.7),
+     {'1': 'BAT_RP', '2': 'Q1_G'}, '0402WGF1005TCE'),
+    ('R23', 'Device:R', '1M', 'R0402', 'C26083', 0.0011, (73.66, 266.7),
+     {'1': 'BAT_IN', '2': 'Q5_G'}, '0402WGF1004TCE'),
+    ('R24', 'Device:R', '10M', 'R0402', 'C26082', 0.0011, (91.44, 266.7),
+     {'1': 'Q5_G', '2': 'GND'}, '0402WGF1005TCE'),
     ('U6', 'string-light-driver:XC61CC', 'XC61CC4502MR (4.5 V)', 'SOT23', 'C5448480', 0.1783, (76.2, 76.2),
      {'3': 'BAT_RP', '2': 'GND', '1': 'OVP_DET'}, 'XC61CC4502MR-G'),
     ('R1', 'Device:R', '1M', 'R0402', 'C26083', 0.0011, (99.06, 76.2),
@@ -81,8 +92,8 @@ PARTS = [
      {'1': 'BAT_RP', '2': 'OVP_G'}, 'CL05B104KO5NNNC'),
     ('Q2', 'Transistor_FET:Q_PMOS_GSD', 'AO3401A', 'SOT23', 'C15127', 0.0648, (129.54, 50.8),
      {'1': 'OVP_G', '2': 'BAT_RP', '3': 'BAT_OVP'}, 'AO3401A'),
-    ('F1', 'Device:Polyfuse', '1.5A PTC', 'F1206', 'C118413', 0.053, (152.4, 63.5),
-     {'1': 'BAT_OVP', '2': 'BAT_P'}, '1206L150THWR'),
+    ('F1', 'Device:Polyfuse', '2A PTC 6V', 'F1206', 'C19078715', 0.053, (152.4, 63.5),
+     {'1': 'BAT_OVP', '2': 'BAT_P'}, '1206L200/6NR'),
     ('C9', 'Device:C', '10uF 25V', 'C0805', 'C15850', 0.0773, (167.64, 63.5),
      {'1': 'BAT_P', '2': 'GND'}, 'CL21A106KAYNNNE'),
     ('TH1', 'Device:Thermistor_NTC', '10k B3380', 'R0402', 'C77131', 0.0201, (50.8, 104.14),
@@ -121,9 +132,17 @@ PARTS = [
     ('R19', 'Device:R', '1M', 'R0402', 'C26083', 0.0011, (25.4, 142.24),
      {'1': 'BAT_P', '2': 'BST_G'}, '0402WGF1004TCE'),
     ('Q4', 'Transistor_FET:Q_NMOS_GSD', '2N7002', 'SOT23', 'C8545', 0.0151, (10.16, 175.26),
-     {'1': 'BOOST_EN', '2': 'GND', '3': 'BST_G'}, '2N7002'),
+     {'1': 'BOOST_EN', '2': 'GND', '3': 'BST_GD'}, '2N7002'),
+    # Q3 soft turn-on (EE review B1): R25 x C17 = 10 ms gate ramp; turn-off through R19 (1M x 100 nF = 100 ms)
+    ('R25', 'Device:R', '100k', 'R0402', 'C25741', 0.004, (114.3, 266.7),
+     {'1': 'BST_GD', '2': 'BST_G'}, '0402WGF1003TCE'),
+    ('C17', 'Device:C', '100nF', 'C0402', 'C1525', 0.006, (132.08, 266.7),
+     {'1': 'BST_G', '2': 'BAT_P'}, 'CL05B104KO5NNNC'),
+    # TPS61089 EN on its own GPIO (D22/P0.03): firmware sequences load switch on -> 10 ms -> EN -> 8 ms -> nSLEEP
+    ('R26', 'Device:R', '100k', 'R0402', 'C25741', 0.004, (152.4, 266.7),
+     {'1': 'BST_ON', '2': 'GND'}, '0402WGF1003TCE'),
     ('U2', 'string-light-driver:TPS61089', 'TPS61089RNRR', 'RNR11', 'C165129', 0.6244, (66.04, 200.66),
-     {'9': 'BOOST_IN', '7': 'BOOST_EN', '1': 'BST_FSW', '8': 'BST_ILIM', '2': 'BST_VCC', '11': 'BST_SW',
+     {'9': 'BOOST_IN', '7': 'BST_ON', '1': 'BST_FSW', '8': 'BST_ILIM', '2': 'BST_VCC', '11': 'BST_SW',
       '10': 'BST_BOOT', '6': 'VM', '3': 'BST_FB', '4': 'BST_COMP', '5': 'GND'}, 'TPS61089RNRR'),
     ('L1', 'Device:L', '2.2uH 3.2A', 'L4030', 'C167869', 0.0435, (45.72, 182.88),
      {'1': 'BOOST_IN', '2': 'BST_SW'}, 'FNR4030S2R2MT'),
@@ -152,9 +171,11 @@ PARTS = [
     ('R12', 'Device:R', '150k', 'R0402', 'C25755', 0.0011, (124.46, 213.36),
      {'1': 'BST_FB', '2': 'GND'}, '0402WGF1503TCE'),
     ('R16', 'Device:R', '330k', 'R0402', 'C25778', 0.0013, (139.7, 213.36),
-     {'1': 'BST_FB', '2': 'VSEL'}, '0402WGF3303TCE'),
-    ('SW3', 'Switch:SW_DIP_x01', 'STRING V 4.7 / 6.3', 'DIP1', 'C3293141', 0.4769, (154.94, 223.52),
-     {'1': 'VSEL', '2': 'GND'}, 'KingTek DSHP01TSGER (1-pos recessed slide DIP, 1.27 mm)'),
+     {'1': 'BST_FB', '2': 'BST_SEL'}, '0402WGF3303TCE'),
+    # 2-pole DIP (EE review V1): pole 1 (pins 1-4) grounds R16 = 6.3 V; pole 2 (pins 2-3) is a separate contact read on
+    # D9, so no GPIO state can select 6.3 V and the switch can be read at any time
+    ('SW3', 'Switch:SW_DIP_x02', 'STRING V 4.7 / 6.3', 'DIP2', 'C3293142', 0.4769, (154.94, 223.52),
+     {'1': 'BST_SEL', '4': 'GND', '2': 'VSEL', '3': 'GND'}, 'KingTek DSHP02TSGER (2-pos recessed slide DIP, 1.27 mm)'),
     ('R10', 'Device:R', '100k', 'R0402', 'C25741', 0.004, (10.16, 210.82),
      {'1': 'BOOST_EN', '2': 'GND'}, '0402WGF1003TCE'),
     ('C7', 'Device:C', '10uF 25V', 'C0805', 'C15850', 0.0773, (104.14, 190.5),
@@ -169,14 +190,15 @@ PARTS = [
      {'1': 'VM', '2': 'GND'}, 'SMF7.0A'),
     # --- DRV8833 + string terminals + string ESD ---------------------------------------------------------------------
     ('U1', 'Driver_Motor:DRV8833PWP', 'DRV8833PWPR', 'HTSSOP16', 'C50506', 0.6524, (215.9, 190.5),
-     {'1': 'nSLEEP', '11': 'VCP', '3': 'AISEN', '6': 'BISEN', '16': 'AIN1', '15': 'AIN2', '9': 'BIN1',
+     {'1': 'nSLEEP', '11': 'VCP', '3': 'ISEN', '6': 'ISEN', '16': 'AIN1', '15': 'AIN2', '9': 'BIN1',
       '10': 'BIN2', '13': 'GND', '17': 'GND', '14': 'VINT', '12': 'VM', '8': 'nFAULT',
       '2': 'AOUT1', '4': 'AOUT2', '7': 'BOUT1', '5': 'BOUT2'}, 'DRV8833PWPR'),
-    # current chopping: I_trip = 200 mV (160-240) / 0.68R = 294 mA (235-353) per bridge
-    ('R17', 'Device:R', '0R68 1% 0805 250mW', 'R0805', 'C912570', 0.0101, (198.12, 228.6),
-     {'1': 'AISEN', '2': 'GND'}, 'RL10FTNR680'),
-    ('R18', 'Device:R', '0R68 1% 0805 250mW', 'R0805', 'C912570', 0.0101, (210.82, 228.6),
-     {'1': 'BISEN', '2': 'GND'}, 'RL10FTNR680'),
+    # ONE shared sense node for both bridges (EE review D2): AISEN = BISEN -> R17 || R18 (0.34 R), so both bridges chop
+    # together and the limit also holds in 3-wire mode: 200 mV (160-240) / 0.34R = 588 mA combined (466-714 mA)
+    ('R17', 'Device:R', '0R68 1% 1206 500mW', 'R1206', 'C188074', 0.0101, (198.12, 228.6),
+     {'1': 'ISEN', '2': 'GND'}, 'RL12FTNR680'),
+    ('R18', 'Device:R', '0R68 1% 1206 500mW', 'R1206', 'C188074', 0.0101, (210.82, 228.6),
+     {'1': 'ISEN', '2': 'GND'}, 'RL12FTNR680'),
     ('C4', 'Device:C', '10nF 50V', 'C0402', 'C15195', 0.0035, (172.72, 182.88),
      {'1': 'VCP', '2': 'VM'}, 'CL05B103KB5NNNC'),
     ('C5', 'Device:C', '2.2uF', 'C0402', 'C12530', 0.0078, (172.72, 205.74),
@@ -206,11 +228,12 @@ FLAGS = [('BST_SUP', (55.88, 129.54)), ('BOOST_IN', (71.12, 129.54)), ('GND', (2
 
 TEXTS = [
     ((20.32, 17.78), 'BATTERY IN: REVERSE POLARITY, 2S / OVERVOLTAGE CUT-OFF, PTC. J3 JST-PH: pin 1 = BAT-, pin 2 = BAT+.\n'
-     'Q1 = reverse-polarity guard (gate to GND: a correct cell enhances it, ~60 mOhm, both directions; reversed = off).\n'
+     'Q1 = reverse-polarity guard; its gate follows the CELL (Q5 + R22/R23/R24), so a reversed cell stays cut off\n'
+     'even with USB powering the board (a correct cell enhances Q1, ~60 mOhm, both directions).\n'
      'U6 XC61CC4502 (4.5 V detector, CMOS push-pull, active low, 0.7 uA, 0.7-10 V) drives Q2: VIN < 4.5 V -> OUT low ->\n'
      'Q2 on; VIN > 4.5 V + 5 % hysteresis (~4.73 V) -> OUT = VIN -> Q2 off. 1S (<= 4.35 V) passes, 2S (>= 6 V) is blocked.\n'
      'C6 holds Q2 Vgs = 0 at plug-in (2S never conducts during U6 30 us response); R1 x C6 = 100 ms soft start for 1S.\n'
-     'F1 1.5 A PTC (after the OVP: it never sees 2S) feeds BAT_P = XIAO BAT+ pad (nPM1300 VBAT) + the boost.\n'
+     'F1 2 A PTC (after the OVP: it never sees 2S) feeds BAT_P = XIAO BAT+ pad (nPM1300 VBAT) + the boost.\n'
      'TH1 10k NTC by the cell: R2 from NTC_EN (P3.09) -> NTC_SENSE (D8/A6). Firmware blocks charging < 0 C / > 45 C.'),
     ((190.5, 17.78), 'XIAO nRF54LM20A SOLDERED FLAT (castellated + underside pads, reflowed).\n'
      'Its nPM1300 charges the cell (32-800 mA, set over TWI), makes 3V3, and is the fuel gauge.\n'
@@ -221,14 +244,15 @@ TEXTS = [
      '< 1 uA board + module); USB still wakes and charges. D1 lets firmware read the button on D7\n'
      '(internal pull-up; SHPHLD sits at VBAT, D1 reverse-biased when released).\n'
      'PAIR = SW2 on D0 (internal pull-up). Status LED red on D1.'),
-    ((20.32, 125.0), 'STRING VOLTAGE BOOST, ON ONLY WHILE LIT. Q3 (driven by Q4 from BOOST_EN) switches BAT_P to the boost, so VM = 0 V\n'
+    ((20.32, 125.0), 'STRING VOLTAGE BOOST, ON ONLY WHILE LIT. Q3 (Q4 from BOOST_EN on D2, R25/C17 10 ms soft turn-on) switches BAT_P to\n'
+     'the boost (EN = BST_ON on D22, its own GPIO), so VM = 0 V\n'
      'and nothing on VM draws current when off. R20 20 mOhm + U8 INA180A3 (100 V/V) -> ISNS on D10/A4 = 2 V/A: the\n'
      'firmware adds the string current to the nPM1300 fuel gauge (the module exposes no VSYS pin). U2 TPS61089, 1 MHz,\n'
      '3.1 A peak limit. VOUT = 1.212 x (1 + 430k / R): SW3 OFF R = 150k -> 4.69 V (3xAA strings); SW3 ON R = 150k || 330k\n'
-     '-> 6.27 V (4xAA strings). SW3 also tells the firmware (D9 low = ON when read with the pull-up, lights off).\n'
+     '-> 6.27 V (4xAA strings). SW3 pole 2 is a separate contact on D9 (low = ON) so firmware can read but never set it.\n'
      'ONE boost feeds BOTH outputs: both strings must be the same type. D4 SMF7.0A on VM; caps 25 V.'),
-    ((165.1, 147.32), 'DRV8833: VM 10 uF + 100 nF, VCP 10 nF to VM, VINT 2.2 uF. xISEN -> R17/R18 0R68 to GND: chopping\n'
-     'at 200 mV / 0.68R = 294 mA per bridge (235-353 mA). nSLEEP pulled down (R3). nFAULT open drain (D8 pull-up).\n'
+    ((165.1, 147.32), 'DRV8833: VM 10 uF + 100 nF, VCP 10 nF to VM, VINT 2.2 uF. AISEN + BISEN = one node -> R17 || R18 (2x 0R68 1206):\n'
+     'chopping at 200 mV / 0.34R = 588 mA combined (466-714 mA), 2-wire and 3-wire. nSLEEP pulled down (R3). nFAULT open drain (D8 pull-up).\n'
      'D7/D8 BAV99S clamp A1 A2 B1 B2 to VM / GND (SRV05-4 would conduct at 6.3 V). J4 = 4-pole 2.54 mm screw\n'
      'terminal, top to bottom B2 B1 A2 A1. BOTH OUTPUTS: SAME STRING TYPE.\n'
      '2-wire: A1+A2 or B1+B2. 3-wire: COM = A1, SETS = B1 + B2.'),
@@ -246,7 +270,7 @@ TEXTPOS = {
     'Switch:SW_Push': (0, -3.81, 0, 3.81, ''), 'Driver_Motor:DRV8833PWP': (-10.16, -19.05, 0, 21.59, ''),
     'power:PWR_FLAG': (0, -6.35, 0, -5.08, ''),
     'string-light-driver:TPS61089': (2.54, -11.43, 8.89, 8.89, 'left'), 'string-light-driver:BAV99S': (0, -7.62, 0, 7.62, ''),
-    'Switch:SW_DIP_x01': (0, -3.81, 0, 3.81, ''), 'Amplifier_Current:INA180A1': (2.54, -6.35, 2.54, 6.35, 'left'), 'Transistor_FET:Q_NMOS_GSD': (6.35, -1.27, 6.35, 1.27, 'left'),
+    'Switch:SW_DIP_x01': (0, -3.81, 0, 3.81, ''), 'Switch:SW_DIP_x02': (0, -5.08, 0, 5.08, ''), 'Amplifier_Current:INA180A1': (2.54, -6.35, 2.54, 6.35, 'left'), 'Transistor_FET:Q_NMOS_GSD': (6.35, -1.27, 6.35, 1.27, 'left'),
     'string-light-driver:XC61CC': (0, -7.62, 0, 7.62, ''),
     'string-light-driver:XIAO_nRF54LM20A': (0, -33.02, 0, 33.02, ''),
         'Connector:TestPoint': (0, -3.81, 0, 3.81, ''),

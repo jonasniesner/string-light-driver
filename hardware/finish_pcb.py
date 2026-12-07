@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Finish the routed string-light-driver.kicad_pcb (after build_pcb.py): drop tracks/vias the router left dangling,
-add GND stitching vias wherever they fit on both layers, refill the pours. Idempotent.
+apply the explicit hand routes for what the router left open, add GND stitching vias around the board edge and the
+boost (into the L2 plane), refill the pours. Idempotent.
     python3 finish_pcb.py"""
 import os
 import re
@@ -12,20 +13,27 @@ import pcbnew
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from build_pcb import PCB, OX, OY, W, H, RF_KEEPOUT, mm, pt  # noqa: E402
+from build_pcb import PCB, OX, OY, W, H, RF_KEEPOUT, VM_ZONE, BOOST_IN_ZONE, _pip, mm, pt  # noqa: E402
 
-# explicit hand routes for what the router left open: (net, layer, width, [points]); FIX_VIAS: (net, (x, y))
-FIXES = [
-    ('/AOUT2', 'B', 0.3, [(50.35, 11.93), (48.8, 13.4), (48.8, 20.4), (44.3, 20.4), (44.3, 20.15)]),
-    ('/AOUT2', 'F', 0.3, [(44.3, 20.15), (45.46, 20.15)]),
-    ('/GND', 'F', 0.3, [(32.41, 11.85), (33.26, 11.85)]),
-    ('/VM', 'F', 0.3, [(32.41, 12.9), (32.41, 13.65)]),
+# explicit hand routes for what Freerouting's sessions left open (pcbnew waypoints): (net, layer, width, [points]);
+# FIX_VIAS: (net, (x, y)); RIP: router segments / vias to delete first, by end points (x, y)
+RIP = [
+    ('/NTC_EN', (7.94, 23.1), (7.94, 23.7)), ('/NTC_EN', (7.94, 23.7), (7.02, 24.62)),
+    ('/NTC_EN', (7.02, 24.62), (6.51, 24.62)), ('/NTC_EN', (6.51, 24.62), (6.15, 24.26)),
+    ('/NTC_EN', (10.65, 25.81), (7.94, 23.1)), ('/NTC_EN', (7.94, 23.1), None),
 ]
-FIX_VIAS = [('/AOUT2', (44.3, 20.15)), ('/GND', (9.8, 13.6)), ('/GND', (10.2, 14.8))]   # GND vias: the pour island under the XIAO (pads 35/41/46)
-# placement edits after the routing run (R11/R12 swapped so R11's VM pad meets the VM lane) and the router segments
-# that the swap made wrong: footprint -> (x, y, rot); segments by end points
-MOVES = {'R11': (31.9, 12.9, 180), 'R12': (31.9, 11.85, 0)}
-DELETE = [((32.47, 12.9), (33.26, 12.11)), ((32.41, 12.9), (32.47, 12.9))]
+FIXES = [
+    # BIN1 (D6): via just inside the XIAO edge above its pad (BIN2 wraps the pad on F.Cu), B.Cu lane y 19.4 to the DRV
+    ('/BIN1', 'F', 0.2, [(17.85, 20.6), (17.6, 19.6)]),
+    ('/BIN1', 'B', 0.2, [(17.6, 19.6), (17.8, 19.4), (37.8, 19.4), (38.48, 18.72)]),
+    # NTC_EN drops to F.Cu lower down, so BOOST_EN (D2) can leave its pad straight down
+    ('/NTC_EN', 'B', 0.2, [(6.15, 24.26), (6.15, 25.3)]),
+    ('/NTC_EN', 'F', 0.2, [(6.15, 25.3), (10.14, 25.3), (10.65, 25.81)]),
+    ('/BOOST_EN', 'F', 0.2, [(7.94, 21.5), (7.94, 23.3), (8.93, 24.29), (12.116, 24.289)]),
+]
+FIX_VIAS = [('/NTC_EN', (6.15, 25.3)), ('/BIN1', (17.6, 19.6))]
+# router vias to move (hole-to-hole), bridged on both outer layers: (net, from, to)
+VIA_MOVES = [('/VSEL', (28.959, 12.599), (29.15, 12.85))]
 CLR = 0.2          # via copper to other-net copper (rule 0.15 + margin)
 
 
@@ -78,13 +86,17 @@ def stitch(board, tracks, banned=(), pitch=PITCH):
     while y < H - 1.0:
         x = START
         while x < W - 1.0:
-            ok = not (kx0 - 0.5 <= x <= kx1 + 0.5 and ky0 - 0.5 <= y <= ky1 + 0.5) and (round(x, 2), round(y, 2)) not in banned
+            edge = min(x, y, W - x, H - y) < 2.2
+            boost = 22.5 <= x <= 36.5 and 1.0 <= y <= 16.0 and not any(_pip(x, y, z) for z in (VM_ZONE, BOOST_IN_ZONE))
+            ok = (edge or boost) and not (kx0 - 0.5 <= x <= kx1 + 0.5 and ky0 - 0.5 <= y <= ky1 + 0.5) and \
+                (round(x, 2), round(y, 2)) not in banned
             c = pt(x, y)
             r = mm(0.3 + CLR)
             if ok:
                 for fp in board.GetFootprints():   # never under the XIAO module or inside a part
                     if fp.GetReference().startswith(('TP', 'H')):
                         continue
+                    fp.BuildCourtyardCaches()
                     if fp.GetCourtyard(pcbnew.F_CrtYd).Contains(c) or fp.GetCourtyard(pcbnew.B_CrtYd).Contains(c):
                         ok = False; break
             if ok:
@@ -97,11 +109,13 @@ def stitch(board, tracks, banned=(), pitch=PITCH):
                         ok = False; break
             if ok:
                 for t in tracks:
+                    if t.GetClass() == 'PCB_VIA' and (t.GetPosition() - c).EuclideanNorm() < mm(0.9):
+                        ok = False; break
                     if t.GetEffectiveShape().Collide(c, r + mm(0.0)):
                         ok = False; break
             if ok:
                 v = pcbnew.PCB_VIA(board)
-                v.SetPosition(c); v.SetWidth(pcbnew.F_Cu, mm(0.6)); v.SetWidth(pcbnew.B_Cu, mm(0.6)); v.SetDrill(mm(0.3))
+                v.SetPosition(c); v.SetWidth(pcbnew.F_Cu, mm(0.6)); v.SetDrill(mm(0.3))
                 v.SetNet(gnd)
                 board.Add(v); tracks.append(v); added += 1
             x += pitch
@@ -109,64 +123,36 @@ def stitch(board, tracks, banned=(), pitch=PITCH):
     print('stitching vias:', added)
 
 
-def stitch_islands(board, tracks):
-    """One GND via in every small pour island (either layer) at a point that is also poured on the other layer, so
-    no island hangs on a single pad."""
-    gnd = board.FindNet('/GND')
-    zones = {z.GetFirstLayer(): z for z in board.Zones() if not z.GetIsRuleArea()}
-    polys = {l: z.GetFilledPolysList(l) for l, z in zones.items()}
-    pads = [p for fp in board.GetFootprints() for p in fp.Pads()]
-    added = 0
-    for layer, other in ((pcbnew.F_Cu, pcbnew.B_Cu), (pcbnew.B_Cu, pcbnew.F_Cu)):
-        ps = polys[layer]
-        for i in range(ps.OutlineCount()):
-            isl = ps.Outline(i)
-            if isl.Area() / 1e12 > 200:      # the main pour
-                continue
-            bb = isl.BBox()
-            big = [polys[other].Outline(k) for k in range(polys[other].OutlineCount())
-                   if polys[other].Outline(k).Area() / 1e12 > 200]
-            done = any(t.GetClass() == 'PCB_VIA' and t.GetNetname() == '/GND' and isl.PointInside(t.GetPosition())
-                       and any(o.PointInside(t.GetPosition()) for o in big) for t in tracks)   # already stitched
-            x = bb.GetLeft()
-            while x < bb.GetRight() and not done:
-                y = bb.GetTop()
-                while y < bb.GetBottom() and not done:
-                    c = pcbnew.VECTOR2I(int(x), int(y)); r = mm(0.5)
-                    inside_other = any(polys[other].Outline(k).PointInside(c) and polys[other].Outline(k).Area() / 1e12 > 200
-                                       for k in range(polys[other].OutlineCount()))
-                    bx, by = pcbnew.ToMM(c.x) - OX, pcbnew.ToMM(c.y) - OY
-                    kx0, ky0 = RF_KEEPOUT[0]; kx1, ky1 = RF_KEEPOUT[2]
-                    in_board = 0.9 <= bx <= W - 0.9 and 0.9 <= by <= H - 0.9 and not (kx0 - 0.5 <= bx <= kx1 + 0.5 and ky0 - 0.5 <= by <= ky1 + 0.5)
-                    if in_board and isl.PointInside(c) and inside_other and \
-                            not any(p.GetEffectiveShape(pcbnew.F_Cu).Collide(c, r) or p.GetEffectiveShape(pcbnew.B_Cu).Collide(c, r) for p in pads) and \
-                            not any(t.GetEffectiveShape().Collide(c, r) for t in tracks):
-                        v = pcbnew.PCB_VIA(board)
-                        v.SetPosition(c); v.SetWidth(pcbnew.F_Cu, mm(0.6)); v.SetWidth(pcbnew.B_Cu, mm(0.6)); v.SetDrill(mm(0.3))
-                        v.SetNet(gnd); board.Add(v); tracks.append(v); added += 1; done = True
-                    y += mm(0.2)
-                x += mm(0.2)
-    print('island vias:', added)
+def near(a, b, tol=0.02):
+    return abs(pcbnew.ToMM(a.x) - OX - b[0]) < tol and abs(pcbnew.ToMM(a.y) - OY - b[1]) < tol
 
 
 def main():
-    rpt = drc(PCB)                      # before LoadBoard: a later LoadBoard in this process breaks the SWIG objects
+    rpt0 = drc(PCB)
     board = pcbnew.LoadBoard(PCB)
     tracks = [t for t in board.GetTracks()]     # collect once: board.Tracks() is unusable after a Remove()
     old = [t for t in tracks if t.GetClass() == 'PCB_VIA' and on_grid(t)]     # previous stitching (idempotent)
-    for t in old:
+    rip = []
+    for net, a, b in RIP:
+        for t in tracks:
+            if t.GetNetname() != net or t in rip:
+                continue
+            if b is None and t.GetClass() == 'PCB_VIA' and near(t.GetPosition(), a):
+                rip.append(t)
+            elif b is not None and t.GetClass() == 'PCB_TRACK' and ((near(t.GetStart(), a) and near(t.GetEnd(), b)) or
+                                                                     (near(t.GetStart(), b) and near(t.GetEnd(), a))):
+                rip.append(t)
+    for t in old + rip:
         board.Remove(t)
-    tracks = [t for t in tracks if t not in old]
-    for ref, (x, y, r) in MOVES.items():
-        fp = board.FindFootprintByReference(ref)
-        fp.SetPosition(pt(x, y)); fp.SetOrientationDegrees(r)
-    near = lambda a, b: abs(a.x - b.x) < 20000 and abs(a.y - b.y) < 20000
-    dels = [t for t in tracks if t.GetClass() == 'PCB_TRACK' and any(
-        (near(t.GetStart(), pt(*a)) and near(t.GetEnd(), pt(*b))) or (near(t.GetStart(), pt(*b)) and near(t.GetEnd(), pt(*a)))
-        for a, b in DELETE)]
-    for t in dels:
-        board.Remove(t)
-    tracks = [t for t in tracks if t not in dels]
+    print('ripped', len(rip), 'router items;', len(old), 'old stitching vias')
+    tracks = [t for t in tracks if t not in old and t not in rip]
+    for net, a, b in VIA_MOVES:
+        for t in tracks:
+            if t.GetClass() == 'PCB_VIA' and t.GetNetname() == net and near(t.GetPosition(), a, 0.002):
+                t.SetPosition(pt(*b))
+                for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
+                    s = pcbnew.PCB_TRACK(board); s.SetStart(pt(*a)); s.SetEnd(pt(*b)); s.SetWidth(mm(0.2))
+                    s.SetLayer(layer); s.SetNet(t.GetNet()); board.Add(s); tracks.append(s)
     have = {(t.GetNetname(), t.GetStart().x, t.GetStart().y, t.GetEnd().x, t.GetEnd().y) for t in tracks}
     for net, layer, w, pts in FIXES:
         for a, b in zip(pts, pts[1:]):
@@ -180,20 +166,20 @@ def main():
     for net, p in FIX_VIAS:
         if (net, pt(*p).x, pt(*p).y) not in vias:
             v = pcbnew.PCB_VIA(board)
-            v.SetPosition(pt(*p)); v.SetWidth(pcbnew.F_Cu, mm(0.6)); v.SetWidth(pcbnew.B_Cu, mm(0.6)); v.SetDrill(mm(0.3))
+            v.SetPosition(pt(*p)); v.SetWidth(pcbnew.F_Cu, mm(0.6)); v.SetDrill(mm(0.3))
             v.SetNet(board.FindNet(net)); board.Add(v); tracks.append(v)
-    kill = remove_dangling(board, rpt, tracks)
-    tracks = [t for t in tracks if t not in kill]
     if '--no-stitch' not in sys.argv:
-        banned = {(round(float(x) - OX, 2), round(float(y) - OY, 2)) for x, y in
-                  re.findall(r'\[via_dangling\].*?\n.*?\n\s+@\(([\d.]+) mm, ([\d.]+) mm\): Via \[/GND\]', rpt)}
-        banned |= {(47.4, 9.0), (47.4, 10.6)}       # pockets between B.Cu tracks: a via there would float
-        stitch(board, tracks, banned)
+        stitch(board, tracks)
     pcbnew.ZONE_FILLER(board).Fill(board.Zones())
-    if '--no-stitch' not in sys.argv:
-        stitch_islands(board, tracks)
-        pcbnew.ZONE_FILLER(board).Fill(board.Zones())
     pcbnew.SaveBoard(PCB, board)
+    # second step, fresh process state: drop what DRC now flags as dangling (router stubs)
+    rpt = drc(PCB)
+    if '[track_dangling]' in rpt or '[via_dangling]' in rpt:
+        board = pcbnew.LoadBoard(PCB)
+        tracks = [t for t in board.GetTracks()]
+        remove_dangling(board, rpt, tracks)
+        pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+        pcbnew.SaveBoard(PCB, board)
     print('saved', PCB)
 
 

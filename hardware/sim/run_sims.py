@@ -38,7 +38,7 @@ CASES = [('switch ON ', '1m', '0 1 99.9m 1 100m 0 399.9m 0 400m 1', '1k'),
 
 OVP_CASES = [('1S 3.0 V', 3.0), ('1S 3.7 V', 3.7), ('1S 4.2 V (full)', 4.2), ('1S HV 4.35 V', 4.35),
              ('2S 6.0 V (flat)', 6.0), ('2S 7.4 V', 7.4), ('2S 8.4 V (full)', 8.4),
-             ('1S reversed', -3.7), ('2S reversed', -8.4)]
+             ('1S reversed', -3.7), ('2S reversed', -8.4), ('1S reversed + USB', -3.7, 1)]
 
 
 def ovp():
@@ -48,10 +48,14 @@ def ovp():
     print(' case               Vcell   BAT_P max  BAT_P @300ms  I_cell @300ms(uA)  inrush pk(mA)')
     res = {}
     fig, a = plt.subplots(figsize=(8, 4))
-    for lab, v in OVP_CASES:
-        out = os.path.join(OUT, 'ovp_%s.txt' % v)
-        m = ngspice(tpl.replace('{VBAT}', str(v)).replace('{OUT}', out), 'ovp_%s' % v)
-        res[lab] = dict(vcell=v, vmax=m['vmax'], vend=m['vend'], ibat_uA=-m['ibat'] * 1e6, inrush_mA=-m['ineg'] * 1e3)
+    for case in OVP_CASES:
+        lab, v, usb = (case + (0,))[:3]
+        tag = '%s%s' % (v, '_usb' if usb else '')
+        out = os.path.join(OUT, 'ovp_%s.txt' % tag)
+        m = ngspice(tpl.replace('{VBAT}', str(v)).replace('{OUT}', out).replace('{RCHG}', '2' if usb else '1e12'),
+                    'ovp_%s' % tag)
+        res[lab] = dict(vcell=v, usb=usb, vmax=m['vmax'], vend=m['vend'], ibat_uA=-m['ibat'] * 1e6,
+                        inrush_mA=-m['ineg'] * 1e3)
         print(' %-17s %6.2f   %7.3f     %7.3f        %9.2f        %7.0f' % (lab, v, m['vmax'], m['vend'], -m['ibat'] * 1e6, -m['ineg'] * 1e3))
         d = np.loadtxt(out)
         a.plot(d[:, 0] * 1e3, d[:, 1], label=lab)
@@ -160,7 +164,7 @@ def hbridge():
 
 
 VM = 4.71          # v0.3/v0.4: boost set for a fresh 3xAA pack under load (R11/R12 = 470k/68k)
-RISEN = '0.68'     # v0.3/v0.4: R17/R18 0R68 -> I_trip 294 mA (235-353 mA)
+RISEN = '0.34'     # v0.4: one shared ISEN node, R17 || R18 = 2x 0R68 -> I_trip 588 mA combined (466-714 mA)
 
 
 def hbl(st, vm, risen, vtrip, duty, tag='hbl'):
@@ -193,12 +197,12 @@ def hbridge_ilimit():
                 res['%s|%s|%s|%s' % (label, risen, vtrip, duty)] = dict(iavg_mA=m['iavg'] * 1e3, ipk_mA=m['ipk'] * 1e3)
     fig, ax = plt.subplots(1, 2, figsize=(11, 4))
     for a, (label, _) in zip(ax, strings):
-        for risen, c, name in (('1e-6', '#c0392b', 'no sense resistor'), (RISEN, '#2471a3', 'R_ISEN 0R68 (v0.3/v0.4)')):
+        for risen, c, name in (('1e-6', '#c0392b', 'no sense resistor'), (RISEN, '#2471a3', 'R_ISEN 2x 0R68 shared (v0.4)')):
             d, iavg = waves[(label, risen)]
             sel = (d[:, 0] >= 1.05e-3) & (d[:, 0] <= 1.15e-3)   # clear of the 4 kHz PWM edges
             a.plot((d[sel, 0] - 1.05e-3) * 1e6, d[sel, 1] * 1e3, color=c, lw=1.2,
                    label='%s: avg %.0f mA' % (name, iavg * 1e3))
-        a.axhline(294, color='0.4', ls='--', lw=.8); a.text(1, 300, 'I_trip 294 mA', fontsize=8, color='0.3')
+        a.axhline(588, color='0.4', ls='--', lw=.8); a.text(1, 595, 'I_trip 588 mA', fontsize=8, color='0.3')
         a.set_title('%s, VM %.2f V' % (label, VM), fontsize=10); a.set_xlabel('time (us), 100 % duty')
         a.set_ylabel('string current (mA)')
         a.set_ylim(-50, None)   # (ns turn-off spikes from the LED capacitance are clipped)
@@ -251,7 +255,7 @@ def stock_vs_board():
     for y, v in enumerate(vals):
         a.text(v + 1, y, '%.0f mA' % v, va='center', fontsize=8)
     a.set_xlabel('string current at 100 % (mA)'); a.set_xlim(0, max(vals) * 1.15); a.grid(axis='x', alpha=.3)
-    a.set_title('Typical 3xAA string: stock battery box vs board (0R68 sense, 100 % duty)', fontsize=10)
+    a.set_title('Typical 3xAA string: stock battery box vs board (2x 0R68 shared sense, 100 % duty)', fontsize=10)
     fig.tight_layout(); fig.savefig(os.path.join(OUT, 'stock_vs_board.png'), dpi=100)
     return rows
 
@@ -269,7 +273,7 @@ if __name__ == '__main__':
     st = dict(NLED='30', RWIRE='1', RSTR='1e-3')
     m6, _ = hbl(st, round(VSET_ON, 3), RISEN, '0.2', 1.0, tag='hbl63')
     m6f, _ = hbl(st, round(VSET_ON, 3), '1e-6', '0.2', 1.0, tag='hbl63f')
-    print('H-BRIDGE at VM %.2f V (SW3 ON), resistorless string: %.0f mA avg with 0R68 (%.0f mA without)' % (
+    print('H-BRIDGE at VM %.2f V (SW3 ON), resistorless string: %.0f mA avg with 2x 0R68 shared (%.0f mA without)' % (
         VSET_ON, m6['iavg'] * 1e3, m6f['iavg'] * 1e3))
     r['ilimit_63'] = dict(iavg_mA=m6['iavg'] * 1e3, free_mA=m6f['iavg'] * 1e3)
     r['stock_vs_board'] = {lab: i for lab, i in stock_vs_board()}
