@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, 'string-light-driver.kicad_pcb')
 MINIMAL = '--minimal' in sys.argv
 OUT = os.path.join(HERE, 'string-light-driver.silk%s.kicad_pcb' % ('-minimal' if MINIMAL else ''))
-OX, OY, W, H = 100.0, 100.0, 54.0, 21.2
+OX, OY, W, H = 100.0, 100.0, 64.0, 24.2
 TITLE_FONT = 'Greybeard 11px'   # product name only; converted to polygons below
 MIN = 1.0                       # JLC min text height
 STD = 1.2                       # preferred label height
@@ -119,18 +119,20 @@ def bolt(x, y, h=1.5, side='F'):
 
 
 def top():
-    # v0.4 top: functional labels only (the XIAO covers the left end; legend, pin map and product name are on the back).
+    # v0.4 top: functional labels only (the XIAO covers the left end; legend, rules and product name are on the back).
     # battery: polarity under J3's pins (pin 1 - at x 26.6, pin 2 + at 28.6) + cell type
-    text('-', 26.6, 9.0, 1.5, just='center', bold=True)
-    text('+', 28.6, 9.0, 1.5, just='center', bold=True)
-    text('1S', 24.3, 9.0, MIN, just='center')
-    # buttons: label above each switch, between it and the parts above
-    text('POWER', 26.0, 17.1, MIN, just='center')
-    text('PAIR', 33.9, 17.1, MIN, just='center')
-    # string terminal (pins top to bottom B2 B1 A2 A1), labels in the band between the DRV8833 and the terminal body
+    text('-', 26.6, 8.72, MIN, just='center', bold=True)
+    text('+', 28.6, 8.72, MIN, just='center', bold=True)
+    text('1S', 24.3, 8.72, MIN, just='center')
+    # buttons: label left of each switch, vertical
+    text('POWER', 22.0, 22.1, MIN, just='center', rot=90)
+    text('PAIR', 28.85, 22.1, MIN, just='center', rot=90)
+    # STRING V switch (one boost, both outputs): OFF = 4.7 V (3xAA strings), ON = 6.3 V (4xAA strings)
+    text('V: OFF 4.7  ON 6.3', 40.4, 20.4, MIN, just='center')
+    # string terminal (pins top to bottom B2 B1 A2 A1), labels between the DRV8833 and the terminal body
     for n, y in (('B2', 6.85), ('B1', 9.39), ('A2', 11.93), ('A1', 14.47)):
-        text(n, 45.7, y, MIN, just='center')
-    text('v0.4', 47.0, 1.1, MIN)
+        text(n, 55.8, y, MIN, just='center')
+    text('v0.4', 55.2, 1.2, MIN)
 
 
 # ---------------------------------------------------------------- bottom -------------------------------------------
@@ -147,21 +149,23 @@ def string_icon(x0, y0, wdt, side='B'):
 
 
 def bottom():
-    S = 'B'      # bottom VIEW coordinates: u = 54 - board x (terminal on the left, the XIAO's USB-C end on the right)
+    S = 'B'      # bottom VIEW coordinates: u = 64 - board x (terminal on the left, the XIAO's USB-C end on the right)
     text('String Light Driver', 11.0, 2.3, 1.5, S, bold=True, face=TITLE_FONT)
-    string_icon(33.0, 1.0, 9.0)
-    text('XIAO nRF54LM20A CARRIER  v0.4', 11.0, 4.4, MIN, side=S)
-    text('github.com/mrdarrengriffin', 11.0, 5.9, MIN, side=S)
+    string_icon(34.0, 1.0, 9.0)
+    text('XIAO nRF54LM20A CARRIER  v0.4', 21.5, 4.4, MIN, side=S)
+    text('github.com/mrdarrengriffin', 21.5, 5.9, MIN, side=S)
     text('1S 3.7V LiPo ONLY  JST-PH 1=- 2=+', 11.0, 8.6, MIN, side=S)
     text('2-WIRE: A1+A2 OR B1+B2', 8.6, 10.6, MIN, side=S)
     text('3-WIRE: COM=A1  SETS=B1+B2', 8.6, 12.3, MIN, side=S)
-    # terminal map beside the THT pads (bottom view: pads at u 3.65)
+    text('BOTH OUTPUTS: SAME STRING TYPE', 8.6, 15.6, MIN, side=S)
+    text('STRING V: OFF 4.7 (3xAA)  ON 6.3 (4xAA)', 8.6, 17.4, MIN, side=S)
+    text('BOTH OUTPUTS USE THE SAME VOLTAGE', 8.6, 19.2, MIN, side=S)
     for n, y in (('B2', 6.85), ('B1', 9.39), ('A2', 11.93), ('A1', 14.47)):
-        text(n, 5.3, y + (0.5 if n == 'B2' else 0), MIN, side=S)   # B2 dodges the BAT test pad
+        text(n, 5.3, y, MIN, side=S)
     # test pads (bottom side), named by function
-    text('BAT', 6.0, 4.6, MIN, side=S)
-    text('VM', 21.4, 16.6, MIN, side=S)
-    text('NTC', 31.4, 7.3, MIN, side=S)
+    text('BAT', 16.6, 4.4, MIN, side=S)
+    text('VM', 24.0, 13.6, MIN, side=S)
+    text('NTC', 41.4, 7.0, MIN, side=S)
     for n, x, y0, up in (('5V', 1.6, 3.4, True), ('3V3', 6.9, 3.4, True), ('CLK', 2.0, 7.0, False),
                          ('GND', 4.4, 7.0, False), ('DIO', 2.0, 15.7, False), ('RST', 4.4, 15.7, False)):
         u = W - x

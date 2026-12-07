@@ -33,10 +33,17 @@ free = il['2xAA-type string, no resistor|1e-6|0.2|1.0']['iavg_mA']
 check(nr < trip, 'resistorless string limited: %.0f mA avg < %.0f mA (unlimited: %.0f mA)' % (nr, trip, free))
 st = il['3xAA string (12R built in)|0.68|0.2|1.0']['iavg_mA']
 check(st > 100, '3xAA string untouched by the limit: %.0f mA' % st)
-bv = r.get('boost_vout', {})
+bv = r.get('boost89_vout', {})
 for k, v in bv.items():
-    check(4.6 <= v <= 4.8, 'boost VOUT %s: %.3f V in 4.6-4.8 V' % (k, v))
+    lo, hi = (4.6, 4.8) if k.startswith('off') else (6.1, 6.5)
+    check(lo <= v <= hi, 'TPS61089 VOUT %s: %.3f V in %.1f-%.1f V' % (k, v, lo, hi))
 if not bv:
     check(False, 'boost VOUT results missing')
+for k, e in r.get('boost89_eff', {}).items():
+    if k.endswith(('_0.1', '_0.3')):
+        check(e > 0.85, 'TPS61089 efficiency %s: %.1f %% > 85 %%' % (k, e * 100))
+i6 = r['ilimit_63']
+check(i6['iavg_mA'] < trip, 'resistorless string at VM 6.27 V limited: %.0f mA avg < %.0f mA (unlimited: %.0f mA)'
+      % (i6['iavg_mA'], trip, i6['free_mA']))
 print('%d failure(s)' % len(fails))
 sys.exit(1 if fails else 0)

@@ -1,12 +1,16 @@
 /* pcb-v0.4: the v0.4 carrier (XIAO nRF54LM20A reflowed flat). Pin map: hardware/DESIGN.md "Pin map".
  *   D0  (P1.00) PAIR button, pull-up, low = pressed     D5  (P1.07) BIN2   pwm21 OUT3
  *   D1  (P1.31) STATUS LED (red), active high           D6  (P1.08) BIN1   pwm21 OUT2
- *   D2  (P1.30) BOOST_EN, high = TPS61023 on            D7  (P1.09) POWER button sense, pull-up, low = pressed
+ *   D2  (P1.30) BOOST_EN, high = TPS61089 on            D7  (P1.09) POWER button sense, pull-up, low = pressed
  *   D3  (P1.29) AIN1   pwm21 OUT0                       D8  (P1.04, A6 = SAADC AIN6) NTC_SENSE
  *   D4  (P1.03) AIN2   pwm21 OUT1                       D20 (P0.01) nFAULT, open drain, pull-up
  *   D21 (P0.02) nSLEEP                                  D25 (P3.09) NTC_EN, high only while reading
- * String-voltage DIP switch (4.71 / 6.3 V): its sense pin is not in DESIGN.md yet. Add
- * `rail-gpios = <&gpioX N (GPIO_ACTIVE_HIGH | ...)>;` below (active = 6.3 V) when it is; until then 4.71 V is assumed.
+ *   D10 (P1.06, A4 = SAADC AIN4) ISNS: boost-input current, 2 V/A (20 mOhm x INA180A3), 0 V when the boost is off.
+ * STRING V switch on D9 (P1.05): SW3 ON (6.3 V) ties D9 to GND; OFF leaves it on R16 (330k) to the boost FB node.
+ * Read it ONLY with the lights off and the pull-up on just for the read (pull-up while lit with SW3 OFF drags FB
+ * up and collapses VM; pull-up left on with SW3 ON costs ~250 uA). So it is not a plain rail-gpios input yet:
+ * add `rail-gpios = <&gpio1 5 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;` once board.c reads it that way; until then the
+ * firmware assumes 4.71 V (safe: the hardware sets the voltage, this only picks the duty caps).
  * The XIAO's I2C (D4/D5), UART (D6/D7) and SPI (D8-D10) peripherals are turned off: their pads are ours. */
 #include <zephyr/dt-bindings/gpio/gpio.h>
 #include <zephyr/dt-bindings/adc/nrf-saadc.h>
@@ -25,8 +29,9 @@
 		pair-gpios = <&gpio1 0 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
 		power-gpios = <&gpio1 9 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
 		ntc-en-gpios = <&gpio3 9 GPIO_ACTIVE_HIGH>;
-		io-channels = <&adc 6>;
-		io-channel-names = "ntc";
+		io-channels = <&adc 6>, <&adc 4>;
+		io-channel-names = "ntc", "isense";
+		isense-mv-per-a = <2000>;
 	};
 };
 
@@ -42,6 +47,16 @@
 		zephyr,reference = "ADC_REF_INTERNAL";
 		zephyr,acquisition-time = <ADC_ACQ_TIME(ADC_ACQ_TIME_MICROSECONDS, 40)>;
 		zephyr,input-positive = <NRF_SAADC_AIN6>;
+		zephyr,resolution = <12>;
+		zephyr,oversampling = <4>;
+	};
+	/* boost-input current sense on D10 (P1.06 = AIN4): 0-2.9 V (0-1.45 A) */
+	channel@4 {
+		reg = <4>;
+		zephyr,gain = "ADC_GAIN_1_4";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME(ADC_ACQ_TIME_MICROSECONDS, 40)>;
+		zephyr,input-positive = <NRF_SAADC_AIN4>;
 		zephyr,resolution = <12>;
 		zephyr,oversampling = <4>;
 	};

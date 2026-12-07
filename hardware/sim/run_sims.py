@@ -65,6 +65,35 @@ def ovp():
 VOUTS = {}
 
 
+VREF89 = 1.212                                   # TPS61089 FB reference (1.188-1.236 V)
+VSET_OFF = VREF89 * (1 + 430 / 150)              # SW3 OFF: 4.69 V (3xAA strings)
+VSET_ON = VREF89 * (1 + 430 / (150 * 330 / (150 + 330)))   # SW3 ON: 6.27 V (4xAA strings)
+VOUT89, EFF89 = {}, {}
+
+
+def boost89():
+    """v0.4 TPS61089: both STRING V settings, VOUT and efficiency over cell voltage and load (2x 300 mA max)."""
+    tpl = open(os.path.join(HERE, 'boost89.cir.in')).read()
+    print('BOOST (TPS61089 behavioural, losses ESTIMATED): SW3 OFF %.2f V / ON %.2f V' % (VSET_OFF, VSET_ON))
+    print(' set   Vin   Iout(mA)  Vout   Iin(mA)  eta(%)')
+    fig, a = plt.subplots(figsize=(7, 4))
+    for tag, vset in (('off', VSET_OFF), ('on', VSET_ON)):
+        for vin in (3.0, 3.7, 4.2):
+            effs = []
+            for il in (0.05, 0.1, 0.3, 0.6):
+                m = ngspice(tpl.replace('{VIN}', str(vin)).replace('{ILOAD}', str(il)).replace('{VSET}', '%.4f' % vset),
+                            'b89_%s_%s_%s' % (tag, vin, il))
+                eta = m['vout'] * il / (vin * -m['iin'])
+                VOUT89['%s_%s_%s' % (tag, vin, il)] = m['vout']; EFF89['%s_%s_%s' % (tag, vin, il)] = eta
+                effs.append((il, eta))
+                print(' %-4s  %.1f  %6.0f   %.3f  %6.1f   %.1f' % (tag, vin, il * 1e3, m['vout'], -m['iin'] * 1e3, eta * 100))
+            a.plot([e[0] * 1e3 for e in effs], [e[1] * 100 for e in effs], 'o-' if tag == 'on' else 's--',
+                   label='%s V out, %.1f V cell' % ('%.2f' % vset, vin))
+    a.set_xlabel('load mA (both outputs)'); a.set_ylabel('efficiency % (estimate)'); a.grid(alpha=.3); a.legend(fontsize=7)
+    a.set_title('TPS61089 boost, STRING V 4.7 / 6.3 V (behavioural, losses estimated)', fontsize=10)
+    fig.tight_layout(); fig.savefig(os.path.join(OUT, 'boost89.png'), dpi=100)
+
+
 def boost():
     tpl = open(os.path.join(HERE, 'boost.cir.in')).read()
     print('BOOST (TPS61023 behavioural, VOUT 4.71 V)')
@@ -235,9 +264,17 @@ if __name__ == '__main__':
     r['boost_vout'] = VOUTS
     hbridge(); print()
     r['ilimit'] = hbridge_ilimit(); print()
+    boost89(); print()
+    r['boost89_vout'] = VOUT89; r['boost89_eff'] = EFF89
+    st = dict(NLED='30', RWIRE='1', RSTR='1e-3')
+    m6, _ = hbl(st, round(VSET_ON, 3), RISEN, '0.2', 1.0, tag='hbl63')
+    m6f, _ = hbl(st, round(VSET_ON, 3), '1e-6', '0.2', 1.0, tag='hbl63f')
+    print('H-BRIDGE at VM %.2f V (SW3 ON), resistorless string: %.0f mA avg with 0R68 (%.0f mA without)' % (
+        VSET_ON, m6['iavg'] * 1e3, m6f['iavg'] * 1e3))
+    r['ilimit_63'] = dict(iavg_mA=m6['iavg'] * 1e3, free_mA=m6f['iavg'] * 1e3)
     r['stock_vs_board'] = {lab: i for lab, i in stock_vs_board()}
     json.dump(r, open(os.path.join(OUT, 'results.json'), 'w'), indent=1)
-    for f in ('ovp.png', 'hbridge_ilimit.png', 'stock_vs_board.png', 'boost.png'):
+    for f in ('ovp.png', 'hbridge_ilimit.png', 'stock_vs_board.png', 'boost.png', 'boost89.png'):
         os.makedirs(os.path.join(HERE, 'plots'), exist_ok=True)
         shutil.copy(os.path.join(OUT, f), os.path.join(HERE, 'plots', f))
     print('results ->', os.path.join(OUT, 'results.json'))

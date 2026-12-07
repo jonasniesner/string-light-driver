@@ -29,7 +29,8 @@ single-cell LiPo over USB-C with the XIAO's own nPM1300 PMIC (with a real fuel g
 | <img src="hardware/renders/board-top.png" width="360" alt="Top"> | <img src="hardware/renders/board-bottom.png" width="360" alt="Bottom"> |
 
 ## Compatible lights
-Most battery string lights are a thin 2- or 3-wire copper string on 2xAA, 3xAA or 3xAAA. You cut off the original
+Most battery string lights are a thin 2- or 3-wire copper string on 2xAA, 3xAA or 3xAAA. Both outputs must drive the
+same string type (one boost feeds both). You cut off the original
 battery box and wire the string into the A1/A2 (and B1/B2) terminals. Set the string type in Home Assistant.
 
 | Type | Original power | Wiring | Supported | Notes |
@@ -41,6 +42,7 @@ battery box and wire the string into the A1/A2 (and B1/B2) terminals. Set the st
 | 2xAA strings (3 V) | 2xAA | 2- or 3-wire | Yes | Use the "2xAA" string type (caps the drive). |
 | Coin-cell micro strings | CR2032 | 2-wire, usually no resistor | Yes, with care | Use the "coin cell" string type (low cap). |
 | Solar string lights | small panel + NiMH cell | 2-wire | Yes (the string) | The LEDs are normal; for solar charging use a USB-C solar panel on the board's USB-C. |
+| 4xAA strips/strings (6 V), e.g. 3 m 90-LED strips | 4xAA | 2-wire (incl. anti-parallel 8-function) | Yes, set STRING V to 6.3 | v0.4 board: the STRING V switch sets 6.3 V for both outputs. |
 | Long sets over ~300 mA per output (200+ LEDs) | 4xAA or USB | 2-wire | Partly | The current limit caps them, so they run dimmer. |
 | Addressable "RGB IC" / "dream colour" | USB 5 V | 2-3 wire data | No | Needs a data signal, not a driver. |
 | 4-wire RGB strings | USB / adaptor | 4-wire | No | |

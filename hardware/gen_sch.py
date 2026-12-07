@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate string-light-driver.kicad_sch (v0.4, XIAO nRF54LM20A soldered flat) and bom.csv.
 Schematic source of truth = this file. Every pin gets a net label at its connection point (no wires), so the netlist
-is exactly the PARTS table. Also writes the local symbols (XIAO module, XC61C detector, TPS61023) to
+is exactly the PARTS table. Also writes the local symbols (XIAO module, XC61C detector, TPS61089, BAV99S) to
 lib/string-light-driver.kicad_sym. Re-run after edits, then ERC:
     python3 gen_sch.py && kicad-cli sch erc --severity-all --exit-code-violations string-light-driver.kicad_sch
 """
@@ -31,6 +31,12 @@ FP = {
     'SOT23': 'Package_TO_SOT_SMD:SOT-23',
     'SOT236': 'Package_TO_SOT_SMD:SOT-23-6',
     'SOT563': 'Package_TO_SOT_SMD:SOT-563',
+    'SOT235': 'Package_TO_SOT_SMD:SOT-23-5',
+    'RNR11': 'string-light-driver:Texas_VQFN-RNR0011A-11_NoVia',   # KiCad's, minus the 0.2 mm via in the SW pad (JLC min 0.3)
+    'SOT363': 'Package_TO_SOT_SMD:SOT-363_SC-70-6',
+    'L4030': 'Inductor_SMD:L_Changjiang_FNR4030S',
+    'C0603': 'Capacitor_SMD:C_0603_1608Metric',
+    'DIP1': 'Button_Switch_SMD:SW_DIP_SPSTx01_Slide_Copal_CHS-01B_W7.62mm_P1.27mm',
     'F1206': 'Fuse:Fuse_1206_3216Metric',
     'L3015': 'Inductor_SMD:L_Changjiang_FNR3015S',
     'HTSSOP16': 'string-light-driver:HTSSOP-16-1EP_4.4x5mm_P0.65mm_EP2.46x5mm_Mask2.46x2.31mm',
@@ -47,8 +53,8 @@ FP = {
 XIAO_PADS = {
     '1': ('D0/P1.00', 'PAIR_BTN'), '2': ('D1/P1.31', 'STATUS_LED'), '3': ('D2/P1.30', 'BOOST_EN'), '4': ('D3/P1.29', 'AIN1'),
     '5': ('D4/P1.03', 'AIN2'), '6': ('D5/P1.07', 'BIN2'), '7': ('D6/P1.08/TX', 'BIN1'),
-    '8': ('D7/P1.09/RX', 'PWR_BTN'), '9': ('D8/P1.04/A6', 'NTC_SENSE'), '10': ('D9/P1.05', None),
-    '11': ('D10/P1.06', None), '12': ('3V3', '3V3'), '13': ('GND', 'GND'), '14': ('VBUS', 'VBUS'),
+    '8': ('D7/P1.09/RX', 'PWR_BTN'), '9': ('D8/P1.04/A6', 'NTC_SENSE'), '10': ('D9/P1.05', 'VSEL'),
+    '11': ('D10/P1.06/A4', 'ISNS'), '12': ('3V3', '3V3'), '13': ('GND', 'GND'), '14': ('VBUS', 'VBUS'),
     '15': ('D11/P3.00', None), '16': ('D12/P3.01', None), '17': ('D13/P3.02', None), '18': ('D14/P3.03', None),
     '19': ('D15/P3.04', None), '20': ('D16/P3.05', None), '21': ('D17/P3.06', None), '22': ('D18/P3.07', None),
     '23': ('D19/P0.00', None), '24': ('D20/P0.01', 'nFAULT'), '25': ('D21/P0.02', 'nSLEEP'), '26': ('D22/P0.03', None),
@@ -97,28 +103,70 @@ PARTS = [
      {'1': 'STATUS_LED', '2': 'LED_A'}, '0402WGF1001TCE'),
     ('D2', 'Device:LED', 'RED', 'LED0603', 'C2286', 0.0073, (330.2, 121.92),
      {'1': 'GND', '2': 'LED_A'}, 'KT-0603R'),
-    # --- 4.71 V boost from the cell (after the protection), on only while lit ----------------------------------------
-    ('U2', 'string-light-driver:TPS61023', 'TPS61023DRLR', 'SOT563', 'C919459', 0.2154, (60.96, 190.5),
-     {'3': 'BAT_P', '2': 'BOOST_EN', '5': 'BST_SW', '6': 'VM', '1': 'BST_FB', '4': 'GND'}, 'TPS61023DRLR'),
-    ('L1', 'Device:L', '1uH 2.5A', 'L3015', 'C167743', 0.0376, (40.64, 175.26),
-     {'1': 'BAT_P', '2': 'BST_SW'}, 'FNR3015S1R0MT'),
-    # VM = 0.595 x (1 + 470k/68k) = 4.71 V (VREF 580-610 mV: 4.59-4.83 V): a fresh 3xAA pack
-    ('R11', 'Device:R', '470k', 'R0402', 'C25790', 0.0012, (86.36, 182.88),
-     {'1': 'VM', '2': 'BST_FB'}, '0402WGF4703TCE'),
-    ('R12', 'Device:R', '68k', 'R0402', 'C36871', 0.0012, (86.36, 203.2),
-     {'1': 'BST_FB', '2': 'GND'}, '0402WGF6802TCE'),
-    ('R10', 'Device:R', '100k', 'R0402', 'C25741', 0.004, (40.64, 210.82),
+    # --- String-voltage boost: TPS61089 from BAT_P through a load switch (true off), 4.69 V or 6.27 V by SW3 ------------
+    ('Q3', 'Transistor_FET:Q_PMOS_GSD', 'AO3401A', 'SOT23', 'C15127', 0.0648, (25.4, 160.02),
+     {'1': 'BST_G', '2': 'BAT_P', '3': 'BST_SUP'}, 'AO3401A'),
+    # boost input current sense for the firmware fuel gauge (the strings bypass the nPM1300's battery sense):
+    # 20 mOhm x INA180A3 (100 V/V) = 2 V/A on D10/A4; powered from the switched rail, so 0 uA when the lights are off
+    ('R20', 'Device:R', '20m 1% 0805', 'R0805', 'C22450687', 0.0451, (40.64, 160.02),
+     {'1': 'BST_SUP', '2': 'BOOST_IN'}, 'HoYLR0805-1/2W-20mR-1%'),
+    ('U8', 'Amplifier_Current:INA180A1', 'INA180A3IDBVR', 'SOT235', 'C122882', 0.1847, (40.64, 142.24),
+     {'3': 'BST_SUP', '4': 'BOOST_IN', '5': 'BST_SUP', '2': 'GND', '1': 'ISNS_RAW'}, 'INA180A3IDBVR'),
+    ('C16', 'Device:C', '100nF', 'C0402', 'C1525', 0.006, (55.88, 142.24),
+     {'1': 'BST_SUP', '2': 'GND'}, 'CL05B104KO5NNNC'),
+    ('R21', 'Device:R', '1k', 'R0402', 'C11702', 0.0011, (71.12, 142.24),
+     {'1': 'ISNS_RAW', '2': 'ISNS'}, '0402WGF1001TCE'),
+    ('C15', 'Device:C', '100nF', 'C0402', 'C1525', 0.006, (86.36, 142.24),
+     {'1': 'ISNS', '2': 'GND'}, 'CL05B104KO5NNNC'),
+    ('R19', 'Device:R', '1M', 'R0402', 'C26083', 0.0011, (25.4, 142.24),
+     {'1': 'BAT_P', '2': 'BST_G'}, '0402WGF1004TCE'),
+    ('Q4', 'Transistor_FET:Q_NMOS_GSD', '2N7002', 'SOT23', 'C8545', 0.0151, (10.16, 175.26),
+     {'1': 'BOOST_EN', '2': 'GND', '3': 'BST_G'}, '2N7002'),
+    ('U2', 'string-light-driver:TPS61089', 'TPS61089RNRR', 'RNR11', 'C165129', 0.6244, (66.04, 200.66),
+     {'9': 'BOOST_IN', '7': 'BOOST_EN', '1': 'BST_FSW', '8': 'BST_ILIM', '2': 'BST_VCC', '11': 'BST_SW',
+      '10': 'BST_BOOT', '6': 'VM', '3': 'BST_FB', '4': 'BST_COMP', '5': 'GND'}, 'TPS61089RNRR'),
+    ('L1', 'Device:L', '2.2uH 3.2A', 'L4030', 'C167869', 0.0435, (45.72, 182.88),
+     {'1': 'BOOST_IN', '2': 'BST_SW'}, 'FNR4030S2R2MT'),
+    ('C1', 'Device:C', '10uF 25V', 'C0805', 'C15850', 0.0773, (30.48, 200.66),
+     {'1': 'BOOST_IN', '2': 'GND'}, 'CL21A106KAYNNNE'),
+    # f_SW ~1 MHz: R_FREQ = 4 (1/f - 86 ns x VOUT/VIN) / 24 pF = 143k (VOUT 6.3 V, VIN 3.7 V)
+    ('R13', 'Device:R', '143k', 'R0402', 'C82292', 0.0011, (43.18, 215.9),
+     {'1': 'BST_FSW', '2': 'BST_SW'}, '0402WGF1433TCE'),
+    # peak current limit = 1 030 000 / R_ILIM = 3.1 A (inductor rated 3.2 A, 5.8 A sat)
+    ('R14', 'Device:R', '330k', 'R0402', 'C25778', 0.0013, (43.18, 228.6),
+     {'1': 'BST_ILIM', '2': 'GND'}, '0402WGF3303TCE'),
+    ('C10', 'Device:C', '4.7uF 16V', 'C0603', 'C19666', 0.0209, (30.48, 228.6),
+     {'1': 'BST_VCC', '2': 'GND'}, 'CL10A475KO8NNNC'),
+    ('C11', 'Device:C', '100nF', 'C0402', 'C1525', 0.006, (81.28, 175.26),
+     {'1': 'BST_BOOT', '2': 'BST_SW'}, 'CL05B104KO5NNNC'),
+    # loop compensation (TI eq. 17-19, fc ~15 kHz at 6.3 V / 0.6 A, 18 uF effective): 8.2k + 10 nF, 22 pF
+    ('R15', 'Device:R', '8.2k', 'R0402', 'C25924', 0.0012, (99.06, 220.98),
+     {'1': 'BST_COMP', '2': 'BST_RC'}, '0402WGF8201TCE'),
+    ('C12', 'Device:C', '10nF 50V', 'C0402', 'C15195', 0.0035, (99.06, 233.68),
+     {'1': 'BST_RC', '2': 'GND'}, 'CL05B103KB5NNNC'),
+    ('C13', 'Device:C', '22pF', 'C0402', 'C1555', 0.0019, (111.76, 233.68),
+     {'1': 'BST_COMP', '2': 'GND'}, '0402CG220J500NT'),
+    # VOUT = 1.212 V x (1 + R11 / (R12 || R16 when SW3 is ON)): OFF 4.69 V (3xAA), ON 6.27 V (4xAA)
+    ('R11', 'Device:R', '430k', 'R0402', 'C25786', 0.0016, (124.46, 190.5),
+     {'1': 'VM', '2': 'BST_FB'}, '0402WGF4303TCE'),
+    ('R12', 'Device:R', '150k', 'R0402', 'C25755', 0.0011, (124.46, 213.36),
+     {'1': 'BST_FB', '2': 'GND'}, '0402WGF1503TCE'),
+    ('R16', 'Device:R', '330k', 'R0402', 'C25778', 0.0013, (139.7, 213.36),
+     {'1': 'BST_FB', '2': 'VSEL'}, '0402WGF3303TCE'),
+    ('SW3', 'Switch:SW_DIP_x01', 'STRING V 4.7 / 6.3', 'DIP1', 'C3293141', 0.4769, (154.94, 223.52),
+     {'1': 'VSEL', '2': 'GND'}, 'KingTek DSHP01TSGER (1-pos recessed slide DIP, 1.27 mm)'),
+    ('R10', 'Device:R', '100k', 'R0402', 'C25741', 0.004, (10.16, 210.82),
      {'1': 'BOOST_EN', '2': 'GND'}, '0402WGF1003TCE'),
-    ('C1', 'Device:C', '10uF 25V', 'C0805', 'C15850', 0.0773, (25.4, 190.5),
-     {'1': 'BAT_P', '2': 'GND'}, 'CL21A106KAYNNNE'),
     ('C7', 'Device:C', '10uF 25V', 'C0805', 'C15850', 0.0773, (104.14, 190.5),
      {'1': 'VM', '2': 'GND'}, 'CL21A106KAYNNNE'),
-    ('C2', 'Device:C', '10uF 25V', 'C0805', 'C15850', 0.0773, (119.38, 190.5),
+    ('C2', 'Device:C', '10uF 25V', 'C0805', 'C15850', 0.0773, (111.76, 190.5),
+     {'1': 'VM', '2': 'GND'}, 'CL21A106KAYNNNE'),
+    ('C8', 'Device:C', '10uF 25V', 'C0805', 'C15850', 0.0773, (88.9, 190.5),
      {'1': 'VM', '2': 'GND'}, 'CL21A106KAYNNNE'),
     ('C3', 'Device:C', '100nF', 'C0402', 'C1525', 0.006, (134.62, 190.5),
      {'1': 'VM', '2': 'GND'}, 'CL05B104KO5NNNC'),
-    ('D4', 'Device:D_Zener', 'SMF5.0A', 'SOD123F', 'C19077497', 0.0284, (152.4, 190.5),
-     {'1': 'VM', '2': 'GND'}, 'SMF5.0A'),
+    ('D4', 'Device:D_Zener', 'SMF7.0A', 'SOD123F', 'C707468', 0.0323, (152.4, 190.5),
+     {'1': 'VM', '2': 'GND'}, 'SMF7.0A'),
     # --- DRV8833 + string terminals + string ESD ---------------------------------------------------------------------
     ('U1', 'Driver_Motor:DRV8833PWP', 'DRV8833PWPR', 'HTSSOP16', 'C50506', 0.6524, (215.9, 190.5),
      {'1': 'nSLEEP', '11': 'VCP', '3': 'AISEN', '6': 'BISEN', '16': 'AIN1', '15': 'AIN2', '9': 'BIN1',
@@ -138,18 +186,21 @@ PARTS = [
     # one 4-pole 2.54 mm rising-clamp screw terminal (Dinkle DB125 = Phoenix MPT 0,5 footprint), pin 1 at the top
     ('J4', 'Connector:Screw_Terminal_01x04', 'STRINGS B2 B1 A2 A1', 'TB254', 'C918122', 0.2803, (279.4, 190.5),
      {'1': 'BOUT2', '2': 'BOUT1', '3': 'AOUT2', '4': 'AOUT1'}, 'DB125-2.54-4P-GN-S'),
-    ('U5', 'Power_Protection:SRV05-4', 'SRV05-4', 'SOT236', 'C2972082', 0.0362, (243.84, 233.68),
-     {'1': 'AOUT1', '3': 'AOUT2', '4': 'BOUT1', '6': 'BOUT2', '5': 'VM', '2': 'GND'}, 'SRV05-4'),
+    ('D7', 'string-light-driver:BAV99S', 'BAV99S', 'SOT363', 'C68987', 0.0345, (231.14, 233.68),
+     {'3': 'AOUT1', '6': 'AOUT2', '2': 'VM', '5': 'VM', '1': 'GND', '4': 'GND'}, 'BAV99S'),
+    ('D8', 'string-light-driver:BAV99S', 'BAV99S', 'SOT363', 'C68987', 0.0345, (256.54, 233.68),
+     {'3': 'BOUT1', '6': 'BOUT2', '2': 'VM', '5': 'VM', '1': 'GND', '4': 'GND'}, 'BAV99S'),
 ] + [('TP%d' % i, 'Connector:TestPoint', lbl, 'TP1', '', None, (309.88 + 12.7 * ((i - 1) % 5), 165.1 + 17.78 * ((i - 1) // 5)),
       {'1': net}, 'PCB pad') for i, (net, lbl) in enumerate(
     [('VBUS', 'VBUS'), ('BAT_P', 'BAT'), ('3V3', '3V3'), ('VM', 'VM'), ('GND', 'GND'),
      ('SWDIO', 'SWDIO'), ('SWCLK', 'SWCLK'), ('nRESET', 'RST'), ('NTC_SENSE', 'NTC')], 1)] + [
     ('H1', 'Mechanical:MountingHole', 'M2', 'M2', '', None, (309.88, 220.98), {}, 'M2 hole'),
     ('H2', 'Mechanical:MountingHole', 'M2', 'M2', '', None, (325.12, 220.98), {}, 'M2 hole'),
+    ('H3', 'Mechanical:MountingHole', 'M2', 'M2', '', None, (340.36, 220.98), {}, 'M2 hole (bottom left, below the XIAO)'),
 ]
 
 # PWR_FLAGs: nets fed only through passive pins (connectors / FETs / fuse / module) or the DRV's own VINT regulator.
-FLAGS = [('GND', (25.4, 30.48)), ('VINT', (185.42, 215.9)), ('BAT_P', (167.64, 45.72)), ('3V3', (264.16, 40.64)),
+FLAGS = [('BST_SUP', (55.88, 129.54)), ('BOOST_IN', (71.12, 129.54)), ('GND', (25.4, 30.48)), ('VINT', (185.42, 215.9)), ('BAT_P', (167.64, 45.72)), ('3V3', (264.16, 40.64)),
          ('BAT_IN', (38.1, 30.48)), ('BAT_RP', (63.5, 30.48))]
 
 TEXTS = [
@@ -169,15 +220,18 @@ TEXTS = [
      '< 1 uA board + module); USB still wakes and charges. D1 lets firmware read the button on D7\n'
      '(internal pull-up; SHPHLD sits at VBAT, D1 reverse-biased when released).\n'
      'PAIR = SW2 on D0 (internal pull-up). Status LED red on D1.'),
-    ((20.32, 147.32), 'VM = 4.71 V BOOST FROM BAT_P, ON ONLY WHILE LIT. U2 TPS61023: VOUT = 0.595 x (1 + 470k/68k) = 4.71 V\n'
-     '(fresh 3xAA), true output disconnect when EN low (0.1 uA). BOOST_EN = D2 + R10 pull-down.\n'
-     'D4 SMF5.0A TVS on VM. VM = 0 V when off, so the TVS and string ESD draw nothing at idle.\n'
-     'The cell runs the strings directly (not through the nPM1300): firmware cuts the lights at 3.3 V (nPM1300 ADC).'),
+    ((20.32, 125.0), 'STRING VOLTAGE BOOST, ON ONLY WHILE LIT. Q3 (driven by Q4 from BOOST_EN) switches BAT_P to the boost, so VM = 0 V\n'
+     'and nothing on VM draws current when off. R20 20 mOhm + U8 INA180A3 (100 V/V) -> ISNS on D10/A4 = 2 V/A: the\n'
+     'firmware adds the string current to the nPM1300 fuel gauge (the module exposes no VSYS pin). U2 TPS61089, 1 MHz,\n'
+     '3.1 A peak limit. VOUT = 1.212 x (1 + 430k / R): SW3 OFF R = 150k -> 4.69 V (3xAA strings); SW3 ON R = 150k || 330k\n'
+     '-> 6.27 V (4xAA strings). SW3 also tells the firmware (D9 low = ON when read with the pull-up, lights off).\n'
+     'ONE boost feeds BOTH outputs: both strings must be the same type. D4 SMF7.0A on VM; caps 25 V.'),
     ((165.1, 147.32), 'DRV8833: VM 10 uF + 100 nF, VCP 10 nF to VM, VINT 2.2 uF. xISEN -> R17/R18 0R68 to GND: chopping\n'
      'at 200 mV / 0.68R = 294 mA per bridge (235-353 mA). nSLEEP pulled down (R3). nFAULT open drain (D8 pull-up).\n'
-     'U5 SRV05-4 ESD on A1 A2 B1 B2. J4 = 4-pole 2.54 mm screw terminal, top to bottom B2 B1 A2 A1.\n'
+     'D7/D8 BAV99S clamp A1 A2 B1 B2 to VM / GND (SRV05-4 would conduct at 6.3 V). J4 = 4-pole 2.54 mm screw\n'
+     'terminal, top to bottom B2 B1 A2 A1. BOTH OUTPUTS: SAME STRING TYPE.\n'
      '2-wire: A1+A2 or B1+B2. 3-wire: COM = A1, SETS = B1 + B2.'),
-    ((304.8, 152.4), 'TEST POINTS (bring-up, SWD) + 2x M2 HOLES (right end).'),
+    ((304.8, 152.4), 'TEST POINTS (bring-up, SWD) + 3x M2 HOLES (right corners, bottom left).'),
 ]
 
 # (ref dx, dy, value dx, dy, justify) per symbol, so text clears the pin labels
@@ -190,11 +244,11 @@ TEXTPOS = {
     'Connector_Generic:Conn_01x02': (0, -3.81, 0, 5.08, ''), 'Connector:Screw_Terminal_01x02': (0, -3.81, 0, 5.08, ''), 'Connector:Screw_Terminal_01x04': (0, -6.35, 0, 7.62, ''),
     'Switch:SW_Push': (0, -3.81, 0, 3.81, ''), 'Driver_Motor:DRV8833PWP': (-10.16, -19.05, 0, 21.59, ''),
     'power:PWR_FLAG': (0, -6.35, 0, -5.08, ''),
-    'string-light-driver:TPS61023': (2.54, -11.43, 8.89, 8.89, 'left'),
+    'string-light-driver:TPS61089': (2.54, -11.43, 8.89, 8.89, 'left'), 'string-light-driver:BAV99S': (0, -7.62, 0, 7.62, ''),
+    'Switch:SW_DIP_x01': (0, -3.81, 0, 3.81, ''), 'Amplifier_Current:INA180A1': (2.54, -6.35, 2.54, 6.35, 'left'), 'Transistor_FET:Q_NMOS_GSD': (6.35, -1.27, 6.35, 1.27, 'left'),
     'string-light-driver:XC61CC': (0, -7.62, 0, 7.62, ''),
     'string-light-driver:XIAO_nRF54LM20A': (0, -33.02, 0, 33.02, ''),
-    'Power_Protection:SRV05-4': (6.35, -10.16, 6.35, 10.16, 'left'),
-    'Connector:TestPoint': (0, -3.81, 0, 3.81, ''),
+        'Connector:TestPoint': (0, -3.81, 0, 3.81, ''),
     'Mechanical:MountingHole': (0, -3.81, 0, 3.81, ''),
 }
 
@@ -218,9 +272,20 @@ def _sym(name, ref, value, fp, desc, rect, pins):
 
 
 def write_symbols():
-    """lib/string-light-driver.kicad_sym: TPS61023 (as v0.3), XC61CC detector, XIAO nRF54LM20A module (46 pads)."""
-    old = open(os.path.join(HERE, 'v0.3', 'lib', 'string-light-driver.kicad_sym')).read()
-    tps = '\t' + sexp.block(old, 'TPS61023') + '\n'
+    """lib/string-light-driver.kicad_sym: TPS61089, BAV99S, XC61CC detector, XIAO nRF54LM20A module (46 pads)."""
+    tps = _sym('TPS61089', 'U', 'TPS61089', FP['RNR11'], 'TI TPS61089 10 A synchronous boost, 2.7-12 V in, 4.5-12.6 V out, '
+               'VQFN-HR-11 2x2.5 mm', ((-7.62, 7.62), (7.62, -7.62)),
+               [_pin('power_in', -10.16, 5.08, 0, 'VIN', '9'), _pin('input', -10.16, 2.54, 0, 'EN', '7'),
+                _pin('passive', -10.16, 0, 0, 'FSW', '1'), _pin('passive', -10.16, -2.54, 0, 'ILIM', '8'),
+                _pin('passive', -10.16, -5.08, 0, 'VCC', '2'), _pin('passive', 0, 10.16, 270, 'SW', '11'),
+                _pin('passive', 2.54, 10.16, 270, 'BOOT', '10'), _pin('power_out', 10.16, 5.08, 180, 'VOUT', '6'),
+                _pin('input', 10.16, 0, 180, 'FB', '3'), _pin('passive', 10.16, -2.54, 180, 'COMP', '4'),
+                _pin('power_in', 0, -10.16, 90, 'GND', '5')])
+    bav = _sym('BAV99S', 'D', 'BAV99S', FP['SOT363'], 'Dual BAV99 (two series pairs), SOT-363: line pins 3 and 6, '
+               'anodes 1/4 to GND, cathodes 2/5 to the rail', ((-5.08, 5.08), (5.08, -5.08)),
+               [_pin('passive', -7.62, 2.54, 0, 'K1A2', '3'), _pin('passive', -7.62, -2.54, 0, 'K3A4', '6'),
+                _pin('passive', 7.62, 2.54, 180, 'K2', '2'), _pin('passive', 7.62, -2.54, 180, 'K4', '5'),
+                _pin('passive', -2.54, -7.62, 90, 'A1', '1'), _pin('passive', 2.54, -7.62, 90, 'A3', '4')])
     xc = _sym('XC61CC', 'U', 'XC61CC', FP['SOT23'], 'Torex XC61C CMOS-output voltage detector, active low, SOT-23 '
               '(1 VOUT, 2 VSS, 3 VIN)', ((-5.08, 5.08), (5.08, -5.08)),
               [_pin('power_in', -7.62, 2.54, 0, 'VIN', '3'), _pin('power_in', 0, -7.62, 90, 'VSS', '2'),
@@ -236,7 +301,7 @@ def write_symbols():
                 ((-15.24, 30.48), (15.24, -30.48)), pins)
     with open(os.path.join(HERE, 'lib', 'string-light-driver.kicad_sym'), 'w') as f:
         f.write('(kicad_symbol_lib\n\t(version 20241209)\n\t(generator "gen_sch.py")\n\t(generator_version "9.0")\n'
-                + tps + xc + xiao + ')\n')
+                + tps + bav + xc + xiao + ')\n')
 
 
 def lib_block(lib_id):

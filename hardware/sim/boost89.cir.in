@@ -1,0 +1,14 @@
+* TPS61089 behavioural boost (v0.4): DC output and efficiency vs battery, load and STRING V setting
+.include ../models.lib
+Vb vin 0 {VIN}
+Ven en 0 3.3
+Xbst vin en vm 0 BOOST89 VSET={VSET}
+C7 vm 0 20u
+Iload vm 0 {ILOAD}
+.control
+tran 10u 20m
+meas tran vout AVG v(vm) from=15m to=20m
+meas tran iin  AVG i(Vb) from=15m to=20m
+quit
+.endc
+.end
