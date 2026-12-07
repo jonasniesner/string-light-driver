@@ -1,6 +1,6 @@
 """Plain-English descriptions of every part and net on the v0.4 board, for gen_explorer.py.
 
-Sources: hardware/DESIGN.md, SPEC.md (sections 3-5) and EE-REVIEW-v0.4.md. Names follow the current silkscreen
+Sources: hardware/DESIGN.md, SPEC.md (sections 3-5) and AI-DESIGN-REVIEW-v0.4.md. Names follow the current silkscreen
 ("Light voltage" switch, "Lights" A and B, "shared wire"). gen_explorer.py warns about any reference or net on the
 board that is missing here, and about entries here that are no longer on the board.
 """
@@ -29,7 +29,7 @@ PARTS = {
     'Q5': (G_BAT, 'Polarity sense for Q1',
            'AO3400A N-channel MOSFET.',
            'Pulls Q1\'s gate low, turning Q1 on, only while the cell itself is positive (gate fed from the cell '
-           'through R23/R24). Fix from the EE review (P1): with the gate simply on GND, a USB-held battery rail could '
+           'through R23/R24). Fix from the AI design review (P1): with the gate simply on GND, a USB-held battery rail could '
            'turn Q1 on into a reversed cell.'),
     'R22': (G_BAT, 'Q1 hold-off resistor',
             '10 MΩ resistor from Q1\'s gate to its source.',
@@ -58,7 +58,7 @@ PARTS = {
     'F1': (G_BAT, 'Battery fuse (resettable)',
            '1206L200/6NR polymer PTC: 2 A hold, 3.5 A trip, 6 V.',
            'Limits a short on the battery side. It sits after the over-voltage switch, so it only ever sees one '
-           'cell. Raised from 1.5 A to 2 A hold in the EE review (P4) for the 1.4 A worst case plus the XIAO.'),
+           'cell. Raised from 1.5 A to 2 A hold in the AI design review (P4) for the 1.4 A worst case plus the XIAO.'),
     'C9': (G_BAT, 'Battery capacitor at the XIAO',
            '10 µF ceramic capacitor on the protected battery rail.',
            'Local reservoir right at the XIAO\'s BAT+ pad.'),
@@ -109,7 +109,7 @@ PARTS = {
             'Holds Q3 off whenever Q4 is off.'),
     'R25': (G_SW, 'Soft turn-on resistor',
             '100 kΩ resistor between Q4 and Q3\'s gate.',
-            'With C17 it ramps Q3 on over about 10 ms so the boost input capacitors charge gently (EE review B1).'),
+            'With C17 it ramps Q3 on over about 10 ms so the boost input capacitors charge gently (AI review B1).'),
     'C17': (G_SW, 'Soft turn-on capacitor',
             '100 nF capacitor from Q3\'s gate to the battery rail.',
             'Slows Q3\'s turn-on together with R25 (about 10 ms).'),
@@ -210,7 +210,7 @@ PARTS = {
     'R17': (G_DRV, 'Current-limit resistor (1 of 2)',
             '0.68 Ω 1 % 1206 0.5 W resistor on the shared ISEN node.',
             'With R18 in parallel (0.34 Ω) both bridges chop together at 588 mA combined, so 2-wire, parallel and '
-            '3-wire lights are all protected. 1206 0.5 W after the EE review (D3).'),
+            '3-wire lights are all protected. 1206 0.5 W after the AI design review (D3).'),
     'R18': (G_DRV, 'Current-limit resistor (2 of 2)',
             '0.68 Ω 1 % 1206 0.5 W resistor on the shared ISEN node.',
             'Parallel partner of R17: together they set the 588 mA combined current limit.'),

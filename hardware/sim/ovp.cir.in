@@ -3,7 +3,7 @@
 Vb src 0 PWL(0 0 1m 0 1.002m {VBAT})
 Rcell src batt 0.1
 XQ1 batt q1g rp PFET
-* Q1 gate follows the cell (EE review P1): Q5 on only with a correct cell; R22 holds Q1 off otherwise
+* Q1 gate follows the cell (AI review P1): Q5 on only with a correct cell; R22 holds Q1 off otherwise
 R22 rp q1g 10Meg
 XQ5 q1g q5g 0 NFET
 R23 batt q5g 1Meg

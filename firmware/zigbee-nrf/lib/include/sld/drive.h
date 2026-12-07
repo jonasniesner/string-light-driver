@@ -23,7 +23,7 @@ typedef struct {
 // The steps to switch the driver on or off on a board with these lines. Returns the number of steps (<= 4).
 int sld_drive_sequence(bool on, bool has_boost_en, bool has_bst_on, sld_seq_step_t out[4]);
 
-// ---- boost input current budget (<= 1.0 A, SPEC EE review P4) -------------------------------------------------------
+// ---- boost input current budget (<= 1.0 A, SPEC AI review P4) -------------------------------------------------------
 #define SLD_BUDGET_A      1.0f     // boost input current limit (A)
 #define SLD_CHOP_A        0.588f   // DRV8833 combined chop limit (one shared sense node, typical)
 #define SLD_BOOST_EFF     0.88f    // TPS61089 efficiency, worst case used for the static bound

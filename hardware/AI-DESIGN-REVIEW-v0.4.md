@@ -1,6 +1,14 @@
-# String Light Driver v0.4: independent EE review
+# String Light Driver v0.4: AI design review (unverified)
 
-Reviewer's stance: an experienced hardware product engineer reviewing someone else's design. I didn't take earlier
+> **This review was produced by an AI model acting as a reviewer, not by a qualified engineer. It has not been checked
+> by a human. Treat its findings as leads to verify, not conclusions.**
+>
+> It was written against an earlier state of v0.4 (square 58 x 36 mm layout, before the 4-layer strip). Several
+> findings have since been applied (P1, P4, B1/B2, D1-D3, V1: see `DESIGN.md` "Decisions"); others were not. Where
+> this file and `SPEC.md` disagree, `SPEC.md` describes the current board. Human review is what
+> [`review/README.md`](review/README.md) asks for.
+
+Prompted stance: the model was asked to act as an experienced hardware product engineer reviewing someone else's design. I didn't take earlier
 decisions as given. I reviewed the schematic and the architecture, not the copper (the board is being re-laid out on a
 ~58 x 36 mm battery-footprint outline). The source of truth was `hardware/gen_sch.py` on branch `v0.4-4layer` (commit
 cf9cf59 plus the uncommitted pin-map swap back to D2 = BOOST_EN, D21 = nSLEEP, BAV99S D7/D8 fitted, 4x M2), read

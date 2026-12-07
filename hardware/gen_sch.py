@@ -74,7 +74,7 @@ PARTS = [
      {'1': 'GND', '2': 'BAT_IN'}, 'JST B2B-PH-SM4-TB (vertical, top entry)'),
     ('Q1', 'Transistor_FET:Q_PMOS_GSD', 'AO3401A', 'SOT23', 'C15127', 0.0648, (48.26, 50.8),
      {'1': 'Q1_G', '3': 'BAT_IN', '2': 'BAT_RP'}, 'AO3401A'),
-    # Q1's gate follows the CELL's polarity (EE review P1): a correct cell turns Q5 on (gate from BAT_IN via R23), which
+    # Q1's gate follows the CELL's polarity (AI review P1): a correct cell turns Q5 on (gate from BAT_IN via R23), which
     # pulls Q1's gate low (10M/1M/10M: ~0.7 uA from a 3.7 V cell); reversed or missing cell -> Q5 off, R22 holds Q1 off, even with USB powering the board side
     ('Q5', 'Transistor_FET:Q_NMOS_GSD', 'AO3400A', 'SOT23', 'C20917', 0.0183, (30.48, 266.7),
      {'1': 'Q5_G', '2': 'GND', '3': 'Q1_G'}, 'AO3400A'),
@@ -133,7 +133,7 @@ PARTS = [
      {'1': 'BAT_P', '2': 'BST_G'}, '0402WGF1004TCE'),
     ('Q4', 'Transistor_FET:Q_NMOS_GSD', '2N7002', 'SOT23', 'C8545', 0.0151, (10.16, 175.26),
      {'1': 'BOOST_EN', '2': 'GND', '3': 'BST_GD'}, '2N7002'),
-    # Q3 soft turn-on (EE review B1): R25 x C17 = 10 ms gate ramp; turn-off through R19 (1M x 100 nF = 100 ms)
+    # Q3 soft turn-on (AI review B1): R25 x C17 = 10 ms gate ramp; turn-off through R19 (1M x 100 nF = 100 ms)
     ('R25', 'Device:R', '100k', 'R0402', 'C25741', 0.004, (114.3, 266.7),
      {'1': 'BST_GD', '2': 'BST_G'}, '0402WGF1003TCE'),
     ('C17', 'Device:C', '100nF', 'C0402', 'C1525', 0.006, (132.08, 266.7),
@@ -172,7 +172,7 @@ PARTS = [
      {'1': 'BST_FB', '2': 'GND'}, '0402WGF1503TCE'),
     ('R16', 'Device:R', '330k', 'R0402', 'C25778', 0.0013, (139.7, 213.36),
      {'1': 'BST_FB', '2': 'BST_SEL'}, '0402WGF3303TCE'),
-    # 2-pole DIP (EE review V1): pole 1 (pins 1-4) grounds R16 = 6.3 V; pole 2 (pins 2-3) is a separate contact read on
+    # 2-pole DIP (AI review V1): pole 1 (pins 1-4) grounds R16 = 6.3 V; pole 2 (pins 2-3) is a separate contact read on
     # D9, so no GPIO state can select 6.3 V and the switch can be read at any time
     ('SW3', 'Switch:SW_DIP_x02', 'STRING V 4.7 / 6.3', 'DIP2', 'C3293142', 0.4769, (154.94, 223.52),
      {'1': 'BST_SEL', '4': 'GND', '2': 'VSEL', '3': 'GND'}, 'KingTek DSHP02TSGER (2-pos recessed slide DIP, 1.27 mm)'),
@@ -193,7 +193,7 @@ PARTS = [
      {'1': 'nSLEEP', '11': 'VCP', '3': 'ISEN', '6': 'ISEN', '16': 'AIN1', '15': 'AIN2', '9': 'BIN1',
       '10': 'BIN2', '13': 'GND', '17': 'GND', '14': 'VINT', '12': 'VM', '8': 'nFAULT',
       '2': 'AOUT1', '4': 'AOUT2', '7': 'BOUT1', '5': 'BOUT2'}, 'DRV8833PWPR'),
-    # ONE shared sense node for both bridges (EE review D2): AISEN = BISEN -> R17 || R18 (0.34 R), so both bridges chop
+    # ONE shared sense node for both bridges (AI review D2): AISEN = BISEN -> R17 || R18 (0.34 R), so both bridges chop
     # together and the limit also holds in 3-wire mode: 200 mV (160-240) / 0.34R = 588 mA combined (466-714 mA)
     ('R17', 'Device:R', '0R68 1% 1206 500mW', 'R1206', 'C188074', 0.0101, (198.12, 228.6),
      {'1': 'ISEN', '2': 'GND'}, 'RL12FTNR680'),

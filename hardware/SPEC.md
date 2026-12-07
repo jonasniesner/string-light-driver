@@ -10,6 +10,12 @@ around the nRF54LM20A's on-module PMIC.
 Author: Darren Griffin, <https://github.com/mrdarrengriffin/string-light-driver>. Licence: CERN-OHL-P-2.0.
 Values marked **(est.)** are estimates, not measurements.
 
+**How this was made:** much of the design work (schematic generator, layout, simulations, firmware and this document)
+was done with AI assistance and has not yet been reviewed by a qualified human engineer; that is why outside review is
+wanted. Tags like "(AI review P1)" refer to the [AI design review (unverified)](AI-DESIGN-REVIEW-v0.4.md): an AI
+model acting as a reviewer, not checked by a human. Treat its findings as leads, not conclusions. Where to start and
+how to send feedback: [`review/README.md`](review/README.md).
+
 ![Top render](renders/board-top.png)
 
 ## 1. Purpose and requirements
@@ -65,7 +71,7 @@ overhangs by ~1.5 mm); its RF end with the IPEX4 antenna connector faces the res
 
 ### 3.1 Battery input (J3, Q1, U6, R1, C6, Q2, F1, C9)
 - **J3**: JST B2B-PH-SM4-TB (vertical top entry, C160352); pin 1 = −, pin 2 = + (silk). Same part as v0.3.
-- **Q1 AO3401A, reverse polarity, gate driven from the cell** (EE review P1): drain to the connector, source to
+- **Q1 AO3401A, reverse polarity, gate driven from the cell** (AI review P1): drain to the connector, source to
   BAT_RP. Its gate is pulled low by **Q5 AO3400A** only while the cell itself is the right way round (Q5's gate from
   BAT_IN through R23 1 MΩ, R24 10 MΩ to GND); otherwise **R22 10 MΩ** holds Q1's gate at its source. A correct cell
   enhances Q1 (Vgs ≈ −Vcell, ~60 mΩ, conducts the charge current backwards too). A reversed or missing cell leaves Q1
@@ -83,7 +89,7 @@ overhangs by ~1.5 mm); its RF end with the IPEX4 antenna connector faces the res
     after ~45 ms; inrush into 32 µF ≤ 73 mA (sim).
   - Quiescent: U6 0.7 µA typ. In the blocked state the pack sees only U6 (sim 0.57-0.78 µA).
   - Limits: U6 is rated to 10 V; a 3S pack (12.6 V) is out of scope and may destroy U6. Q1/Q2 Vgs max ±12 V.
-- **F1 1206L200/6NR PTC** (2 A hold, 3.5 A trip, 6 V, C19078715; was 1.5 A, EE review P4) after the OVP, so it never
+- **F1 1206L200/6NR PTC** (2 A hold, 3.5 A trip, 6 V, C19078715; was 1.5 A, AI review P4) after the OVP, so it never
   sees more than a 1S cell. Worst case: 6.3 V, both outputs at the trip, 3.0 V cell ≈ 1.4 A + XIAO; the firmware
   input budget is **≤ 1.0 A** (ISNS, section 9), so the PTC has ~2x margin at 25 °C and still > 1.3x when derated warm.
   Charge current flows through it too (≤ 0.5 A recommended).
@@ -143,7 +149,7 @@ press is the nPM1300's hardware reset (recovers a hung firmware).
 - Hardware, not firmware: a 3xAA string at 6.3 V draws ~3x its normal current (12 Ω built in, LEDs at 2.7-3.1 V).
   A setting in HA or a bad OTA must never be able to do that. The DIP defaults to OFF (4.7 V, safe for every 3xAA/2xAA
   string) and needs a pen to change.
-- **Pole 1** (pins 1-4) grounds R16 = 6.3 V. **Pole 2** (pins 2-3) is a separate contact from D9 to GND (EE review
+- **Pole 1** (pins 1-4) grounds R16 = 6.3 V. **Pole 2** (pins 2-3) is a separate contact from D9 to GND (AI review
   V1): the sense is galvanically separate from FB, so no GPIO state can select 6.3 V, there is no GPIO trace on the
   high-impedance FB node, and the firmware can read it at any time (pull-up on D9, low = ON), also while lit.
 - Both poles are flipped together by the slider pair; if a user sets only one, the firmware sees the mismatch only
@@ -151,7 +157,7 @@ press is the nPM1300's hardware reset (recovers a hung firmware).
 
 ### 3.5 String driver (U1 DRV8833, R17/R18, C4, C5, R3, U5, J4)
 - VM 4.71 V; VCP 10 nF to VM (C4), VINT 2.2 µF (C5), nSLEEP pulled down (R3, off through boot), nFAULT open drain.
-- **Current chopping on one shared sense node** (EE review D1-D3): AISEN and BISEN are one net (ISEN) to R17 ∥ R18
+- **Current chopping on one shared sense node** (AI review D1-D3): AISEN and BISEN are one net (ISEN) to R17 ∥ R18
   (2x 0.68 Ω 1 % **1206 0.5 W**, RL12FTNR680, C188074) = 0.34 Ω: I_trip = 200 mV (160-240) / 0.34 Ω = **588 mA combined
   (466-714 mA)**, 50 kHz cycle. Both bridges see the same voltage and chop together, so the sourcing high side always
   switches off: 2x 2-wire, parallel and **3-wire** strings are all protected (with separate sense resistors a 3-wire
@@ -391,10 +397,10 @@ Typical evening use (6 h, one string at 50 %): ~0.5 Ah/day, so a 2000 mAh cell l
 at 500 mA takes ~4-5 h.
 
 ## 9. Firmware behaviour that matters to the hardware
-- **Lights on** (EE review B1/B2): BOOST_EN (D2, load switch) high → wait 10 ms (Q3 ramps through R25/C17) →
+- **Lights on** (AI review B1/B2): BOOST_EN (D2, load switch) high → wait 10 ms (Q3 ramps through R25/C17) →
   BST_ON (D22/P0.03, TPS61089 EN) high → wait ≥ 8 ms (soft start) → nSLEEP high → wait 1 ms → PWM. **Off**: inputs
   low (coast) → nSLEEP low → BST_ON low → BOOST_EN low. Never PWM with nSLEEP low.
-- **Input current budget ≤ 1.0 A** (EE review P4): sample ISNS (D10, 2 V/A) every ≤ 100 ms while lit and scale the
+- **Input current budget ≤ 1.0 A** (AI review P4): sample ISNS (D10, 2 V/A) every ≤ 100 ms while lit and scale the
   drive down above 1.0 A (the shared 588 mA chop limit is fault protection, not the operating limit).
 - **STRING V**: D9 is SW3's separate sense pole: input with pull-up, low = 6.3 V, readable any time (poll ~1 Hz, also
   while lit). Firmware can no longer select the voltage. Show it in HA and apply the matching duty caps.
@@ -453,6 +459,10 @@ at 500 mA takes ~4-5 h.
 - B.Cu signal runs under the module and the GND return paths; the RF keep-out size.
 - Silkscreen clarity: polarity at J3, POWER/PAIR, terminal labels.
 - The string terminal choice (2.54 mm screw clamp vs push-in vs JST) for thin fairy-light wire.
+- SW3 (KingTek DSHP02TSGER): which side is ON against the KingTek drawing (the silk puts ON on the right; swap the
+  labels in `silk_pcb.py` if ON is on the pin-1 side), and KiCad's DSHP02TS land pattern against the drawing.
+- The six inner-layer (In2.Cu / L3, 0.5 oz) runs, in particular the BAT_P feed (0.6 mm, 0.4 mm for 2.6 mm) and BOUT2
+  (0.6 mm x 3.8 mm).
 
 ## 11. Files
 
@@ -466,5 +476,8 @@ at 500 mA takes ~4-5 h.
 | Renders + GLB | <https://github.com/mrdarrengriffin/string-light-driver/tree/main/hardware/renders> |
 | Design notes + sources | <https://github.com/mrdarrengriffin/string-light-driver/blob/main/hardware/DESIGN.md> |
 | Simulations | <https://github.com/mrdarrengriffin/string-light-driver/tree/main/hardware/sim> |
+| Reviewer entry point | <https://github.com/mrdarrengriffin/string-light-driver/blob/main/hardware/review/README.md> |
+| AI design review (unverified) | <https://github.com/mrdarrengriffin/string-light-driver/blob/main/hardware/AI-DESIGN-REVIEW-v0.4.md> |
+| Test plan | <https://github.com/mrdarrengriffin/string-light-driver/blob/main/hardware/TEST-PLAN.md> |
 | Generator scripts | `gen_sch.py`, `xiao_fp.py`, `build_pcb.py`, `finish_pcb.py`, `silk_pcb.py`, `export.sh` |
 | v0.3 (previous) | <https://github.com/mrdarrengriffin/string-light-driver/tree/main/hardware/v0.3> |

@@ -4,8 +4,9 @@ This plan is for Darren, who is new to electronics, and it uses only a small kit
 multimeter**, a **USB-C inline power meter** and a **9 V battery**. No bench power supply and no oscilloscope. Every
 step says what to connect, what to look at, what "good" looks like, and when to stop.
 
-Read [`EE-REVIEW-v0.4.md`](EE-REVIEW-v0.4.md) first. Some tests below check specific review findings, and they're
-marked like this: **(review P1)**.
+Read the [AI design review (unverified)](AI-DESIGN-REVIEW-v0.4.md) first: it was produced by an AI model, not a
+qualified engineer, and nobody has checked it, so its findings are leads to verify. Some tests below check specific
+findings from it, and they're marked like this: **(review P1)**.
 
 ## 0. Shopping list (UK, Dec 2026, typical prices incl. VAT)
 

@@ -84,26 +84,26 @@ JLCPCB) is unchanged in [`v0.3/`](v0.3/).
   4.35 V HV passes, every 2S pack (≥ 6.0 V) is blocked. C6 (gate-source) keeps Q2 off through the detector's 30 µs
   response on a 2S hot plug; R1·C6 = 100 ms soft start for 1S. Quiescent 0.7 µA (detector), 0 in the FETs. The
   detector is rated to 10 V: 3S (12.6 V) is out of scope. Simulated (sim/SIM.md, CI-checked).
-- **Reverse polarity: Q1, gate driven from the cell** (EE review P1): Q5 AO3400A pulls Q1's gate low only when BAT_IN is
+- **Reverse polarity: Q1, gate driven from the cell** (AI review P1): Q5 AO3400A pulls Q1's gate low only when BAT_IN is
   positive (R23 1M / R24 10M), R22 10M holds it off otherwise, so a reversed cell stays cut off even while USB powers
   the board side (v0.4's gate-to-GND Q1 turned on into it). Cost ~0.7 µA. Sim case "reversed + USB" in CI.
-- **PTC after the OVP: 2 A hold** (1206L200/6NR, 6 V, C19078715; was 1.5 A, EE review P4): it carries XIAO + charging +
+- **PTC after the OVP: 2 A hold** (1206L200/6NR, 6 V, C19078715; was 1.5 A, AI review P4): it carries XIAO + charging +
   boost and never sees 2S. Firmware input budget ≤ 1.0 A (ISNS).
 - **Boost from BAT_P (the protected cell node), not from VSYS** (the module doesn't expose VSYS). On USB the nPM1300
   charges the cell and the strings draw from the same node, so the lights need a cell present. The string current
   bypasses the nPM1300 battery current sense: the fuel gauge only sees the XIAO (open question 3). Firmware cuts the
-  lights at 3.3 V (nPM1300 VBAT ADC); cells **must have a protection PCM** (the TPS61023 runs down to 0.5 V).
+  lights at 3.3 V (nPM1300 VBAT ADC); cells **must have a protection PCM** (the TPS61089 keeps running down to its 2.7 V minimum input).
 - **Cell NTC on the carrier** (TH1 10 k + R2 10 k from P3.09, read on D8/A6): the module does not expose the
   nPM1300 NTC pin. Firmware powers the divider for a reading and disables charging outside 0-45 °C.
 - **String voltage: TPS61089 boost, 4.69 V or 6.27 V by SW3** (recessed **2-position** DIP KingTek DSHP02TSGER; OFF =
   3xAA strings, default; ON = 4xAA strings; one boost, so **both outputs must be the same string type**). Pole 1 grounds
-  R16 (sets 6.3 V); pole 2 is a separate contact read on D9 (EE review V1), so no GPIO state or OTA can put 6.3 V on a
+  R16 (sets 6.3 V); pole 2 is a separate contact read on D9 (AI review V1), so no GPIO state or OTA can put 6.3 V on a
   3xAA string and the FB node carries no GPIO trace. TPS61023 dropped (5.5 V max). SMF7.0A on VM (SMF5.0A would conduct
   at 6.3 V); **2x BAV99S steering-diode ESD on A1 A2 B1 B2** (to VM / GND; SRV05-4 has a 5 V clamp).
-- **One shared current-sense node** (EE review D2): AISEN = BISEN → 2x 0.68 Ω 1206 0.5 W in parallel = 588 mA combined
+- **One shared current-sense node** (AI review D2): AISEN = BISEN → 2x 0.68 Ω 1206 0.5 W in parallel = 588 mA combined
   trip (466-714 mA). Both bridges chop together, so 3-wire strings are protected too; the per-string limit is firmware.
 - **Boost load switch** Q3/Q4: the TPS61089 has no true disconnect; Q3 cuts its input when off, so VM = 0 V and the
-  board idles at ~1.6 µA. **Soft turn-on** (EE review B1): R25 100k + C17 100 nF ramp Q3's gate over ~10 ms; the
+  board idles at ~1.6 µA. **Soft turn-on** (AI review B1): R25 100k + C17 100 nF ramp Q3's gate over ~10 ms; the
   TPS61089 EN has **its own GPIO** (BST_ON on D22/P0.03, R26 pull-down), so firmware sequences load switch → 10 ms →
   EN → 8 ms → nSLEEP.
 - **Fuel gauge fix: boost input current sense** (20 mΩ + INA180A3 → D10/A4, 2 V/A, ±3-4 % ± 7.5 mA). The module
@@ -183,7 +183,7 @@ CI: `.github/workflows/hardware.yml` (ERC, DRC with parity, sims + assertions, f
   slide switch, PGOOD pull-up, charge LED + R, the two XIAO sockets, ALT+/- pads, the 3.5 mm KF350 strip (now a 2.54 mm
   4-pole screw terminal).
   **Added:** TPS61089 boost (4.7/6.3 V) + STRING V switch, boost load switch, current sense (INA180A3), BAV99S ESD, XC61CC detector + OVP FET + R/C, Q1 cell-polarity gate driver (Q5 + 3 R), Q3 soft start (R25/C17), 2 A battery PTC, POWER + PAIR buttons, D1, switched NTC divider.
-- **Idle, board only (XIAO excluded), estimate:** ~1.6 µA in every state with the lights off (U6 0.7 µA, Q1 gate bias ~0.7 µA, TPS61023
+- **Idle, board only (XIAO excluded), estimate:** ~1.6 µA in every state with the lights off (U6 0.7 µA, Q1 gate bias ~0.7 µA, TPS61089 (behind the Q3 load switch)
   shutdown ~0.1 µA, FET/diode/MLCC leakage ~0.1 µA; VM = 0 V so the DRV8833, TVS and ESD draw nothing; NTC divider
   unpowered). OFF (ship mode) total ≈ 1.9 µA with the XIAO's 0.33 µA.
 

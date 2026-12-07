@@ -1,5 +1,9 @@
 # String Light Driver: power and wiring review (2026-12-02)
 
+> **Archived.** This is a review of the **v0.2** carrier (which became v0.3), kept for history. It does not describe
+> v0.4: for the current board see [`../review/README.md`](../review/README.md) and [`../SPEC.md`](../SPEC.md). Like the
+> v0.4 review, it was written by an AI model, not a qualified engineer, and has not been checked by a human.
+
 A review of the v0.2 carrier (`DESIGN.md`, `sim/SIM.md`, `bom.csv`, schematic), written as the review a Seeed product team would give.
 
 **Status (2026-12-02): architecture C approved and implemented** in the KiCad project (still called v0.2 on the silkscreen; `DESIGN.md` describes it). All eleven changes below are in, plus: a reverse-polarity FET kept as Q1, SRV05-4 ESD on the four string terminals, the JP1 solder jumper (3V3 injection, closed by default) and the TP10/TP11 "ALT+/ALT−" pads for the BAT-pad fallback, and Seeed-style silkscreen. The bench test below was not done (no bench available): the design relies on Seeed's Expansion Board precedent, with JP1/TP10/TP11 as the way out. Sim results for the new power path are in `sim/SIM.md` (sections 1, 1a-1c). Layout: placed and DRC-clean for placement, but 11 nets are still unrouted (a Freerouting 2.1.0 session-export bug, `DESIGN.md` "DRC"), so no Gerbers yet.
