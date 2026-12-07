@@ -24,13 +24,33 @@ single-cell LiPo over USB-C with the XIAO's own nPM1300 PMIC (with a real fuel g
 I want to make battery-powered string lights (fairy lights) smart, so we can finally get rid of the headache of going
 round the house turning them all off, especially at Christmas.
 
+Every December the house fills up with them: on shelves, round mirrors, in jars, on the tree. They're cheap and they go
+anywhere because they run on batteries, but they're completely dumb. You forget to switch one off and the batteries are
+flat by the next evening. The battery box is tucked away behind something, so changing the mode means fishing it out
+and pressing a tiny button until you land on the one you want. Some have a timer, but it runs from whenever you happened
+to switch them on. Smart lights do exist, but they're mains or USB powered, or app-only gadgets that don't talk to the
+rest of the house.
+
+What I want is for the lights people already own to behave like any other light in Home Assistant:
+
+- on and off with the rest of the room, on a schedule, or when everyone goes to bed;
+- a proper auto-off, so a forgotten string never drains its batteries again;
+- the original effects (and more), brightness, and the battery level on a dashboard;
+- rechargeable over USB-C, at the same brightness as a fresh set of AAs;
+- local and private: Zigbee straight into Home Assistant, no cloud and no app.
+
+It's also a small step towards reusing what we already have rather than throwing out working lights to buy "smart" ones.
+
 I work for the [Open Home Foundation](https://www.openhomefoundation.org/), so I work in open source for a living. I
 already have a working prototype: a XIAO and a motor-driver breakout, hand-wired into a string light and running in
-Home Assistant. Now I want to take that prototype and make my first PCB: a proper, open-source board that people can
-buy to make their own string lights smart.
+Home Assistant. The first version ran ESPHome over Wi-Fi and the battery lasted days, which is what pushed it to a
+sleepy Zigbee device and, on a friend's advice, to Nordic's nRF54 with its own power-management chip. Now I want to take
+that prototype and make my first PCB: a proper, open-source board that people can build themselves or buy to make
+their own string lights smart.
 
-I'm not an electrical engineer. I'm learning as I go, and I use AI to help me with the design. That's exactly why I'm
-asking people who know this field to review and validate the work, so that what ships actually works and is safe.
+I'm not an electrical engineer. I'm learning as I go, and I use AI to help me with the design, the simulations and the
+firmware. That's exactly why I'm asking people who know this field to review and validate the work, so that what ships
+actually works and is safe. If that's you, [start here](hardware/review/README.md); every bit of feedback helps.
 
 ## Status
 - **v0.4 (nRF54LM20A):** designed, ERC/DRC clean, **not built**. Spec for review: [hardware/SPEC.md](hardware/SPEC.md)
