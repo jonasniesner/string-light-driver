@@ -31,7 +31,7 @@
 "R22,R24","10M","Resistor_SMD:R_0402_1005Metric","C26082","preferred","0402WGF1005TCE","2","0.0012","0.0012"
 "SW1","POWER (SHPHLD)","Button_Switch_SMD:SW_SPST_PTS810","C221895","expand","C&K PTS810SJG250SMTRLFS","1","0.3745","0.2681"
 "SW2","PAIR","Button_Switch_SMD:SW_SPST_PTS810","C221895","expand","C&K PTS810SJG250SMTRLFS","1","0.3745","0.2681"
-"SW3","STRING V 4.7 / 6.3","Button_Switch_SMD:SW_DIP_SPSTx02_Slide_KingTek_DSHP02TS_W7.62mm_P1.27mm","C3293142","expand","KingTek DSHP02TSGER (2-pos recessed slide DIP, 1.27 mm)","1","0.5128","0.3981"
+"SW3","LIGHT VOLTAGE 4.7 / 6.3","Button_Switch_SMD:SW_DIP_SPSTx02_Slide_KingTek_DSHP02TS_W7.62mm_P1.27mm","C3293142","expand","KingTek DSHP02TSGER (2-pos recessed slide DIP, 1.27 mm)","1","0.5128","0.3981"
 "TH1","10k B3380","Resistor_SMD:R_0402_1005Metric","C77131","expand","NCP15XH103F03RC","1","0.0158","0.0158"
 "U1","DRV8833PWPR","string-light-driver:HTSSOP-16-1EP_4.4x5mm_P0.65mm_EP2.46x5mm_Mask2.46x2.31mm","C50506","expand","DRV8833PWPR","1","1.5809","1.0780"
 "U2","TPS61089RNRR","string-light-driver:Texas_VQFN-RNR0011A-11_NoVia","C165129","expand","TPS61089RNRR","1","0.9764","0.6242"

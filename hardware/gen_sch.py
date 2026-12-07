@@ -174,7 +174,7 @@ PARTS = [
      {'1': 'BST_FB', '2': 'BST_SEL'}, '0402WGF3303TCE'),
     # 2-pole DIP (AI review V1): pole 1 (pins 1-4) grounds R16 = 6.3 V; pole 2 (pins 2-3) is a separate contact read on
     # D9, so no GPIO state can select 6.3 V and the switch can be read at any time
-    ('SW3', 'Switch:SW_DIP_x02', 'STRING V 4.7 / 6.3', 'DIP2', 'C3293142', 0.4769, (154.94, 223.52),
+    ('SW3', 'Switch:SW_DIP_x02', 'LIGHT VOLTAGE 4.7 / 6.3', 'DIP2', 'C3293142', 0.4769, (154.94, 223.52),
      {'1': 'BST_SEL', '4': 'GND', '2': 'VSEL', '3': 'GND'}, 'KingTek DSHP02TSGER (2-pos recessed slide DIP, 1.27 mm)'),
     ('R10', 'Device:R', '100k', 'R0402', 'C25741', 0.004, (10.16, 210.82),
      {'1': 'BOOST_EN', '2': 'GND'}, '0402WGF1003TCE'),
@@ -243,7 +243,7 @@ TEXTS = [
      '< 1 uA board + module); USB still wakes and charges. D1 lets firmware read the button on D7\n'
      '(internal pull-up; SHPHLD sits at VBAT, D1 reverse-biased when released).\n'
      'PAIR = SW2 on D0 (internal pull-up). Status LED red on D1.'),
-    ((20.32, 125.0), 'STRING VOLTAGE BOOST, ON ONLY WHILE LIT. Q3 (Q4 from BOOST_EN on D2, R25/C17 10 ms soft turn-on) switches BAT_P to\n'
+    ((20.32, 125.0), 'LIGHT VOLTAGE BOOST, ON ONLY WHILE LIT. Q3 (Q4 from BOOST_EN on D2, R25/C17 10 ms soft turn-on) switches BAT_P to\n'
      'the boost (EN = BST_ON on D22, its own GPIO), so VM = 0 V\n'
      'and nothing on VM draws current when off. R20 20 mOhm + U8 INA180A3 (100 V/V) -> ISNS on D10/A4 = 2 V/A: the\n'
      'firmware adds the string current to the nPM1300 fuel gauge (the module exposes no VSYS pin). U2 TPS61089, 1 MHz,\n'

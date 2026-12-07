@@ -13934,7 +13934,7 @@
 				)
 			)
 		)
-		(property "Value" "STRING V 4.7 / 6.3"
+		(property "Value" "LIGHT VOLTAGE 4.7 / 6.3"
 			(at 0 3.13 0)
 			(layer "F.Fab")
 			(uuid "2d46f353-e736-4fa9-b416-a7a5e3eda313")
