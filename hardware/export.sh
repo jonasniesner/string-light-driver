@@ -17,7 +17,7 @@ grep -E '^\*\* Found' drc.rpt || true
 if [ $CLEAN = 1 ]; then
   rm -f fab/gerbers/*
   kicad-cli pcb export gerbers -o fab/gerbers/ \
-    --layers F.Cu,B.Cu,F.Paste,B.Paste,F.Silkscreen,B.Silkscreen,F.Mask,B.Mask,Edge.Cuts \
+    --layers F.Cu,In1.Cu,In2.Cu,B.Cu,F.Paste,B.Paste,F.Silkscreen,B.Silkscreen,F.Mask,B.Mask,Edge.Cuts \
     --subtract-soldermask --use-drill-file-origin $B >/dev/null
   kicad-cli pcb export drill -o fab/gerbers/ --format excellon --excellon-units mm \
     --excellon-separate-th --drill-origin plot $B >/dev/null

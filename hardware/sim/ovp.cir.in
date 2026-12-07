@@ -2,7 +2,12 @@
 .include ../models.lib
 Vb src 0 PWL(0 0 1m 0 1.002m {VBAT})
 Rcell src batt 0.1
-XQ1 batt 0 rp PFET
+XQ1 batt q1g rp PFET
+* Q1 gate follows the cell (EE review P1): Q5 on only with a correct cell; R22 holds Q1 off otherwise
+R22 rp q1g 10Meg
+XQ5 q1g q5g 0 NFET
+R23 batt q5g 1Meg
+R24 q5g 0 10Meg
 XU6 rp det 0 XC61C
 R1 det g 1Meg
 C6 rp g 100n
@@ -12,6 +17,9 @@ C9 bp 0 10u
 * XIAO BAT pad (nPM1300 + module caps) + boost input cap, boost off; 1 mA XIAO load
 Cx bp 0 22u
 Rx bp 0 3.7k
+* USB present ({USB}=1): the nPM1300 charger holds the board side at 4.2 V through ~2 ohm (charge path)
+Vchg chg 0 4.2
+Rchg chg bp {RCHG}
 .control
 tran 5u 300m uic
 meas tran vmax MAX v(bp)

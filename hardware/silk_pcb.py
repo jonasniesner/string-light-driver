@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, 'string-light-driver.kicad_pcb')
 MINIMAL = '--minimal' in sys.argv
 OUT = os.path.join(HERE, 'string-light-driver.silk%s.kicad_pcb' % ('-minimal' if MINIMAL else ''))
-OX, OY, W, H = 100.0, 100.0, 54.0, 21.2
+OX, OY, W, H = 100.0, 100.0, 58.0, 36.0
 TITLE_FONT = 'Greybeard 11px'   # product name only; converted to polygons below
 MIN = 1.0                       # JLC min text height
 STD = 1.2                       # preferred label height
@@ -119,18 +119,20 @@ def bolt(x, y, h=1.5, side='F'):
 
 
 def top():
-    # v0.4 top: functional labels only (the XIAO covers the left end; legend, pin map and product name are on the back).
-    # battery: polarity under J3's pins (pin 1 - at x 26.6, pin 2 + at 28.6) + cell type
-    text('-', 26.6, 9.0, 1.5, just='center', bold=True)
-    text('+', 28.6, 9.0, 1.5, just='center', bold=True)
-    text('1S', 24.3, 9.0, MIN, just='center')
-    # buttons: label above each switch, between it and the parts above
-    text('POWER', 26.0, 17.1, MIN, just='center')
-    text('PAIR', 33.9, 17.1, MIN, just='center')
-    # string terminal (pins top to bottom B2 B1 A2 A1), labels in the band between the DRV8833 and the terminal body
-    for n, y in (('B2', 6.85), ('B1', 9.39), ('A2', 11.93), ('A1', 14.47)):
-        text(n, 45.7, y, MIN, just='center')
-    text('v0.4', 47.0, 1.1, MIN)
+    # v0.4 top: functional labels only (the XIAO covers the top-left; legend, rules and product name are on the back).
+    # battery: big polarity marks above J3's pins (pin 1 - at x 9.5, pin 2 + at 11.5) + cell type
+    text('-', 9.5, 23.75, 1.2, just='center', bold=True)
+    text('+', 11.5, 23.75, 1.2, just='center', bold=True)
+    text('1S', 6.6, 23.75, MIN, just='center')
+    # buttons: label left of each switch, vertical
+    text('POWER', 26.35, 33.6, MIN, just='center', rot=90)
+    text('PAIR', 33.25, 33.6, MIN, just='center', rot=90)
+    # STRING V switch (one boost, both outputs): OFF = 4.7 V (3xAA strings), ON = 6.3 V (4xAA strings)
+    text('V  OFF 4.7  ON 6.3', 44.5, 31.3, MIN, just='center')
+    # string terminal (pins top to bottom B2 B1 A2 A1), labels between the DRV8833 and the terminal body
+    for n, y in (('B2', 14.19), ('B1', 16.73), ('A2', 19.27), ('A1', 21.81)):
+        text(n, 49.7, y, MIN, just='center')
+    text('v0.4', 42.0, 1.3, MIN)
 
 
 # ---------------------------------------------------------------- bottom -------------------------------------------
@@ -147,23 +149,25 @@ def string_icon(x0, y0, wdt, side='B'):
 
 
 def bottom():
-    S = 'B'      # bottom VIEW coordinates: u = 54 - board x (terminal on the left, the XIAO's USB-C end on the right)
-    text('String Light Driver', 11.0, 2.3, 1.5, S, bold=True, face=TITLE_FONT)
-    string_icon(33.0, 1.0, 9.0)
-    text('XIAO nRF54LM20A CARRIER  v0.4', 11.0, 4.4, MIN, side=S)
-    text('github.com/mrdarrengriffin', 11.0, 5.9, MIN, side=S)
-    text('1S 3.7V LiPo ONLY  JST-PH 1=- 2=+', 11.0, 8.6, MIN, side=S)
-    text('2-WIRE: A1+A2 OR B1+B2', 8.6, 10.6, MIN, side=S)
-    text('3-WIRE: COM=A1  SETS=B1+B2', 8.6, 12.3, MIN, side=S)
-    # terminal map beside the THT pads (bottom view: pads at u 3.65)
-    for n, y in (('B2', 6.85), ('B1', 9.39), ('A2', 11.93), ('A1', 14.47)):
-        text(n, 5.3, y + (0.5 if n == 'B2' else 0), MIN, side=S)   # B2 dodges the BAT test pad
+    S = 'B'      # bottom VIEW coordinates: u = 58 - board x (terminal on the left, the XIAO's USB-C end on the right)
+    text('String Light Driver', 6.0, 3.8, 1.5, S, bold=True, face=TITLE_FONT)
+    string_icon(33.0, 2.6, 9.0)
+    text('XIAO nRF54LM20A CARRIER  v0.4', 6.0, 6.3, MIN, side=S)
+    text('github.com/mrdarrengriffin', 6.0, 7.9, MIN, side=S)
+    text('1S 3.7V LiPo ONLY  JST-PH 1=- 2=+', 7.5, 10.0, MIN, side=S)
+    text('2-WIRE: A1+A2 OR B1+B2', 7.5, 11.6, MIN, side=S)
+    text('3-WIRE: COM=A1  SETS=B1+B2', 7.5, 14.4, MIN, side=S)
+    text('BOTH OUTPUTS: SAME STRING TYPE', 7.5, 16.0, MIN, side=S)
+    text('STRING V: OFF 4.7 (3xAA)  ON 6.3 (4xAA)', 7.5, 17.6, MIN, side=S)
+    text('LIGHTS ONLY: NO POWER IN', 7.5, 19.2, MIN, side=S)
+    for n, y in (('B2', 14.19), ('B1', 16.73), ('A2', 19.27), ('A1', 21.81)):
+        text(n, 5.6, y, MIN, side=S)
     # test pads (bottom side), named by function
-    text('BAT', 6.0, 4.6, MIN, side=S)
-    text('VM', 21.4, 16.6, MIN, side=S)
-    text('NTC', 31.4, 7.3, MIN, side=S)
-    for n, x, y0, up in (('5V', 1.6, 3.4, True), ('3V3', 6.9, 3.4, True), ('CLK', 2.0, 7.0, False),
-                         ('GND', 4.4, 7.0, False), ('DIO', 2.0, 15.7, False), ('RST', 4.4, 15.7, False)):
+    text('VM', 19.0, 13.0, MIN, side=S)
+    text('BAT', 36.6, 21.3, MIN, side=S)
+    text('NTC', 45.1, 34.4, MIN, side=S)
+    for n, x, y0, up in (('5V', 1.6, 5.85, True), ('3V3', 6.9, 5.85, True), ('CLK', 2.0, 9.65, False),
+                         ('GND', 4.4, 9.65, False), ('DIO', 2.0, 18.35, False), ('RST', 4.4, 18.35, False)):
         u = W - x
         L = tw(n, MIN)
         yc = y0 - L / 2 if up else y0 + L / 2
@@ -175,7 +179,11 @@ STACKUP = '''(stackup
 	(layer "F.Paste" (type "Top Solder Paste"))
 	(layer "F.Mask" (type "Top Solder Mask") (color "Black") (thickness 0.01))
 	(layer "F.Cu" (type "copper") (thickness 0.035))
-	(layer "dielectric 1" (type "core") (thickness 1.51) (material "FR4") (epsilon_r 4.5) (loss_tangent 0.02))
+	(layer "dielectric 1" (type "prepreg") (thickness 0.2104) (material "7628") (epsilon_r 4.4) (loss_tangent 0.02))
+	(layer "In1.Cu" (type "copper") (thickness 0.0152))
+	(layer "dielectric 2" (type "core") (thickness 1.065) (material "FR4") (epsilon_r 4.6) (loss_tangent 0.02))
+	(layer "In2.Cu" (type "copper") (thickness 0.0152))
+	(layer "dielectric 3" (type "prepreg") (thickness 0.2104) (material "7628") (epsilon_r 4.4) (loss_tangent 0.02))
 	(layer "B.Cu" (type "copper") (thickness 0.035))
 	(layer "B.Mask" (type "Bottom Solder Mask") (color "Black") (thickness 0.01))
 	(layer "B.Paste" (type "Bottom Solder Paste"))

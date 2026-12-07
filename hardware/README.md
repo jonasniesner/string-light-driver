@@ -2,7 +2,7 @@
 
 | Version | Where | What |
 |---|---|---|
-| **v0.4** (current design, not yet ordered) | this folder | Seeed **XIAO nRF54LM20A soldered flat** (SMD castellated); its nPM1300 charges, makes 3V3 and gauges; 2S/over-voltage + reverse-polarity cut-off, ship-mode POWER button, PAIR button. 54 x 21.2 mm. |
+| **v0.4** (current design, not yet ordered) | this folder | Seeed **XIAO nRF54LM20A soldered flat** (SMD castellated); its nPM1300 charges, makes 3V3 and gauges; 2S/over-voltage + reverse-polarity cut-off, ship-mode POWER button, PAIR button, 4.7/6.3 V string boost. **58 x 36 mm, 4 layers, 4x M2** (stacks on a 60 x 38 mm cell). |
 | v0.3 (prototypes ordered from JLCPCB, 2026-12) | [`v0.3/`](v0.3/) | XIAO ESP32-C6 in sockets, BQ24072 charger + RT9080 LDO. 55 x 30 mm. Frozen: its scripts run from `v0.3/`. |
 
 v0.4 **board of record: `string-light-driver.silk.kicad_pcb`** (the plain `string-light-driver.kicad_pcb` is its routing
