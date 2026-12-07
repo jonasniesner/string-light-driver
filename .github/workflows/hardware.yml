@@ -1,6 +1,6 @@
 name: Hardware
 
-# v0.4 board (hardware/, 58 x 36 mm, 4 layers): ERC + DRC with schematic parity on the board of record, the ngspice
+# v0.4 board (hardware/, 60 x 24 mm strip, 4 layers): ERC + DRC with schematic parity on the board of record, the ngspice
 # sims with regression assertions (battery OVP: 1S passes, 2S + reversed blocked, reversed + USB blocked; boost 4.6-4.8 /
 # 6.1-6.5 V; DRV8833 shared current limit 588 mA), and the JLCPCB fab files (4-layer Gerbers incl. In1/In2, drill, BOM,
 # CPL) rebuilt as a workflow artifact. Fails on any ERC/DRC violation, sim regression or missing inner-layer Gerber.

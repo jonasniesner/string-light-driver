@@ -28,7 +28,7 @@ edit, no code change.
 
 **`diy` pins:** D0 (P1.00) = AIN1, PWM (pwm21 OUT0); D1 (P1.31) = AIN2, held low; D2 (P1.30) = EEP / nSLEEP.
 
-**`pcb-v0.4` pins** (`hardware/DESIGN.md` "Pin map", final 58 x 36 mm board): D0 = PAIR button, D1 = status LED,
+**`pcb-v0.4` pins** (`hardware/DESIGN.md` "Pin map", 60 x 24 mm strip; the pin map is the same as the 58 x 36 mm square): D0 = PAIR button, D1 = status LED,
 D2 = BOOST_EN (boost-input load switch), D3/D4 = AIN1/AIN2, D6/D5 = BIN1/BIN2 (pwm21 OUT0-3), D7 = POWER button
 sense, D8 (A6) = cell NTC, **D9 = STRING V switch sense** (pull-up, low = 6.3 V; an input only, so no firmware path can
 select 6.3 V: the switch's other pole sets the boost), **D10 (A4) = ISNS** (boost-input current, 2 V/A), D20 (P0.01) =

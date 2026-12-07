@@ -17,23 +17,20 @@ from build_pcb import PCB, OX, OY, W, H, RF_KEEPOUT, VM_ZONE, BOOST_IN_ZONE, _pi
 
 # explicit hand routes for what Freerouting's sessions left open (pcbnew waypoints): (net, layer, width, [points]);
 # FIX_VIAS: (net, (x, y)); RIP: router segments / vias to delete first, by end points (x, y)
-RIP = [
-    ('/NTC_EN', (7.94, 23.1), (7.94, 23.7)), ('/NTC_EN', (7.94, 23.7), (7.02, 24.62)),
-    ('/NTC_EN', (7.02, 24.62), (6.51, 24.62)), ('/NTC_EN', (6.51, 24.62), (6.15, 24.26)),
-    ('/NTC_EN', (10.65, 25.81), (7.94, 23.1)), ('/NTC_EN', (7.94, 23.1), None),
-]
+RIP = []
 FIXES = [
-    # BIN1 (D6): via just inside the XIAO edge above its pad (BIN2 wraps the pad on F.Cu), B.Cu lane y 19.4 to the DRV
-    ('/BIN1', 'F', 0.2, [(17.85, 20.6), (17.6, 19.6)]),
-    ('/BIN1', 'B', 0.2, [(17.6, 19.6), (17.8, 19.4), (37.8, 19.4), (38.48, 18.72)]),
-    # NTC_EN drops to F.Cu lower down, so BOOST_EN (D2) can leave its pad straight down
-    ('/NTC_EN', 'B', 0.2, [(6.15, 24.26), (6.15, 25.3)]),
-    ('/NTC_EN', 'F', 0.2, [(6.15, 25.3), (10.14, 25.3), (10.65, 25.81)]),
-    ('/BOOST_EN', 'F', 0.2, [(7.94, 21.5), (7.94, 23.3), (8.93, 24.29), (12.116, 24.289)]),
+    # AIN1: close the 0.6 mm gap between the B.Cu lane end and Freerouting's run into U1
+    ('/AIN1', 'B', 0.2, [(35.8, 18.1), (36.225, 17.675)]),
+    # D7 pin 5 (VM) to the VM via between its pins (fan-out found no spot of its own)
+    ('/VM', 'F', 0.3, [(53.45, 19.4), (54.8, 19.4)]),
 ]
-FIX_VIAS = [('/NTC_EN', (6.15, 25.3)), ('/BIN1', (17.6, 19.6))]
+FIX_VIAS = []
 # router vias to move (hole-to-hole), bridged on both outer layers: (net, from, to)
-VIA_MOVES = [('/VSEL', (28.959, 12.599), (29.15, 12.85))]
+VIA_MOVES = []
+# L3 runs Freerouting made for current-carrying nets: widen them (L3 is 0.5 oz): (net, width)
+WIDEN_L3 = [('/BAT_P', 0.6), ('/BOUT2', 0.6)]
+# split points on L3 runs (kept 0.4 mm from the segment start to here, next to the nFAULT via under the XIAO)
+SPLIT_L3 = [('/BAT_P', (15.62, 12.28), (17.46, 14.12))]
 CLR = 0.2          # via copper to other-net copper (rule 0.15 + margin)
 
 
@@ -87,7 +84,7 @@ def stitch(board, tracks, banned=(), pitch=PITCH):
         x = START
         while x < W - 1.0:
             edge = min(x, y, W - x, H - y) < 2.2
-            boost = 22.5 <= x <= 36.5 and 1.0 <= y <= 16.0 and not any(_pip(x, y, z) for z in (VM_ZONE, BOOST_IN_ZONE))
+            boost = 31.5 <= x <= 44.5 and 0.8 <= y <= 14.0 and not any(_pip(x, y, z) for z in (VM_ZONE, BOOST_IN_ZONE))
             ok = (edge or boost) and not (kx0 - 0.5 <= x <= kx1 + 0.5 and ky0 - 0.5 <= y <= ky1 + 0.5) and \
                 (round(x, 2), round(y, 2)) not in banned
             c = pt(x, y)
@@ -168,20 +165,44 @@ def main():
             v = pcbnew.PCB_VIA(board)
             v.SetPosition(pt(*p)); v.SetWidth(pcbnew.F_Cu, mm(0.6)); v.SetDrill(mm(0.3))
             v.SetNet(board.FindNet(net)); board.Add(v); tracks.append(v)
+    for net, a, cut in SPLIT_L3:
+        for t in list(tracks):
+            if t.GetClass() == 'PCB_TRACK' and t.GetLayer() == pcbnew.In2_Cu and t.GetNetname() == net and \
+                    (near(t.GetStart(), a) or near(t.GetEnd(), a)) and not (near(t.GetStart(), cut) or near(t.GetEnd(), cut)):
+                far = t.GetEnd() if near(t.GetStart(), a) else t.GetStart()
+                far = pcbnew.VECTOR2I(far.x, far.y)      # a copy: SWIG hands out the live member
+                t.SetStart(pt(*a)); t.SetEnd(pt(*cut))
+                u = pcbnew.PCB_TRACK(board); u.SetStart(pt(*cut)); u.SetEnd(far); u.SetWidth(t.GetWidth())
+                u.SetLayer(pcbnew.In2_Cu); u.SetNet(t.GetNet()); board.Add(u); tracks.append(u)
+                break
+    for t in tracks:
+        if t.GetClass() == 'PCB_TRACK' and any(t.GetNetname() == n and (near(t.GetStart(), a) or near(t.GetEnd(), a))
+                                               for n, a, _ in SPLIT_L3):
+            continue
+        for net, w in WIDEN_L3:
+            if t.GetClass() == 'PCB_TRACK' and t.GetLayer() == pcbnew.In2_Cu and t.GetNetname() == net:
+                t.SetWidth(mm(w))
     if '--no-stitch' not in sys.argv:
         stitch(board, tracks)
     pcbnew.ZONE_FILLER(board).Fill(board.Zones())
     pcbnew.SaveBoard(PCB, board)
     # second step, fresh process state: drop what DRC now flags as dangling (router stubs)
-    rpt = drc(PCB)
-    if '[track_dangling]' in rpt or '[via_dangling]' in rpt:
-        board = pcbnew.LoadBoard(PCB)
-        tracks = [t for t in board.GetTracks()]
-        remove_dangling(board, rpt, tracks)
-        pcbnew.ZONE_FILLER(board).Fill(board.Zones())
-        pcbnew.SaveBoard(PCB, board)
+    # (repeated: removing one stub can leave the next one of a chain dangling; reloads in a subprocess each time)
+    for _ in range(8):
+        rpt = drc(PCB)
+        if '[track_dangling]' not in rpt and '[via_dangling]' not in rpt:
+            break
+        subprocess.run([sys.executable, os.path.abspath(__file__), '--dangling-only'], check=True)
     print('saved', PCB)
 
 
+def dangling_only():
+    rpt = drc(PCB)
+    board = pcbnew.LoadBoard(PCB)
+    remove_dangling(board, rpt, [t for t in board.GetTracks()])
+    pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+    pcbnew.SaveBoard(PCB, board)
+
+
 if __name__ == '__main__':
-    main()
+    dangling_only() if '--dangling-only' in sys.argv else main()

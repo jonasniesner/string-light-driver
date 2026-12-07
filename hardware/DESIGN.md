@@ -1,10 +1,11 @@
 # String Light Driver PCB v0.4 (XIAO nRF54LM20A, soldered flat)
 
-**58.0 x 36.0 mm** (the footprint of the 60 x 38 x 8 mm 1S LiPo it stacks on), **4 layers** (JLC04161H-7628, 1.6 mm:
-L1 parts + signals, L2 solid GND, L3 VM / boost-input islands + GND, L4 signals + GND), black mask, **4x M2** (one per
-corner). A Seeed **XIAO nRF54LM20A is reflowed flat** in the top-left corner as a castellated SMD module (edge pads +
-underside pads), its **USB-C flush with the left edge** and its **RF/IPEX end facing the rest of the board** under an
-all-layer copper keep-out; the string terminal is on the right edge. Layout details and the layer stack:
+**60.0 x 24.0 mm strip** (inside the 60 x 38 x 8 mm 1S LiPo it stacks on), **4 layers** (JLC04161H-7628, 1.6 mm:
+L1 parts + signals, L2 solid GND, L3 VM / boost-input islands + a few slow GPIO runs + GND, L4 signals + GND), black
+mask, **3x M2** (both right corners + bottom left; the XIAO fills the left end). A Seeed **XIAO nRF54LM20A is reflowed
+flat** at the left end as a castellated SMD module (edge pads + underside pads), its **USB-C flush with the left
+edge** and its **RF/IPEX end facing the rest of the board** under an all-layer copper keep-out; the lights terminal is
+on the right edge. The 58 x 36 mm square layout of the same schematic is kept on branch `v0.4-square`. Layout details and the layer stack:
 [`SPEC.md`](SPEC.md) section 5. The XIAO's own **nPM1300** PMIC charges the cell, makes 3.3 V and is the fuel
 gauge, so v0.3's charger, LDO and battery divider are gone. The full review package (requirements, calculations,
 budgets, risks, what to check) is [`SPEC.md`](SPEC.md) / [`SPEC.pdf`](SPEC.pdf). v0.3 (the prototypes ordered from
@@ -51,19 +52,28 @@ JLCPCB) is unchanged in [`v0.3/`](v0.3/).
 ## Decisions
 - **Layout choice: v0.4 lives in `hardware/` (same file names as v0.3)**, so existing links to the files keep working;
   v0.3 is frozen in `v0.3/` (its scripts run there unchanged).
-- **Size: 58 x 36 mm, 4 layers.** The 2-layer strips (72 x 21.3, 54 x 21.2, 64 x 21.2/24.2) were too dense to route
-  cleanly once the 6.3 V boost, its load switch and current sense arrived. The board now matches the cell it stacks on
-  (60 x 38 mm, board ≤ 60 x 38), which leaves room for a textbook boost layout and 4 corner holes. 4 layers rather than
-  2: an unbroken GND plane right under the boost loop and the 1.4 A paths on L3 islands, for ≈ +US$1.1 per board at
-  5 boards and ≈ +US$0.30 at 100 (estimate, SPEC.md 5.1). The DRV8833 stays in HTSSOP-16.
+- **Size: 60 x 24 mm strip, 4 layers** (Darren prefers the strip look). The 2-layer strips (72 x 21.3, 54 x 21.2,
+  64 x 21.2/24.2) were too dense once the 6.3 V boost, its load switch and current sense arrived; v0.4 was first laid
+  out 58 x 36 mm on 4 layers (branch `v0.4-square`, the fallback) and then re-placed as this strip: the XIAO's 17.8 mm
+  height + 3 mm for the button band, length = the cell's 60 mm. 4 layers: an unbroken GND plane right under the boost
+  loop and the 1.4 A paths on L3 islands, for ≈ +US$1.1 per board at 5 boards and ≈ +US$0.30 at 100 (estimate,
+  SPEC.md 5.1). The DRV8833 stays in HTSSOP-16.
+- **3 holes, not 4.** A 4th M2 above the XIAO needs ~26.5 mm of height (3.9 mm courtyard beside an 18.9 mm module
+  courtyard); 3 holes (both right corners, bottom left under the XIAO) keep the strip at 24 mm. H4 left the schematic.
+- **Freerouting may use L3 outside the power islands.** On a 24 mm strip two signal layers ran out of room for the long
+  XIAO-to-driver GPIO runs; Freerouting gets In2.Cu as a third signal layer with the VM / BOOST_IN islands blocked, so
+  L2 stays a solid GND plane under everything. It used L3 for six short runs: nFAULT, SHPHLD, PWR_BTN, BST_G (all slow
+  GPIO/gate nodes), BOUT2 (3.8 mm, widened to 0.6 mm) and the BAT_P feed to the XIAO's BAT+ pad (0.6 mm, 0.4 mm for the
+  last 2.6 mm under the module; it carries the XIAO + charge current, ≤ 1 A).
 - **Antenna: keep-out, not a notch.** This XIAO has no chip/PCB antenna, only the IPEX4 connector for an external one,
   so nothing overhangs; a notch would only cut the board. Keep-out on all four layers (planes too) at x 17-23,
-  y 10.25-16.65 around the IPEX connector.
-- **Battery lead edge: left.** The cell's lead end lies under the left (USB) edge; its leads come up beside the left
-  edge below the XIAO into the vertical JST-PH J3 (bottom-left).
+  y 6.7-13.1 around the IPEX connector.
+- **Battery lead edge: top.** The vertical JST-PH J3 sits on the top edge right next to the XIAO's RF end (x 22-32):
+  the cell's lead comes up past the top long edge and plugs in from above (with the strip on one long side of the
+  38 mm cell, the other 14 mm of the cell are free for the lead to run along).
 - **XIAO soldered flat, our own footprint** (`xiao_fp.py`): Seeed's pad geometry, re-drawn; pad 46 trimmed 0.4 mm so it
   keeps 0.28 mm from the BAT+ and SAMD11 pads (Seeed's is 0.09-0.12 mm). The USB-C end is flush with the left edge (the
-  receptacle overhangs it by ~1.5 mm); an M2 hole sits above and below it (compact 3.8 mm courtyard, M2 heads ≤ 3.8 mm).
+  receptacle overhangs it by ~1.5 mm); one M2 hole sits below its USB end (compact 3.8 mm courtyard, M2 heads ≤ 3.8 mm).
 - **Power switch = nPM1300 ship mode.** SW1 pulls SHPHLD to GND: it wakes the PMIC from ship mode (and is the
   nPM1300's hard-reset button on a long press). Firmware enters ship mode (TWI task) after a 3 s hold, seen through
   D1 (1N4148WS, SHPHLD → D7 with the internal pull-up; SHPHLD sits at VBAT so D1 is reverse-biased when released).
@@ -109,6 +119,20 @@ JLCPCB) is unchanged in [`v0.3/`](v0.3/).
 - Buttons: C&K PTS810 (4.2 x 3.2 mm, JLC C221895, KiCad footprint SW_SPST_PTS810). The XIAO's own reset/user buttons and RGB LED are on its top face and stay
   usable; SW2 PAIR + the red status LED are for a case.
 
+## Silkscreen and naming (v0.4 strip)
+Plain words for a first-time user on the top, at each control; engineer labels small on the bottom.
+- **Top**: `USB-C` + bolt (charge / power) at the USB end; `BATTERY` / `3.7V LiPo ONLY` beside the socket with big
+  `-` `+` at its pins; `PAIR`, `POWER` beside the buttons; `LED` (status); `LIGHT VOLTAGE` with `3xAA` / `4xAA` over
+  the switch and `OFF` / `ON` at its ends; `LIGHTS` over the terminal and `B2 B1 A2 A1` at its pins.
+- **Bottom**: wordmark (Greybeard polygons), `v0.4`, the wiring guide next to the terminal (`2-wire: A1+A2 and B1+B2`,
+  `3-wire: shared wire A1, others B1 + B2`, `Same type of lights on A and B`), `LIGHT VOLTAGE (set both levers)`
+  `OFF = 3xAA lights  ON = 4xAA`, `BATTERY: 3.7V LiPo only, 1 cell`, `POWER: press = on, hold 3s = off`, a 9.9 mm QR
+  code to the repository (white silk background, black-mask modules, 2-module quiet zone), `CERN-OHL-P`, the credit,
+  and the test pads by function (5V 3V3 GND CLK DIO RST NTC BAT VM).
+- **Naming change for firmware / docs to follow**: the switch is **"Light voltage"** (was "STRING V" / "String
+  voltage"; HA entity `String voltage` → `Light voltage`, `String voltage mismatch` → `Light voltage mismatch`), the
+  outputs are **"Lights"** A and B, a 3-wire string's common is the **"shared wire"**. Not renamed in the firmware yet.
+
 ## Pin map (firmware must match)
 | XIAO | nRF54LM20A | Net | Use |
 |---|---|---|---|
@@ -121,7 +145,7 @@ JLCPCB) is unchanged in [`v0.3/`](v0.3/).
 | D6 | P1.08 | BIN1 | DRV8833 bridge B PWM |
 | D7 | P1.09 | PWR_BTN | POWER button sense via D1 (pull-up, low = pressed) |
 | D8 | P1.04 (A6) | NTC_SENSE | cell NTC divider (ADC) |
-| D9 | P1.05 | VSEL | STRING V switch, pole 2 (separate sense contact): pull-up, low = 6.3 V, read any time |
+| D9 | P1.05 | VSEL | LIGHT VOLTAGE switch (was STRING V), pole 2 (separate sense contact): pull-up, low = 6.3 V, read any time |
 | D10 | P1.06 (A4) | ISNS | boost input current, 2 V/A |
 | D20 (pad 24) | P0.01 | nFAULT | DRV8833 fault, open drain (pull-up) |
 | D21 (pad 25) | P0.02 | nSLEEP | DRV8833 enable, R3 100k pull-down |
@@ -138,11 +162,13 @@ D11-D18, D19, D23/D24, D26/D27, NFC: unused (P0.04/P0.05 = GRTC avoided).
 python3 xiao_fp.py && python3 xiao_standin.py      # XIAO footprint + generic 3D stand-in
 python3 prices.py                                  # (network) JLC prices -> prices.json
 python3 gen_sch.py && kicad-cli sch erc --severity-all string-light-driver.kicad_sch
-python3 build_pcb.py      # 4-layer board: place, pre-routes (boost loop, FB/COMP, kelvin), plane fan-out vias,
-                          # Freerouting on the signal nets (plane nets + pours stripped from the DSN), planes + pours
+python3 build_pcb.py      # 4-layer board: place, pre-routes (boost loop, FB/COMP, kelvin, the 4 DRV input lanes
+                          # under the XIAO), plane fan-out vias, Freerouting on the signal nets (plane nets + pours
+                          # stripped from the DSN; L3 usable outside the islands); import check: every net in the SES
 python3 build_pcb.py --second-pass   # (x2) Freerouting again on the routed board: finishes what a session dropped
-python3 finish_pcb.py     # hand waypoints for the last open nets (FIXES), via move, GND stitching (edge + boost), pours
-python3 silk_pcb.py       # -> string-light-driver.silk.kicad_pcb = BOARD OF RECORD (silk, black mask, wordmark polygons)
+python3 finish_pcb.py     # explicit fixes for the last opens (FIXES), L3 widening, GND stitching, pours, stub cleanup
+python3 silk_pcb.py       # -> string-light-driver.silk.kicad_pcb = BOARD OF RECORD (silk, black mask, wordmark + QR
+                          # polygons; needs the Greybeard font installed and `pip install segno`)
 ./export.sh               # DRC + parity, fab/ (Gerbers, drill, JLC BOM/CPL), renders/, GLB, schematic.pdf
 python3 sim/run_sims.py && python3 sim/check_sims.py
 ```
@@ -180,5 +206,7 @@ CI: `.github/workflows/hardware.yml` (ERC, DRC with parity, sims + assertions, f
 | 17 | SW3 DSHP02TSGER on KiCad's KingTek DSHP02TS footprint; LCSC gives no land dimensions | Low | Compare with the drawing / a part before ordering |
 | 18 | XC61C abs max VIN and "MR" pin-out not read from an official Torex PDF (LCSC: 0.7-10 V operating, so 8.4 V is inside) | Medium | Verify before ordering |
 | 19 | L1 Isat 5.8 A / 3.2 A rated (LCSC) vs ~1.8 A peak at 6.3 V / 600 mA from 3.0 V and 3.1 A ILIM | Low | OK on paper; measure at bring-up |
-| 13 | Compact M2 holes above/below the XIAO (3.8 mm courtyard) | Low | M2 screws with heads ≤ 3.8 mm (DIN 912 M2: 3.8 mm) |
+| 13 | Compact M2 hole below the XIAO's USB end (3.8 mm courtyard); only 3 holes | Low | M2 screws with heads ≤ 3.8 mm (DIN 912 M2: 3.8 mm) |
+| 20 | LIGHT VOLTAGE silk puts OFF on the left and ON on the right of SW3 (as the square board did); the DIP's ON side is not confirmed from the KingTek drawing | Medium | Check the DSHP02TS drawing / a part before ordering; swap the OFF/ON labels in `silk_pcb.py` if ON is on the pin-1 side |
+| 21 | Six slow GPIO / feed runs on L3 (0.5 oz) | Low | BAT_P feed 0.6 mm (0.4 mm for 2.6 mm), BOUT2 0.6 mm x 3.8 mm; the rest carry µA |
 | 14 | GND fan-out vias under the XIAO (tented) | Low | Keep tenting on both sides; they sit ≥ 0.2 mm from every carrier pad |
