@@ -1,4 +1,4 @@
-// Board layer (board.h). Pin maps: README.md "Boards", hardware/DESIGN.md "Pin map".
+// Board layer (board.h). Pin maps: README.md "Boards", hardware/v0.3/DESIGN.md "Pin map".
 #include "board.h"
 
 #include <math.h>

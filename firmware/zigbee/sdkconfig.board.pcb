@@ -1,4 +1,4 @@
-# Board: v0.3 carrier PCB (README "Boards", hardware/DESIGN.md "Pin map"). Layered on sdkconfig.defaults by build.sh.
+# Board: v0.3 carrier PCB (README "Boards", hardware/v0.3/DESIGN.md "Pin map"). Layered on sdkconfig.defaults by build.sh.
 CONFIG_SLD_BOARD_PCB=y
 # D6/D7 (GPIO16/17, UART0 TX/RX) are the status LED and BOOST_CTL on the PCB: console on the USB-Serial-JTAG only
 CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y

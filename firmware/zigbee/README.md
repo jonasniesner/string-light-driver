@@ -1,7 +1,7 @@
 # String lights: Zigbee firmware
 
-Zigbee firmware for the String Light Driver (Seeed XIAO ESP32-C6 + DRV8833). For the Seeed XIAO nRF54LM20A see
-`../zigbee-nrf/`. No Wi-Fi: it joins Home Assistant
+Zigbee firmware for the String Light Driver (Seeed XIAO ESP32-C6 + DRV8833): the hand-wired build and the v0.3 PCB.
+The current board (v0.4, Seeed XIAO nRF54LM20A) uses `../zigbee-nrf/`. No Wi-Fi: it joins Home Assistant
 through **ZHA** (or Zigbee2MQTT) as a standard dimmable light, no quirk needed. It is the low-power alternative to the
 ESPHome firmware in `../esphome/`.
 
@@ -17,14 +17,13 @@ One source, two builds (Kconfig "Board", picked by `build.sh <board>` through `s
 | Board | Hardware | Outputs | Model id / OTA image type |
 |---|---|---|---|
 | `diy` | Hand-wired XIAO ESP32-C6 + DRV8833 module (Pins below) | 1 string on A | `StringLights-C6` / 0x0F01 (as v1.x) |
-| `pcb` | The v0.3 carrier board (`hardware/DESIGN.md` "Pin map") | String A + B, or one 3-wire string | `StringLights-PCB` / 0x0F02 |
+| `pcb` | The v0.3 carrier board (`hardware/v0.3/DESIGN.md` "Pin map") | String A + B, or one 3-wire string | `StringLights-PCB` / 0x0F02 |
 
 Devices paired with firmware before 1.2.1 show the old model (`FairyLights-C6` / `FairyLights-PCB`) in ZHA until
 they are re-paired or reconfigured; OTA updates still reach them (same manufacturer code and image types).
 
 The image types differ so an OTA update never crosses boards. Ready-made images of both are on every
-[GitHub Release](https://github.com/mrdarrengriffin/string-light-driver/releases) and in the web flasher on the docs
-site.
+[GitHub Release](https://github.com/mrdarrengriffin/string-light-driver/releases).
 
 ## Toolchain
 ESP-IDF **v5.5.1** (`~/esp/esp-idf`, `install.sh esp32c6`, plus `tools/idf_tools.py install cmake ninja`) and
@@ -133,7 +132,7 @@ file version) and `project_version` in `../esphome/string-lights/common.yaml` (C
 |---|---|---|
 | Light (2nd) | ep 5: On/Off + Level Control | String B, or set 2 of a 3-wire string. Same fades / transitions |
 | Effect B (number) | ep 6: Analog Output, 0..24 | effect on output B (ep 2 = output A). Effect speed and auto-off are shared |
-| String A cells / String B cells (number) | ep 7 / ep 8: Analog Output, 1..3 step 1 | string type: **3** = 3xAA (100 %, default), **2** = 2xAA with no resistor (duty capped at 72 %: the 4.71 V boost would overdrive it; `hardware/sim/SIM.md` sections 4-5), **1** = resistorless CR2032 micro string (capped at 22 %: ~65 mA stock / 294 mA chopper limit) |
+| String A cells / String B cells (number) | ep 7 / ep 8: Analog Output, 1..3 step 1 | string type: **3** = 3xAA (100 %, default), **2** = 2xAA with no resistor (duty capped at 72 %: the 4.71 V boost would overdrive it; `hardware/v0.3/sim/SIM.md` sections 4-5), **1** = resistorless CR2032 micro string (capped at 22 %: ~65 mA stock / 294 mA chopper limit) |
 | Wiring (number) | ep 9: Analog Output, 0..2 | **0** = two 2-wire strings (A1/A2, B1/B2), **1** = one 3-wire string, common + (COM = A1, set 1 = B1, set 2 = B2; independent, full range), **2** = the same, common - (time-sliced, each set max 50 %) |
 | USB power (binary sensor) | ep 10: Binary Input | charger PGOOD: on = USB present |
 | Driver fault (binary sensor) | ep 11: Binary Input | DRV8833 nFAULT while the driver is awake (overcurrent / overtemperature) |
@@ -198,7 +197,7 @@ divider: the PCB adds 2 x 1 MOhm on D2. On a hand-wired unit, use the PCB build'
 | - | 15 | user LED, active LOW (pairing blink) |
 | BOOT | 9 | button: short = toggle, 5 s = factory reset |
 
-## Pins, `pcb` (v0.3, `hardware/DESIGN.md` "Pin map")
+## Pins, `pcb` (v0.3, `hardware/v0.3/DESIGN.md` "Pin map")
 | XIAO | GPIO | Use |
 |---|---|---|
 | D0 / D1 | 0 / 1 | AIN1 / AIN2 (string A, or COM of a 3-wire string), LEDC 4 kHz |

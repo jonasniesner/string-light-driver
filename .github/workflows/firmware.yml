@@ -2,8 +2,8 @@ name: Firmware
 
 # Builds every firmware for every board on every push / PR that touches them (ESP32-C6: Zigbee + ESPHome; XIAO
 # nRF54LM20A: Zigbee, with its ztest unit tests and twister build tests). A tag v* also publishes a GitHub
-# Release (images, Zigbee OTA files, SHA256SUMS, notes from CHANGELOG.md); the Docs workflow then puts that
-# release's images + ESP Web Tools manifests on the Pages site for the web flasher (firmware/tools/release.py).
+# Release (images, Zigbee OTA files, SHA256SUMS, notes from CHANGELOG.md). The web-flasher tree is still built as a
+# smoke test (firmware/tools/release.py), but the Docs workflow that published it to Pages is disabled (site off).
 on:
   push:
     branches: [main]

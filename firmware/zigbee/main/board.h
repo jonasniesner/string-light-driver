@@ -1,6 +1,6 @@
 // Board layer: pins, the DRV8833 (+ boost on the PCB), sensing. Two boards (Kconfig "Board", README "Boards"):
 //   diy  hand-wired XIAO ESP32-C6 + DRV8833 module: one 2-wire string on A (D0/D1), EEP on D2. 1 output.
-//   pcb  the v0.3 carrier (hardware/DESIGN.md "Pin map"): A on D0/D1, B on D4/D5, nSLEEP D3, VBAT_SENSE D2 (ADC, /2),
+//   pcb  the v0.3 carrier (hardware/v0.3/DESIGN.md "Pin map"): A on D0/D1, B on D4/D5, nSLEEP D3, VBAT_SENSE D2 (ADC, /2),
 //        STATUS LED D6, BOOST_CTL D7, nFAULT D8, SW_SENSE D9, USB_SENSE D10 (charger PGOOD). 2 outputs.
 #pragma once
 #include <stdbool.h>
@@ -25,7 +25,7 @@ typedef enum {
 
 // "AA cells" string profile (PCB, VM = 4.71 V): the duty cap per output. 3 = a 3xAA string (built-in resistor):
 // 100 % = stock new-battery brightness. 2 = a resistorless 2xAA string: capped so it runs near its stock current
-// (hardware/sim/SIM.md sections 4-5: ~103 mA at 3.0 V stock; 143 mA average at 100 % on the board's 294 mA limit).
+// (hardware/v0.3/sim/SIM.md sections 4-5: ~103 mA at 3.0 V stock; 143 mA average at 100 % on the board's 294 mA limit).
 #define BOARD_CAP_2XAA 0.72f
 // 1 = a resistorless CR2032 micro string (20 LEDs): ~65 mA stock on its coin cell, 294 mA chopper limit here -> 0.22
 #define BOARD_CAP_COIN 0.22f

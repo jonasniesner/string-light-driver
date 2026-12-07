@@ -1,4 +1,4 @@
-# Board: the String Light Driver PCB v0.3 (hardware/DESIGN.md "Pin map"). Not a device file: ../string-lights-pcb.yaml
+# Board: the String Light Driver PCB v0.3 (hardware/v0.3/DESIGN.md "Pin map"). Not a device file: ../string-lights-pcb.yaml
 # includes it with common.yaml.
 #   D0/D1 (GPIO0/1)  AIN1/AIN2  string A          D6 (GPIO16)  STATUS LED (red, active high)
 #   D2 (GPIO2)       VBAT_SENSE = cell / 2 (ADC)  D7 (GPIO17)  BOOST_CTL (high = 4.71 V boost on)

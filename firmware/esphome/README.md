@@ -1,14 +1,15 @@
 # String lights: ESPHome firmware
 
 Wi-Fi firmware for the string-light controller: Seeed XIAO ESP32-C6 + DRV8833 driving ordinary light strings, as
-lights in Home Assistant with 24 effects. Simple to set up; for battery life prefer the Zigbee firmware in
+lights in Home Assistant with 24 effects. For the hand-wired build and the v0.3 PCB; the current board (v0.4, XIAO
+nRF54LM20A) has no Wi-Fi and uses the Zigbee firmware in `../zigbee-nrf/`. Simple to set up; for battery life prefer the Zigbee firmware in
 `../zigbee/` (Wi-Fi keeps the C6 at tens of mA even with the lights off). Version **1.2.1** (`project.version`).
 
 ## Boards and ready-made images
 | File | Board | Lights |
 |---|---|---|
 | `string-lights-diy.yaml` | Hand-wired XIAO ESP32-C6 + DRV8833 module (Wiring below) | one string (`single` or `dual`) |
-| `string-lights-pcb.yaml` | The v0.3 PCB (`hardware/DESIGN.md` "Pin map") | String A + String B, or one 3-wire string |
+| `string-lights-pcb.yaml` | The v0.3 PCB (`hardware/v0.3/DESIGN.md` "Pin map") | String A + String B, or one 3-wire string |
 
 These two are **ready-made projects** (ESPHome `project` `mrdarrengriffin.string-light-driver`): CI builds them on
 every push and each [release](https://github.com/mrdarrengriffin/string-light-driver/releases) carries their
@@ -72,7 +73,7 @@ Seeed wiki. Note from the wiki: on battery the XIAO's 5V pin is dead, so VM must
   Tell them apart with a 3 V cell: if a set lights with + on the common wire, it's common +.
 - **String A type / String B type** (select): *3xAA* (default: 100 % on the 4.71 V boost = stock new-battery
   brightness), *2xAA* (a resistorless 2-cell string: duty capped at 72 %, which puts it near its stock ~100 mA;
-  `hardware/sim/SIM.md` sections 4-5) or *CR2032* (a resistorless coin-cell micro string: capped at 22 %, ~65 mA
+  `hardware/v0.3/sim/SIM.md` sections 4-5) or *CR2032* (a resistorless coin-cell micro string: capped at 22 %, ~65 mA
   stock against the 294 mA chopper limit).
 - **Battery voltage** (divider on D2, every 60 s) and **Battery** % (LiPo curve, 3.3 V = 0 %), **Low battery**,
   **USB power** (charger PGOOD), **Power switch**, **Driver fault** (DRV8833 nFAULT).

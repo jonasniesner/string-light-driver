@@ -1,4 +1,4 @@
-// String Light Driver PCB v0.3 (hardware/DESIGN.md): output routing, boost + DRV8833 sequencing, string profiles,
+// String Light Driver PCB v0.3 (hardware/v0.3/DESIGN.md): output routing, boost + DRV8833 sequencing, string profiles,
 // low-battery cap / cut-off. Used by board-pcb.yaml; the Zigbee firmware's board.c does the same in C.
 #pragma once
 #include <cmath>
@@ -20,7 +20,7 @@ enum Wiring {
 };
 
 // "2xAA" string profile: a resistorless 2xAA string on the 4.71 V boost, capped so it runs near its stock current
-// (hardware/sim/SIM.md sections 4-5: ~103 mA stock at 3.0 V; 143 mA average at 100 % on the 294 mA current limit).
+// (hardware/v0.3/sim/SIM.md sections 4-5: ~103 mA stock at 3.0 V; 143 mA average at 100 % on the 294 mA current limit).
 static constexpr float CAP_2XAA = 0.72f;
 // "CR2032" profile: a resistorless coin-cell micro string (20 LEDs in parallel). The coin cell's internal resistance
 // holds it at ~65 mA; on the 4.71 V boost it runs into the 294 mA limit, so 65 / 294 = 0.22 keeps it at stock.

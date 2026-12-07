@@ -6,7 +6,9 @@
 #include <stdint.h>
 
 #define SLD_GAMMA      2.8f    // same as the ESPHome build (gamma_correct: 2.8)
-// String types (PCB; the DRV8833 chops at its ISEN limit, ~294 mA per output, hardware/sim/SIM.md sections 4-5). The
+// String types (PCB). The caps were derived on v0.3, where each DRV8833 output chopped at ~294 mA
+// (hardware/v0.3/sim/SIM.md sections 4-5); v0.4 has one 588 mA trip shared by both outputs (hardware/sim/SIM.md 2),
+// so the CR2032 cap below is to be re-checked on v0.4 hardware (hardware/TEST-PLAN.md stage 11). The
 // cap is the duty that brings the average current back to the string's stock current on its own battery, on the
 // string's design rail (VM: the boost, 4.71 V, or 6.3 V with the PCB's light-voltage DIP switch):
 //   4 = 4xAA string (built-in resistor): 100 % on 6.3 V (4 fresh cells = 6.28 V). Design rail 6.3 V.
@@ -14,7 +16,7 @@
 //   2 = resistorless 2xAA string: ~103 mA stock at 3.0 V -> 143 mA average at 100 % on the PCB: cap 0.72.
 //   1 = resistorless CR2032 "micro" string (20 LEDs in parallel on copper wire): a fresh coin cell's ~15-20 ohm internal
 //       resistance holds it at ~65 mA (~3.2 mA per LED at ~2.9 V). Without that resistance the 4.71 V rail drives
-//       it to the 294 mA chopper limit, so 65 / 294 = 0.22 keeps the average at stock (peaks stay at the limit,
+//       it to v0.3's 294 mA chopper limit, so 65 / 294 = 0.22 keeps the average at stock (peaks stay at the limit,
 //       ~15 mA per LED, inside a micro LED's 20 mA rating).
 #define SLD_CAP_2XAA   0.72f
 #define SLD_CAP_COIN   0.22f

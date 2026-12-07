@@ -16,7 +16,7 @@ ZTEST(light, test_string_type_caps) {
 }
 
 ZTEST(light, test_coin_cell_cap_matches_stock_current) {
-  // 20-LED CR2032 micro string: ~65 mA stock; the 4.71 V rail drives it to the ~294 mA chopper limit
+  // 20-LED CR2032 micro string: ~65 mA stock; the 4.71 V rail drives it to the ~294 mA chopper limit (v0.3's)
   const float stock_ma = 65, limit_ma = 294;
   zassert_within(SLD_CAP_COIN, stock_ma / limit_ma, 0.01f);
   zassert_true(SLD_CAP_COIN >= 0.20f && SLD_CAP_COIN <= 0.25f);

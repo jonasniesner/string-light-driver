@@ -29,7 +29,7 @@ edit, no code change.
 **`diy` pins:** D0 (P1.00) = AIN1, PWM (pwm21 OUT0); D1 (P1.31) = AIN2, held low; D2 (P1.30) = EEP / nSLEEP.
 
 **`pcb-v0.4` pins** (`hardware/DESIGN.md` "Pin map", 60 x 24 mm strip; the pin map is the same as the 58 x 36 mm square): D0 = PAIR button, D1 = status LED,
-D2 = BOOST_EN (boost-input load switch), D3/D4 = AIN1/AIN2, D6/D5 = BIN1/BIN2 (pwm21 OUT0-3), D7 = POWER button
+D2 = BOOST_EN (boost-input load switch), D3/D4 = AIN1/AIN2, D6/D5 = BIN1/BIN2 (pwm21 OUT0-1 / OUT2-3), D7 = POWER button
 sense, D8 (A6) = cell NTC, **D9 = LIGHT VOLTAGE switch sense** (pull-up, low = 6.3 V; an input only, so no firmware path can
 select 6.3 V: the switch's other pole sets the boost), **D10 (A4) = ISNS** (boost-input current, 2 V/A), D20 (P0.01) =
 nFAULT, D21 (P0.02) = nSLEEP, **D22 (P0.03) = BST_ON** (TPS61089 enable, its own GPIO), D25 (P3.09) = NTC_EN. The
@@ -102,7 +102,7 @@ goes on with OpenOCD or pyOCD. Flashing rewrites the whole RRAM: **it forgets th
 - **Re-pair / factory reset:** hold the PAIR button (`diy`: the XIAO's user button) **5 s** (LED flickers): it
   leaves the network, forgets it and pairs again. **Short press** (< 1.5 s) toggles the light. Removing it in ZHA
   also resets it.
-- **POWER** (`pcb-v0.4`): hold **3 s** = off (nPM1300 ship mode, ~1.2 µA for the board); press it (or plug in USB)
+- **POWER** (`pcb-v0.4`): hold **3 s** = off (nPM1300 ship mode, ~1.9 µA in total, estimated: hardware/SPEC.md section 8); press it (or plug in USB)
   to start again (a cold boot: the network and settings are kept).
 - Zigbee2MQTT has no converter for it yet: the light works through Z2M's generic dimmable-light support; the
   Analog Outputs need an external converter.
@@ -155,7 +155,7 @@ lower rail it just runs dimmer.
 | 4 = 4xAA (resistor) | 6.3 V | 100 % (dim: mismatch) | 100 % |
 | 3 = 3xAA (resistor) | 4.7 V | 100 % | 53 % (mismatch) |
 | 2 = 2xAA (no resistor) | 4.7 V | 72 % | 38 % (mismatch) |
-| 1 = CR2032 micro string (no resistor) | 4.7 V | 22 % (~65 mA stock / 294 mA chopper limit) | 12 % (mismatch) |
+| 1 = CR2032 micro string (no resistor) | 4.7 V | 22 % (~65 mA stock / v0.3's 294 mA chopper limit; v0.4 has one 588 mA trip for both outputs: re-check at bring-up) | 12 % (mismatch) |
 Endpoints 1-4 match the ESP32-C6 build's layout. Settings persist (Zephyr settings, ZMS in the `storage` partition);
 the light always boots off and remembers its last brightness.
 
@@ -222,4 +222,4 @@ since 0x127F is Nordic's shared code). To release: bump `VERSION` (the OTA file 
 ## Untested
 Everything on hardware: pairing, sleepy polling, OTA through ZHA, the nPM1300 charger / fuel gauge readings, PWM on the
 DRV8833, the pcb-v0.4 pin map, ship mode (register write), the NTC charging window, the fault back-off, flashing via
-OpenOCD / pyOCD on the XIAO's debugger, dusk mode with a real panel. The DIP switch sense pin is still to come.
+OpenOCD / pyOCD on the XIAO's debugger, dusk mode with a real panel, the LIGHT VOLTAGE sense on D9, the ISNS current sense and the input-current budget.

@@ -5,7 +5,7 @@ menu "String lights (Zigbee)"
         default SLD_BOARD_DIY
         help
             diy: the hand-wired XIAO ESP32-C6 + DRV8833 module (one string on D0/D1, EEP on D2).
-            pcb: the v0.3 carrier board (two outputs, boost, battery / USB / switch sensing, status LED; hardware/DESIGN.md).
+            pcb: the v0.3 carrier board (two outputs, boost, battery / USB / switch sensing, status LED; hardware/v0.3/DESIGN.md).
             build.sh picks it with sdkconfig.board.<board>.
 
         config SLD_BOARD_DIY
