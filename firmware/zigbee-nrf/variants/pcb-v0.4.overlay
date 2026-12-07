@@ -1,16 +1,17 @@
 /* pcb-v0.4: the v0.4 carrier (XIAO nRF54LM20A reflowed flat). Pin map: hardware/DESIGN.md "Pin map".
  *   D0  (P1.00) PAIR button, pull-up, low = pressed     D5  (P1.07) BIN2   pwm21 OUT3
  *   D1  (P1.31) STATUS LED (red), active high           D6  (P1.08) BIN1   pwm21 OUT2
- *   D2  (P1.30) BOOST_EN, high = TPS61089 on            D7  (P1.09) POWER button sense, pull-up, low = pressed
+ *   D2  (P1.30) BOOST_EN = boost-input load switch Q3    D7  (P1.09) POWER button sense, pull-up, low = pressed
  *   D3  (P1.29) AIN1   pwm21 OUT0                       D8  (P1.04, A6 = SAADC AIN6) NTC_SENSE
  *   D4  (P1.03) AIN2   pwm21 OUT1                       D20 (P0.01) nFAULT, open drain, pull-up
  *   D21 (P0.02) nSLEEP                                  D25 (P3.09) NTC_EN, high only while reading
  *   D10 (P1.06, A4 = SAADC AIN4) ISNS: boost-input current, 2 V/A (20 mOhm x INA180A3), 0 V when the boost is off.
- * STRING V switch on D9 (P1.05): SW3 ON (6.3 V) ties D9 to GND; OFF leaves it on R16 (330k) to the boost FB node.
- * Read it ONLY with the lights off and the pull-up on just for the read (pull-up while lit with SW3 OFF drags FB
- * up and collapses VM; pull-up left on with SW3 ON costs ~250 uA). So it is not a plain rail-gpios input yet:
- * add `rail-gpios = <&gpio1 5 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;` once board.c reads it that way; until then the
- * firmware assumes 4.71 V (safe: the hardware sets the voltage, this only picks the duty caps).
+ *   D22 (P0.03) BST_ON = TPS61089 EN, its own GPIO (R26 pull-down). NOT driven by this firmware yet: the binding
+ *       has one boost-gpios. Needed sequence (hardware/SPEC.md section 9): BOOST_EN high -> 10 ms (Q3 soft turn-on)
+ *       -> BST_ON high -> >= 8 ms -> nSLEEP high; off in reverse. Until then the boost stays off on a v0.4 board.
+ * STRING V switch on D9 (P1.05): SW3's second pole, a separate contact to GND (ON = 6.3 V). It is no longer on the
+ * boost FB node, so it is a plain input that can be read any time, also while lit.
+ * Firmware input-current budget: <= 1.0 A on ISNS (2 A PTC; the shared 588 mA chop limit is fault protection only).
  * The XIAO's I2C (D4/D5), UART (D6/D7) and SPI (D8-D10) peripherals are turned off: their pads are ours. */
 #include <zephyr/dt-bindings/gpio/gpio.h>
 #include <zephyr/dt-bindings/adc/nrf-saadc.h>
@@ -28,6 +29,7 @@
 		fault-gpios = <&gpio0 1 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
 		pair-gpios = <&gpio1 0 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
 		power-gpios = <&gpio1 9 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		rail-gpios = <&gpio1 5 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
 		ntc-en-gpios = <&gpio3 9 GPIO_ACTIVE_HIGH>;
 		io-channels = <&adc 6>, <&adc 4>;
 		io-channel-names = "ntc", "isense";

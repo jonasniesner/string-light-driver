@@ -16,12 +16,16 @@ single-cell LiPo over USB-C with the XIAO's own nPM1300 PMIC (with a real fuel g
 *v0.4, KiCad render. Not made yet.*
 
 ## What's on it
-- **Seeed XIAO nRF54LM20A**, reflowed flat at the board edge (antenna clear of copper). Its **nPM1300** does LiPo
-  charging, 3.3 V and battery state of charge.
-- **TI TPS61023** boost to 4.71 V for the strings (a fresh 3xAA pack), switched off when the lights are off.
-- **TI DRV8833** for the strings, with a hardware current limit (~300 mA per output) and ESD protection on the terminals.
+- **58 x 36 mm, 4 layers, 4x M2 holes (one per corner)**: the size of the 60 x 38 mm 1S LiPo it stacks on.
+- **Seeed XIAO nRF54LM20A**, reflowed flat in the top-left corner, USB-C at the left edge, its IPEX antenna end under
+  an all-layer copper keep-out. Its **nPM1300** does LiPo charging, 3.3 V and battery state of charge.
+- **TI TPS61089** boost to 4.7 V (3xAA strings) or 6.3 V (4xAA strings), set by a recessed STRING V switch, switched off
+  (with a soft-start load switch) when the lights are off.
+- **TI DRV8833** for the strings, with a hardware current limit shared by both outputs (~590 mA total, so 3-wire
+  strings are protected too) and steering-diode ESD protection on the terminals.
   Works with 2-wire one-way, 2-wire two-way ("8-function") and 3-wire strings.
-- **Battery protection**: reverse-polarity FET, PTC fuse, and a cut-off that rejects 2S (7.4 V) packs. 1S 3.7 V LiPo only.
+- **Battery protection**: reverse-polarity FET driven from the cell (holds even with USB plugged in), 2 A PTC fuse,
+  and a cut-off that rejects 2S (7.4 V) packs. 1S 3.7 V LiPo only.
 - Power button (nPM1300 ship mode: near-zero drain when off, still charges on USB), pairing button, status LED.
 
 | Top | Bottom |
@@ -43,7 +47,7 @@ battery box and wire the string into the A1/A2 (and B1/B2) terminals. Set the st
 | Coin-cell micro strings | CR2032 | 2-wire, usually no resistor | Yes, with care | Use the "coin cell" string type (low cap). |
 | Solar string lights | small panel + NiMH cell | 2-wire | Yes (the string) | The LEDs are normal; for solar charging use a USB-C solar panel on the board's USB-C. |
 | 4xAA strips/strings (6 V), e.g. 3 m 90-LED strips | 4xAA | 2-wire (incl. anti-parallel 8-function) | Yes, set STRING V to 6.3 | v0.4 board: the STRING V switch sets 6.3 V for both outputs. |
-| Long sets over ~300 mA per output (200+ LEDs) | 4xAA or USB | 2-wire | Partly | The current limit caps them, so they run dimmer. |
+| Long sets over ~300 mA (200+ LEDs) | 4xAA or USB | 2-wire | Partly | Firmware caps the drive (1 A input budget, ~590 mA hardware limit for both outputs), so they run dimmer. |
 | Addressable "RGB IC" / "dream colour" | USB 5 V | 2-3 wire data | No | Needs a data signal, not a driver. |
 | 4-wire RGB strings | USB / adaptor | 4-wire | No | |
 | Mains connectable outdoor sets | 24-31 V transformer | 2-wire | No | Need a higher voltage than the board makes. |

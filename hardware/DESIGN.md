@@ -1,14 +1,17 @@
 # String Light Driver PCB v0.4 (XIAO nRF54LM20A, soldered flat)
 
-**64.0 x 21.2 mm**, 2 layers, 1.6 mm, black mask, 2x M2. A Seeed **XIAO nRF54LM20A is reflowed flat** onto the carrier
-as a castellated SMD module (edge pads + underside pads), its **USB-C on the left end** and its **RF/IPEX end facing
-the rest of the board** under a copper keep-out; the string terminal is on the right end. The XIAO's own **nPM1300** PMIC charges the cell, makes 3.3 V and is the fuel
+**58.0 x 36.0 mm** (the footprint of the 60 x 38 x 8 mm 1S LiPo it stacks on), **4 layers** (JLC04161H-7628, 1.6 mm:
+L1 parts + signals, L2 solid GND, L3 VM / boost-input islands + GND, L4 signals + GND), black mask, **4x M2** (one per
+corner). A Seeed **XIAO nRF54LM20A is reflowed flat** in the top-left corner as a castellated SMD module (edge pads +
+underside pads), its **USB-C flush with the left edge** and its **RF/IPEX end facing the rest of the board** under an
+all-layer copper keep-out; the string terminal is on the right edge. Layout details and the layer stack:
+[`SPEC.md`](SPEC.md) section 5. The XIAO's own **nPM1300** PMIC charges the cell, makes 3.3 V and is the fuel
 gauge, so v0.3's charger, LDO and battery divider are gone. The full review package (requirements, calculations,
 budgets, risks, what to check) is [`SPEC.md`](SPEC.md) / [`SPEC.pdf`](SPEC.pdf). v0.3 (the prototypes ordered from
 JLCPCB) is unchanged in [`v0.3/`](v0.3/).
 
 ```
- LiPo JST-PH ─► Q1 AO3401A ─BAT_RP─► Q2 AO3401A ─► F1 1.5 A PTC ─BAT_P─┬─► XIAO pad BAT+ (nPM1300 VBAT: charge, 3V3, gauge)
+ LiPo JST-PH ─► Q1 AO3401A ─BAT_RP─► Q2 AO3401A ─► F1 2 A PTC   ─BAT_P─┬─► XIAO pad BAT+ (nPM1300 VBAT: charge, 3V3, gauge)
  (1S only)      reverse pol.   │      2S/OVP cut-off                   │
                                └ U6 XC61CC4502 (4.5 V) ─R1/C6─► Q2 gate └─► Q3 ─ R20 ─► U2 TPS61089 4.69/6.27 V (SW3) ─VM─► U1 DRV8833
                                                                               D4 SMF7.0A               xISEN 0R68 (294 mA)
@@ -48,14 +51,19 @@ JLCPCB) is unchanged in [`v0.3/`](v0.3/).
 ## Decisions
 - **Layout choice: v0.4 lives in `hardware/` (same file names as v0.3)**, so existing links to the files keep working;
   v0.3 is frozen in `v0.3/` (its scripts run there unchanged).
-- **Size: 64 x 21.2 mm.** First pass 72 x 21.3 (3.5 mm strip, 5.1 mm buttons, 4 holes), then 54 x 21.2; the 4xAA
-  (6.3 V) boost with its load switch and current sense, the STRING V switch and 18 more parts took it to 64 mm. The
-  XIAO sets the height. The DRV8833
-  stays in HTSSOP-16 (the 4x4 QFN, C154936, is US$0.77 dearer and saves ~15 mm², not enough to reach 50 mm).
+- **Size: 58 x 36 mm, 4 layers.** The 2-layer strips (72 x 21.3, 54 x 21.2, 64 x 21.2/24.2) were too dense to route
+  cleanly once the 6.3 V boost, its load switch and current sense arrived. The board now matches the cell it stacks on
+  (60 x 38 mm, board ≤ 60 x 38), which leaves room for a textbook boost layout and 4 corner holes. 4 layers rather than
+  2: an unbroken GND plane right under the boost loop and the 1.4 A paths on L3 islands, for ≈ +US$1.1 per board at
+  5 boards and ≈ +US$0.30 at 100 (estimate, SPEC.md 5.1). The DRV8833 stays in HTSSOP-16.
+- **Antenna: keep-out, not a notch.** This XIAO has no chip/PCB antenna, only the IPEX4 connector for an external one,
+  so nothing overhangs; a notch would only cut the board. Keep-out on all four layers (planes too) at x 17-23,
+  y 10.25-16.65 around the IPEX connector.
+- **Battery lead edge: left.** The cell's lead end lies under the left (USB) edge; its leads come up beside the left
+  edge below the XIAO into the vertical JST-PH J3 (bottom-left).
 - **XIAO soldered flat, our own footprint** (`xiao_fp.py`): Seeed's pad geometry, re-drawn; pad 46 trimmed 0.4 mm so it
   keeps 0.28 mm from the BAT+ and SAMD11 pads (Seeed's is 0.09-0.12 mm). The USB-C end is flush with the left edge (the
-  receptacle overhangs it by ~1.5 mm); the module spans the full 21.2 mm height with 1.2 mm margins. Keep-out, both layers, no tracks/vias/pour: x 17-23, y 7.6-14.0 (around the
-  IPEX connector at x 19.4, 2 mm past the module edge so the cable leaves clear; SHPHLD/NFC pads outside it).
+  receptacle overhangs it by ~1.5 mm); an M2 hole sits above and below it (compact 3.8 mm courtyard, M2 heads ≤ 3.8 mm).
 - **Power switch = nPM1300 ship mode.** SW1 pulls SHPHLD to GND: it wakes the PMIC from ship mode (and is the
   nPM1300's hard-reset button on a long press). Firmware enters ship mode (TWI task) after a 3 s hold, seen through
   D1 (1N4148WS, SHPHLD → D7 with the internal pull-up; SHPHLD sits at VBAT so D1 is reverse-biased when released).
@@ -66,22 +74,28 @@ JLCPCB) is unchanged in [`v0.3/`](v0.3/).
   4.35 V HV passes, every 2S pack (≥ 6.0 V) is blocked. C6 (gate-source) keeps Q2 off through the detector's 30 µs
   response on a 2S hot plug; R1·C6 = 100 ms soft start for 1S. Quiescent 0.7 µA (detector), 0 in the FETs. The
   detector is rated to 10 V: 3S (12.6 V) is out of scope. Simulated (sim/SIM.md, CI-checked).
-- **Reverse polarity: Q1** as v0.3 (gate to GND, ideal-diode style, conducts charge current back too).
-- **PTC after the OVP** (1.5 A hold / 3 A trip, 1206L150): it carries XIAO + charging + boost (≤ ~0.9 A at 2x 294 mA)
-  and never sees 2S.
+- **Reverse polarity: Q1, gate driven from the cell** (EE review P1): Q5 AO3400A pulls Q1's gate low only when BAT_IN is
+  positive (R23 1M / R24 10M), R22 10M holds it off otherwise, so a reversed cell stays cut off even while USB powers
+  the board side (v0.4's gate-to-GND Q1 turned on into it). Cost ~0.7 µA. Sim case "reversed + USB" in CI.
+- **PTC after the OVP: 2 A hold** (1206L200/6NR, 6 V, C19078715; was 1.5 A, EE review P4): it carries XIAO + charging +
+  boost and never sees 2S. Firmware input budget ≤ 1.0 A (ISNS).
 - **Boost from BAT_P (the protected cell node), not from VSYS** (the module doesn't expose VSYS). On USB the nPM1300
   charges the cell and the strings draw from the same node, so the lights need a cell present. The string current
   bypasses the nPM1300 battery current sense: the fuel gauge only sees the XIAO (open question 3). Firmware cuts the
   lights at 3.3 V (nPM1300 VBAT ADC); cells **must have a protection PCM** (the TPS61023 runs down to 0.5 V).
 - **Cell NTC on the carrier** (TH1 10 k + R2 10 k from P3.09, read on D8/A6): the module does not expose the
   nPM1300 NTC pin. Firmware powers the divider for a reading and disables charging outside 0-45 °C.
-- **String voltage: TPS61089 boost, 4.69 V or 6.27 V by SW3** (recessed 1-position DIP; OFF = 3xAA strings, default;
-  ON = 4xAA strings; one boost, so **both outputs must be the same string type**). Hardware switch so no HA setting or
-  OTA can put 6.3 V on a 3xAA string. The firmware reads it on D9. TPS61023 dropped (5.5 V max). SMF7.0A on VM
-  (SMF5.0A would conduct at 6.3 V), 2x BAV99S output steering diodes (SRV05-4 has a 5 V clamp). DRV8833 with 0R68 ISEN
-  (294 mA) unchanged; the limit holds at 6.3 V (sim).
+- **String voltage: TPS61089 boost, 4.69 V or 6.27 V by SW3** (recessed **2-position** DIP KingTek DSHP02TSGER; OFF =
+  3xAA strings, default; ON = 4xAA strings; one boost, so **both outputs must be the same string type**). Pole 1 grounds
+  R16 (sets 6.3 V); pole 2 is a separate contact read on D9 (EE review V1), so no GPIO state or OTA can put 6.3 V on a
+  3xAA string and the FB node carries no GPIO trace. TPS61023 dropped (5.5 V max). SMF7.0A on VM (SMF5.0A would conduct
+  at 6.3 V); **2x BAV99S steering-diode ESD on A1 A2 B1 B2** (to VM / GND; SRV05-4 has a 5 V clamp).
+- **One shared current-sense node** (EE review D2): AISEN = BISEN → 2x 0.68 Ω 1206 0.5 W in parallel = 588 mA combined
+  trip (466-714 mA). Both bridges chop together, so 3-wire strings are protected too; the per-string limit is firmware.
 - **Boost load switch** Q3/Q4: the TPS61089 has no true disconnect; Q3 cuts its input when off, so VM = 0 V and the
-  board idles at ~1 µA.
+  board idles at ~1.6 µA. **Soft turn-on** (EE review B1): R25 100k + C17 100 nF ramp Q3's gate over ~10 ms; the
+  TPS61089 EN has **its own GPIO** (BST_ON on D22/P0.03, R26 pull-down), so firmware sequences load switch → 10 ms →
+  EN → 8 ms → nSLEEP.
 - **Fuel gauge fix: boost input current sense** (20 mΩ + INA180A3 → D10/A4, 2 V/A, ±3-4 % ± 7.5 mA). The module
   exposes no VSYS pin (Seeed netlist), and the 6.3 V worst case (~1.4 A) is at the nPM1300's typical battery-current
   limit anyway; the firmware adds the measured string charge to the gauge. Details: SPEC.md 3.7.
@@ -100,32 +114,34 @@ JLCPCB) is unchanged in [`v0.3/`](v0.3/).
 |---|---|---|---|
 | D0 | P1.00 | PAIR_BTN | PAIR button (pull-up, low = pressed) |
 | D1 | P1.31 | STATUS_LED | red LED (R7 1k), active high |
-| D2 | P1.30 | BOOST_EN | TPS61023 EN, R10 100k pull-down |
+| D2 | P1.30 | BOOST_EN | boost-input load switch Q3 (via Q4), R10 100k pull-down |
 | D3 | P1.29 | AIN1 | DRV8833 bridge A PWM |
 | D4 | P1.03 | AIN2 | DRV8833 bridge A PWM |
 | D5 | P1.07 | BIN2 | DRV8833 bridge B PWM |
 | D6 | P1.08 | BIN1 | DRV8833 bridge B PWM |
 | D7 | P1.09 | PWR_BTN | POWER button sense via D1 (pull-up, low = pressed) |
 | D8 | P1.04 (A6) | NTC_SENSE | cell NTC divider (ADC) |
-| D9 | P1.05 | VSEL | STRING V switch: read with the lights off, pull-up on only for the read; low = 6.3 V (a pull-up left on while lit would pull FB up and drop VM; safe direction) |
+| D9 | P1.05 | VSEL | STRING V switch, pole 2 (separate sense contact): pull-up, low = 6.3 V, read any time |
 | D10 | P1.06 (A4) | ISNS | boost input current, 2 V/A |
 | D20 (pad 24) | P0.01 | nFAULT | DRV8833 fault, open drain (pull-up) |
 | D21 (pad 25) | P0.02 | nSLEEP | DRV8833 enable, R3 100k pull-down |
+| D22 (pad 26) | P0.03 | BST_ON | TPS61089 EN, R26 100k pull-down (new: own GPIO) |
 | D25 (pad 29) | P3.09 | NTC_EN | NTC divider supply (high only while reading) |
 | SHPHLD (43) | nPM1300 | SHPHLD | POWER button (ship-mode wake) |
 | BAT+ (40) / GND | nPM1300 VBAT | BAT_P | protected cell |
 | SWDIO/SWCLK/nRESET (32-34) | | | bottom test pads (SWD) |
 
-D11-D18, D19, D22-D24, D26/D27, NFC: unused (P0.04/P0.05 = GRTC avoided).
+D11-D18, D19, D23/D24, D26/D27, NFC: unused (P0.04/P0.05 = GRTC avoided).
 
 ## Build
 ```
 python3 xiao_fp.py && python3 xiao_standin.py      # XIAO footprint + generic 3D stand-in
 python3 prices.py                                  # (network) JLC prices -> prices.json
 python3 gen_sch.py && kicad-cli sch erc --severity-all string-light-driver.kicad_sch
-python3 build_pcb.py      # place + explicit-waypoint pre-routes (PREROUTE) + Freerouting for the rest (kept only
-                          # if complete; the session is saved in route/) -> string-light-driver.kicad_pcb
-python3 finish_pcb.py     # R11/R12 swap, two hand routes (AOUT2 -> ESD, R11 VM), drop router stubs, GND stitching + island vias, pours (idempotent)
+python3 build_pcb.py      # 4-layer board: place, pre-routes (boost loop, FB/COMP, kelvin), plane fan-out vias,
+                          # Freerouting on the signal nets (plane nets + pours stripped from the DSN), planes + pours
+python3 build_pcb.py --second-pass   # (x2) Freerouting again on the routed board: finishes what a session dropped
+python3 finish_pcb.py     # hand waypoints for the last open nets (FIXES), via move, GND stitching (edge + boost), pours
 python3 silk_pcb.py       # -> string-light-driver.silk.kicad_pcb = BOARD OF RECORD (silk, black mask, wordmark polygons)
 ./export.sh               # DRC + parity, fab/ (Gerbers, drill, JLC BOM/CPL), renders/, GLB, schematic.pdf
 python3 sim/run_sims.py && python3 sim/check_sims.py
@@ -134,16 +150,16 @@ CI: `.github/workflows/hardware.yml` (ERC, DRC with parity, sims + assertions, f
 
 ## Results
 - ERC 0, **DRC 0 / 0 unconnected / 0 footprint errors with schematic parity** on the board of record.
-- 53 parts (52 placed by JLC + the XIAO) on 36 BOM lines; v0.3 had 47 JLC parts + a socketed XIAO.
-- **BOM (parts only)**: @5 boards US$5.78 + XIAO US$9.90 = **US$15.68**; @100 US$4.14 + XIAO = **US$14.04**.
+- 60 parts (59 placed by JLC + the XIAO) on 38 BOM lines; v0.3 had 47 JLC parts + a socketed XIAO.
+- **BOM (parts only)**: @5 boards US$5.79 + XIAO US$9.90 = **US$15.69**; @100 US$4.11 + XIAO = **US$14.01**.
   18 lines are JLC extended parts (one-off feeder fee each per order). PCB + assembly fees extra.
 - **Removed vs v0.3:** BQ24072 + ISET/ILIM/caps, RT9080 + caps, JP1, USB PTC, battery divider (R1/R2/C6), Q4/R8 +
   slide switch, PGOOD pull-up, charge LED + R, the two XIAO sockets, ALT+/- pads, the 3.5 mm KF350 strip (now a 2.54 mm
-  4-pole screw terminal), two of the four M2 holes.
-  **Added:** TPS61089 boost (4.7/6.3 V) + STRING V switch, boost load switch, current sense (INA180A3), BAV99S ESD, XC61CC detector + OVP FET + R/C, 1.5 A battery PTC, POWER + PAIR buttons, D1, switched NTC divider.
-- **Idle, board only (XIAO excluded), estimate:** ~0.9 µA in every state with the lights off (U6 0.7 µA, TPS61023
+  4-pole screw terminal).
+  **Added:** TPS61089 boost (4.7/6.3 V) + STRING V switch, boost load switch, current sense (INA180A3), BAV99S ESD, XC61CC detector + OVP FET + R/C, Q1 cell-polarity gate driver (Q5 + 3 R), Q3 soft start (R25/C17), 2 A battery PTC, POWER + PAIR buttons, D1, switched NTC divider.
+- **Idle, board only (XIAO excluded), estimate:** ~1.6 µA in every state with the lights off (U6 0.7 µA, Q1 gate bias ~0.7 µA, TPS61023
   shutdown ~0.1 µA, FET/diode/MLCC leakage ~0.1 µA; VM = 0 V so the DRV8833, TVS and ESD draw nothing; NTC divider
-  unpowered). OFF (ship mode) total ≈ 1.2 µA with the XIAO's 0.33 µA.
+  unpowered). OFF (ship mode) total ≈ 1.9 µA with the XIAO's 0.33 µA.
 
 ## Risks (review list)
 | # | Risk | Severity | Mitigation / check |
@@ -160,7 +176,9 @@ CI: `.github/workflows/hardware.yml` (ERC, DRC with parity, sims + assertions, f
 | 10 | Freerouting finished most signal routes (pre-routes cover the boost loop, BAT_P/VM mains, DRV escapes, SWD); two hand fixes | Low | DRC/parity clean; reviewers please look at the B.Cu runs under the XIAO |
 | 11 | P0/P3 pins for nSLEEP/nFAULT/NTC_EN | Low | Fine for GPIO; check the nRF54LM20A pin restrictions in the PS |
 | 15 | TPS61089 compensation calculated, not measured | Medium | Load-step test on the first board |
-| 16 | 6.3 V, both outputs at the limit, 3.0 V cell: ~1.4 A + XIAO ≈ PTC hold (1.5 A) | Medium | Firmware drive cap in 6.3 V mode |
-| 17 | SW3 footprint (Copal CHS-01B class) vs KingTek DSHP01TSGER | Medium | Check the drawing before ordering |
-| 13 | Only 2 M2 holes (right end): the XIAO fills the full height at the left end | Low | Case holds the left end by the module edge / USB-C cut-out |
-| 14 | GND stitching vias under the XIAO (tented) | Low | Keep tenting on both sides; they sit ≥ 0.2 mm from every carrier pad |
+| 16 | 6.3 V, both outputs at the trip, 3.0 V cell: ~1.4 A + XIAO | Low | 2 A PTC; firmware input budget ≤ 1.0 A (ISNS) |
+| 17 | SW3 DSHP02TSGER on KiCad's KingTek DSHP02TS footprint; LCSC gives no land dimensions | Low | Compare with the drawing / a part before ordering |
+| 18 | XC61C abs max VIN and "MR" pin-out not read from an official Torex PDF (LCSC: 0.7-10 V operating, so 8.4 V is inside) | Medium | Verify before ordering |
+| 19 | L1 Isat 5.8 A / 3.2 A rated (LCSC) vs ~1.8 A peak at 6.3 V / 600 mA from 3.0 V and 3.1 A ILIM | Low | OK on paper; measure at bring-up |
+| 13 | Compact M2 holes above/below the XIAO (3.8 mm courtyard) | Low | M2 screws with heads ≤ 3.8 mm (DIN 912 M2: 3.8 mm) |
+| 14 | GND fan-out vias under the XIAO (tented) | Low | Keep tenting on both sides; they sit ≥ 0.2 mm from every carrier pad |

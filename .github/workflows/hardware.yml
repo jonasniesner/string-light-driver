@@ -1,8 +1,9 @@
 name: Hardware
 
-# v0.4 board (hardware/): ERC + DRC with schematic parity on the board of record, the ngspice sims with regression
-# assertions (battery OVP: 1S passes, 2S + reversed blocked; boost 4.6-4.8 V; DRV8833 current limit ~294 mA), and the
-# JLCPCB fab files rebuilt as a workflow artifact. Fails on any ERC/DRC violation or sim regression.
+# v0.4 board (hardware/, 58 x 36 mm, 4 layers): ERC + DRC with schematic parity on the board of record, the ngspice
+# sims with regression assertions (battery OVP: 1S passes, 2S + reversed blocked, reversed + USB blocked; boost 4.6-4.8 /
+# 6.1-6.5 V; DRV8833 shared current limit 588 mA), and the JLCPCB fab files (4-layer Gerbers incl. In1/In2, drill, BOM,
+# CPL) rebuilt as a workflow artifact. Fails on any ERC/DRC violation, sim regression or missing inner-layer Gerber.
 on:
   push:
     branches: [main]
@@ -57,7 +58,9 @@ jobs:
           python3 sim/run_sims.py
           python3 sim/check_sims.py
       - name: Fab files (Gerbers, drill, JLC BOM + CPL)
-        run: FAB_ONLY=1 ./export.sh
+        run: |
+          FAB_ONLY=1 ./export.sh
+          ls fab/gerbers/ | grep -q 'In1_Cu' && ls fab/gerbers/ | grep -q 'In2_Cu'
       - uses: actions/upload-artifact@v4
         with:
           name: string-light-driver-v0.4-fab
