@@ -11,28 +11,43 @@ This is a small board built around the Seeed **XIAO nRF54LM20A**. It runs as a s
 single-cell LiPo over USB-C with the XIAO's own nPM1300 PMIC (with a real fuel gauge), and drives two 2-wire strings
 (or one 3-wire string) with a DRV8833 at the brightness of a fresh 3xAA pack.
 
+> **Reviewing the hardware? Start here: [hardware/review/README.md](hardware/review/README.md).** It lists what I'd
+> like checked, every file, and how to send feedback (there's a "Design review" issue template).
+>
+> I'm not an electrical engineer, and much of the design (schematic, layout, sims, firmware) was done with AI
+> assistance. None of it has had a qualified human review yet, which is why I'm asking for one. The
+> [AI design review](hardware/AI-DESIGN-REVIEW-v0.4.md) in the repo is an AI model's review, unverified by a human.
+
 <img src="hardware/renders/board-top.png" alt="Top of the v0.4 board: black solder mask, white labels, the XIAO nRF54LM20A soldered flat at the left, string terminals at the right" width="720">
 
 *v0.4, KiCad render. Not made yet.*
 
-## What's on it
-- **60 x 24 mm strip, 4 layers, 3x M2 holes** (both right corners + bottom left): fits on the 60 x 38 mm 1S LiPo it stacks on. The 58 x 36 mm square layout of the same circuit is on branch `v0.4-square`.
-- **Seeed XIAO nRF54LM20A**, reflowed flat in the top-left corner, USB-C at the left edge, its IPEX antenna end under
-  an all-layer copper keep-out. Its **nPM1300** does LiPo charging, 3.3 V and battery state of charge.
-- **TI TPS61089** boost to 4.7 V (3xAA strings) or 6.3 V (4xAA strings), set by a recessed LIGHT VOLTAGE switch (labelled 3xAA / 4xAA), switched off
-  (with a soft-start load switch) when the lights are off.
-- **TI DRV8833** for the strings, with a hardware current limit shared by both outputs (~590 mA total, so 3-wire
-  strings are protected too) and steering-diode ESD protection on the terminals.
-  Works with 2-wire one-way, 2-wire two-way ("8-function") and 3-wire strings.
-- **Battery protection**: reverse-polarity FET driven from the cell (holds even with USB plugged in), 2 A PTC fuse,
-  and a cut-off that rejects 2S (7.4 V) packs. 1S 3.7 V LiPo only.
-- Power button (nPM1300 ship mode: near-zero drain when off, still charges on USB), pairing button, status LED.
+## Status
+- **v0.4 (nRF54LM20A):** designed, ERC/DRC clean, **not built**. Spec for review: [hardware/SPEC.md](hardware/SPEC.md)
+  ([PDF](hardware/SPEC.pdf)).
+- **v0.3 (XIAO ESP32-C6 carrier):** prototypes ordered from JLCPCB, not yet tested. Files in [`hardware/v0.3/`](hardware/v0.3/).
+- **Hand-wired prototypes** (XIAO ESP32-C6 + DRV8833 breakout) work on both ESPHome and Zigbee.
+
+## What's on it (v0.4)
+- **60 x 24 mm strip, 4 layers, 3x M2 holes**: sits on the 60 x 38 mm 1S LiPo it runs from. (A 58 x 36 mm square
+  layout of the same circuit is on branch `v0.4-square`.)
+- **XIAO nRF54LM20A** reflowed flat, USB-C at the left edge, external antenna on its IPEX connector; its **nPM1300**
+  charges the LiPo, makes 3.3 V and reports state of charge.
+- **TI TPS61089** boost to 4.7 V (3xAA strings) or 6.3 V (4xAA strings), set by a recessed LIGHT VOLTAGE switch, behind
+  a soft-start load switch so it draws nothing when the lights are off.
+- **TI DRV8833** for the strings: polarity flipping for two-way "8-function" strings, one hardware current limit shared
+  by both outputs (~590 mA), steering-diode ESD on the terminals.
+- **Battery protection**: reverse-polarity FET driven from the cell (holds with USB plugged in), a cut-off that rejects
+  2S (7.4 V) packs, 2 A PTC. 1S 3.7 V LiPo only.
+- POWER button (nPM1300 ship mode: near-zero drain when off, still charges on USB), PAIR button, status LED.
 
 | Top | Bottom |
 |---|---|
 | <img src="hardware/renders/board-top.png" width="360" alt="Top"> | <img src="hardware/renders/board-bottom.png" width="360" alt="Bottom"> |
 
-## Compatible lights
+<details>
+<summary><b>Compatible lights</b></summary>
+
 Most battery string lights are a thin 2- or 3-wire copper string on 2xAA, 3xAA or 3xAAA. Both outputs must drive the
 same string type (one boost feeds both). You cut off the original
 battery box and wire the string into the A1/A2 (and B1/B2) terminals. Set the string type in Home Assistant.
@@ -55,25 +70,29 @@ battery box and wire the string into the A1/A2 (and B1/B2) terminals. Set the st
 Not sure what you have? Swap the two wires on the original battery box: if the string still lights (other LEDs), it's
 two-way; if it goes dark, it's one-way.
 
+</details>
+
 ## Firmware
-- **Zigbee for the nRF54LM20A** (`firmware/zigbee-nrf/`, nRF Connect SDK): dimmable light, 24 effects, auto-off,
-  identify, battery %, Zigbee OTA. Works with ZHA and Zigbee2MQTT. Optional dusk mode with a USB-C solar panel.
-- The earlier **ESP32-C6** builds (`firmware/zigbee/`, `firmware/esphome/`) are kept for the hand-wired prototype and the
-  v0.3 board.
+- **Zigbee for the nRF54LM20A** ([`firmware/zigbee-nrf/`](firmware/zigbee-nrf/), nRF Connect SDK): dimmable light,
+  24 effects, auto-off, identify, battery %, Zigbee OTA. Works with ZHA and Zigbee2MQTT. Not yet run on v0.4 hardware.
+- The earlier **ESP32-C6** builds ([`firmware/zigbee/`](firmware/zigbee/), [`firmware/esphome/`](firmware/esphome/))
+  are kept for the hand-wired prototype and the v0.3 board.
 
 Images are attached to each [release](https://github.com/mrdarrengriffin/string-light-driver/releases).
 
-## Status
-- **v0.4 (nRF54LM20A):** in design. Full spec for review: [hardware/SPEC.md](hardware/SPEC.md)
-  ([PDF](hardware/SPEC.pdf)).
-- **v0.3 (XIAO ESP32-C6 carrier):** prototypes ordered from JLCPCB, not yet tested. Files in `hardware/v0.3/`.
-- The hand-wired XIAO ESP32-C6 prototype works on both ESPHome and Zigbee.
-
 ## Layout
 ```
-hardware/          KiCad 9 project for v0.4, fab files, sims, SPEC.md; v0.3 in hardware/v0.3/
-firmware/          zigbee-nrf/ (nRF54LM20A), zigbee/ + esphome/ (ESP32-C6)
-case/              3D-printed cases (OpenSCAD)
+hardware/            v0.4: KiCad 9 project (generated by the Python scripts), SPEC, DESIGN, test plan
+  review/            start here for design review; interactive 3D viewer + PCB explorer
+  fab/               JLCPCB Gerbers, drill, BOM, CPL
+  sim/               ngspice simulations (run in CI)
+  renders/           KiCad renders + GLB
+  lib/               project-local symbols, footprints, 3D stand-in
+  tools/viewer/      generators for the review pages
+  v0.3/              previous board (XIAO ESP32-C6), frozen
+firmware/            zigbee-nrf/ (nRF54LM20A), zigbee/ + esphome/ (ESP32-C6)
+case/                3D-printed cases (OpenSCAD)
+docs/                source of the old docs site (not published)
 ```
 
 ## Licence

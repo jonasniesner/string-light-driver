@@ -1,0 +1,59 @@
+name: Design review
+description: A finding from reviewing the hardware (schematic, layout, parts, sims or docs).
+title: "[review] "
+labels: ["design review"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reviewing. Start page: `hardware/review/README.md`. One finding per issue is easiest to track,
+        but a list in one issue is fine too. Please name the board version (v0.4 unless you say otherwise).
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Battery input (reverse polarity, 2S cut-off, PTC)
+        - XIAO nRF54LM20A / nPM1300 (charging, ship mode, footprint)
+        - Boost (TPS61089, load switch, LIGHT VOLTAGE switch)
+        - String driver (DRV8833, current limit, ESD)
+        - Fuel gauge / current sense
+        - Antenna / RF
+        - Layout / stack-up / inner layers
+        - Thermal
+        - BOM / parts / footprints / JLC assembly
+        - Simulations
+        - Documentation
+        - Firmware pin map / overlay
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      description: Your judgement; we may re-grade it.
+      options:
+        - Blocker (don't order boards until fixed)
+        - Major (will misbehave or be unsafe in a plausible case)
+        - Minor (fix when convenient)
+        - Nice to have / question
+    validations:
+      required: true
+  - type: textarea
+    id: finding
+    attributes:
+      label: Finding
+      description: What is wrong or doubtful, and why. Reference designators, nets and file/section names help.
+    validations:
+      required: true
+  - type: textarea
+    id: fix
+    attributes:
+      label: Suggested fix
+      description: Optional. Part, value or layout change you would make.
+  - type: textarea
+    id: reference
+    attributes:
+      label: Reference
+      description: Optional. Datasheet section, app note, standard, measurement or link that backs this up.
