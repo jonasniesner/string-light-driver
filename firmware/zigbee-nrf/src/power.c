@@ -138,8 +138,9 @@ static void sense_work(struct k_work *w) {
   // the strings draw from the cell through the boost, past the nPM1300's current sense: measured when the board has a
   // boost-input current sense, else estimated from the output duties
   const float duty[2] = {g.duty[0], g.duty[1]};
-  s.string_a = sld_string_current_a(board_isense_amps(), duty, BOARD_OUTPUTS, CONFIG_SLD_STRING_FULL_MA);
+  s.string_a = sld_string_current_a(light_string_avg_a(), duty, BOARD_OUTPUTS, CONFIG_SLD_STRING_FULL_MA);
   if (s.pmic) {
+    g.vbat = s.vbat;
     s.temp = t;
     s.charging = (chg & (CHG_STATUS_TRICKLE | CHG_STATUS_CC | CHG_STATUS_CV)) != 0;
     if (s.vbus && (!was_vbus || atomic_clear(&s_limit_dirty))) set_vbus_limit();

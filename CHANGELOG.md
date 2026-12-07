@@ -15,8 +15,9 @@ workflow (`.github/workflows/firmware.yml`) uses the section below that matches 
   carrier NTC (no charging below 0 °C / above 45 °C), DRV8833 fault back-off, ship mode below 3.0 V, fuel gauge
   corrected for the string current (estimated, or measured by a boost-input current sense when the board has one).
 - One **String type** for the board (strings are never mixed), now 1..4 with **4xAA**; caps depend on the type and the
-  **string voltage** DIP switch (4.71 / 6.3 V, read-only "String voltage" + "String voltage mismatch" in Zigbee; the
-  sense pin comes with the board's next DESIGN.md update).
+  **STRING V** switch (4.7 / 6.3 V, sensed on D9, read-only "String voltage" + "String voltage mismatch" in Zigbee).
+- Final v0.4 pin map: boost load switch (BOOST_EN) + TPS61089 enable (BST_ON, D22) driven in the documented sequence,
+  boost-input current sense (ISNS, D10) for the fuel gauge and a <= 1.0 A input-current budget.
 - ztest unit tests (native_sim) of the effects, auto-off, cap matrix, battery, dusk, protection and Zigbee attribute
   logic, and twister build tests of both variants, in CI.
 

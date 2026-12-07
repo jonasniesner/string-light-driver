@@ -1,6 +1,7 @@
 // Board layer (board.h). Pin maps: variants/<variant>.overlay.
 #include "board.h"
 
+#include "sld/drive.h"
 #include "sld/protect.h"
 
 #include <math.h>
@@ -12,8 +13,6 @@
 
 LOG_MODULE_DECLARE(sld, CONFIG_SLD_LOG_LEVEL);
 
-#define BOOST_SETTLE_MS 5   // boost soft-start before the bridge wakes
-#define DRV_WAKE_MS 2       // DRV8833 wake-up ~1 ms
 
 #define PWM_SPEC(node, prop, idx) PWM_DT_SPEC_GET_BY_IDX(node, idx)
 static const struct pwm_dt_spec s_pwm[] = {DT_FOREACH_PROP_ELEM_SEP(SLD_NODE, pwms, PWM_SPEC, (,))};
@@ -21,7 +20,8 @@ static const struct pwm_dt_spec s_pwm[] = {DT_FOREACH_PROP_ELEM_SEP(SLD_NODE, pw
 
 static const struct gpio_dt_spec s_sleep = GPIO_DT_SPEC_GET(SLD_NODE, sleep_gpios);
 static const struct gpio_dt_spec s_ain2 = GPIO_DT_SPEC_GET_OR(SLD_NODE, ain2_gpios, {0});
-static const struct gpio_dt_spec s_boost = GPIO_DT_SPEC_GET_OR(SLD_NODE, boost_gpios, {0});
+static const struct gpio_dt_spec s_boost = GPIO_DT_SPEC_GET_OR(SLD_NODE, boost_gpios, {0});    // BOOST_EN
+static const struct gpio_dt_spec s_bst_on = GPIO_DT_SPEC_GET_OR(SLD_NODE, bst_on_gpios, {0});  // TPS61089 EN
 static const struct gpio_dt_spec s_status = GPIO_DT_SPEC_GET_OR(SLD_NODE, status_gpios, {0});
 static const struct gpio_dt_spec s_fault = GPIO_DT_SPEC_GET_OR(SLD_NODE, fault_gpios, {0});
 static const struct gpio_dt_spec s_switch = GPIO_DT_SPEC_GET_OR(SLD_NODE, switch_gpios, {0});
@@ -80,7 +80,7 @@ int board_init(void (*sense_changed)(void), void (*button)(void), void (*power)(
       return -ENODEV;
     }
   }
-  const struct gpio_dt_spec *outs[] = {&s_sleep, &s_ain2, &s_boost, &s_status, &s_led, &s_ntc_en};
+  const struct gpio_dt_spec *outs[] = {&s_sleep, &s_ain2, &s_boost, &s_bst_on, &s_status, &s_led, &s_ntc_en};
   for (size_t i = 0; i < ARRAY_SIZE(outs); i++)
     if (outs[i]->port) gpio_pin_configure_dt(outs[i], GPIO_OUTPUT_INACTIVE);
   // sense lines: one callback struct per line (they may be on different ports)
@@ -117,17 +117,21 @@ static void pwm_out(size_t ch, float duty, bool at_end) {
 void board_wake(bool awake) {
   if (awake == s_awake && awake) return;
   s_awake = awake;
-  if (awake) {
-    if (s_boost.port) {
-      out(&s_boost, 1);   // boost first: VM up before the bridge wakes
-      k_msleep(BOOST_SETTLE_MS);
+  // lib/src/drive.c: BOOST_EN -> 10 ms -> BST_ON -> 8 ms -> nSLEEP -> 1 ms -> PWM; off in reverse, PWM first
+  sld_seq_step_t steps[4];
+  const int n = sld_drive_sequence(awake, s_boost.port != NULL, s_bst_on.port != NULL, steps);
+  for (int i = 0; i < n; i++) {
+    switch (steps[i].line) {
+      case SLD_LINE_BOOST_EN: out(&s_boost, steps[i].level); break;
+      case SLD_LINE_BST_ON: out(&s_bst_on, steps[i].level); break;
+      case SLD_LINE_NSLEEP: out(&s_sleep, steps[i].level); break;
+      case SLD_LINE_PWM:
+        // off: all inputs low (coast), the nRF PWM stops (no clock); on: the light thread drives it next
+        if (!steps[i].level)
+          for (size_t c = 0; c < NPWM; c++) pwm_out(c, 0, false);
+        break;
     }
-    out(&s_sleep, 1);
-    k_msleep(DRV_WAKE_MS);
-  } else {
-    for (size_t i = 0; i < NPWM; i++) pwm_out(i, 0, false);   // all-zero duty: the nRF PWM stops (no clock)
-    out(&s_sleep, 0);   // bridge off first, then the boost
-    out(&s_boost, 0);
+    if (steps[i].wait_ms) k_msleep(steps[i].wait_ms);
   }
 }
 

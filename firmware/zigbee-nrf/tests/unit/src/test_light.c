@@ -26,12 +26,12 @@ ZTEST(light, test_coin_cell_cap_matches_stock_current) {
 }
 
 // The cap matrix: every string type x both rails (DIP switch). Expected values worked out by hand from the
-// headroom rule (design - Vf) / (rail - Vf), Vf = 2.9 V: 4.71 -> 6.3 V = 1.81 / 3.40 = 0.5324.
+// headroom rule (design - Vf) / (rail - Vf), Vf = 2.9 V: 4.69 -> 6.27 V = 1.79 / 3.37 = 0.5312.
 ZTEST(light, test_cap_matrix) {
   static const struct { uint8_t cells; sld_rail_t rail; float cap; sld_match_t match; } M[] = {
-      {1, SLD_RAIL_4V7, 0.22f, SLD_MATCH_OK},      {1, SLD_RAIL_6V3, 0.22f * 0.5324f, SLD_MATCH_OVER},
-      {2, SLD_RAIL_4V7, 0.72f, SLD_MATCH_OK},      {2, SLD_RAIL_6V3, 0.72f * 0.5324f, SLD_MATCH_OVER},
-      {3, SLD_RAIL_4V7, 1.00f, SLD_MATCH_OK},      {3, SLD_RAIL_6V3, 0.5324f, SLD_MATCH_OVER},
+      {1, SLD_RAIL_4V7, 0.22f, SLD_MATCH_OK},      {1, SLD_RAIL_6V3, 0.22f * 0.5312f, SLD_MATCH_OVER},
+      {2, SLD_RAIL_4V7, 0.72f, SLD_MATCH_OK},      {2, SLD_RAIL_6V3, 0.72f * 0.5312f, SLD_MATCH_OVER},
+      {3, SLD_RAIL_4V7, 1.00f, SLD_MATCH_OK},      {3, SLD_RAIL_6V3, 0.5312f, SLD_MATCH_OVER},
       {4, SLD_RAIL_4V7, 1.00f, SLD_MATCH_UNDER},   {4, SLD_RAIL_6V3, 1.00f, SLD_MATCH_OK},
   };
   for (size_t i = 0; i < ARRAY_SIZE(M); i++) {
@@ -42,7 +42,7 @@ ZTEST(light, test_cap_matrix) {
   }
   zassert_equal(sld_type_rail(4), SLD_RAIL_6V3);
   zassert_equal(sld_type_rail(3), SLD_RAIL_4V7);
-  zassert_within(sld_rail_volts(SLD_RAIL_6V3), 6.3f, 1e-6f);
+  zassert_within(sld_rail_volts(SLD_RAIL_6V3), 6.27f, 1e-6f);
 }
 
 // A mismatch never drives a string harder than on its own rail: average current through the string's resistance,

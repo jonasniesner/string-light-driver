@@ -26,6 +26,7 @@ typedef struct {
                                // 2 = 2xAA, 3 = 3xAA, 4 = 4xAA
   volatile sld_rail_t rail;    // string voltage from the DIP switch (4.71 / 6.3 V)
   volatile float duty[BOARD_MAX_OUTPUTS];   // current output duties (light thread), for the fuel gauge
+  volatile float vbat;         // last cell voltage (power.c), for the current budget; 0 = unknown
   volatile bool dusk;          // dusk mode enabled (USB-C solar panel)
   volatile int vbus_limit_ma;  // nPM1300 VBUS input current limit
   // power / sensing (written by power.c)
@@ -39,6 +40,9 @@ extern sld_state_t g;
 
 // light.c-in-main.c: wake the light thread after any change
 void light_kick(void);
+// Average boost-input current (A) measured by ISNS since the last call (light thread integrates it while lit); NaN on
+// boards without a current sense.
+float light_string_avg_a(void);
 // Turn output o on / off (o < 0 = all) as if a Zigbee command did it: updates the ZCL attribute too. Thread safe.
 void app_set_on(int o, bool on);
 bool app_any_on(void);

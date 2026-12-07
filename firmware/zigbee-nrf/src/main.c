@@ -18,6 +18,7 @@
 #include "power.h"
 #include "settings.h"
 #include "sld/autooff.h"
+#include "sld/drive.h"
 #include "sld/fx.h"
 #include "sld/light.h"
 #include "sld/zattr.h"
@@ -238,6 +239,34 @@ static void power_work(struct k_work *w) {
 static void power_isr(void) { k_work_reschedule(&s_power_work, K_MSEC(20)); }
 static void sense_isr(void) { power_kick(); }
 
+// ---- boost input current: ISNS sampling, budget, charge for the fuel gauge ---------------------------------------------
+#define ISNS_PERIOD_MS 100   // sample ISNS every <= 100 ms while lit (hardware/SPEC.md section 9)
+static sld_budget_t s_budget;
+static struct k_spinlock s_charge_lock;
+static float s_charge_as;        // A*s since the last light_string_avg_a()
+static int64_t s_charge_t0 = -1;
+
+float light_string_avg_a(void) {
+  if (!BOARD_HAS_ISENSE) return NAN;
+  k_spinlock_key_t key = k_spin_lock(&s_charge_lock);
+  const int64_t now = k_uptime_get();
+  float avg = NAN;
+  if (s_charge_t0 >= 0 && now > s_charge_t0) avg = s_charge_as / ((now - s_charge_t0) / 1000.0f);
+  s_charge_as = 0;
+  s_charge_t0 = now;
+  k_spin_unlock(&s_charge_lock, key);
+  return avg;
+}
+
+static void isns_sample(uint32_t dt_ms) {
+  const float a = board_isense_amps();
+  if (isnan(a)) return;
+  sld_budget_update(&s_budget, a, SLD_BUDGET_A);
+  k_spinlock_key_t key = k_spin_lock(&s_charge_lock);
+  s_charge_as += a * dt_ms / 1000.0f;
+  k_spin_unlock(&s_charge_lock, key);
+}
+
 // ---- light thread ---------------------------------------------------------------------------------------------------
 static void light_thread(void *a, void *b, void *c) {
   float gain[2] = {0}, lv[2] = {1, 1};
@@ -300,8 +329,29 @@ static void light_thread(void *a, void *b, void *c) {
       k_sem_take(&s_kick, K_MSEC(hold));
       continue;
     }
+    // boost input budget <= 1.0 A: the worst-case bound for these duties on this rail and cell, and the ISNS loop
+    if (BOARD_HAS_STRING_TYPES) {
+      const float k = fminf(sld_budget_static_scale(duty, NOUT, sld_rail_volts(g.rail), g.vbat, SLD_BUDGET_A),
+                            s_budget.scale);
+      for (int o = 0; o < NOUT; o++) duty[o] *= k;
+    }
     board_drive(duty, g.wiring);
     for (int o = 0; o < NOUT; o++) g.duty[o] = duty[o];
+    static int64_t last_isns, last_rail;
+    if (duty[0] > 0 || duty[1] > 0) {
+      if (now - last_isns >= ISNS_PERIOD_MS) {
+        isns_sample((uint32_t) MIN(now - last_isns, 1000));
+        last_isns = now;
+      }
+      if (BOARD_HAS_ISENSE) next_ms = MIN(next_ms, ISNS_PERIOD_MS);
+      if (BOARD_HAS_RAIL && now - last_rail >= 1000) {   // STRING V: poll ~1 Hz while lit (edges also interrupt)
+        last_rail = now;
+        if (board_rail() != g.rail) power_kick();
+      }
+      if (BOARD_HAS_RAIL) next_ms = MIN(next_ms, 1000);
+    } else {
+      last_isns = now;
+    }
 
     if (flash < 0 && all_dark) {   // fade-out finished: driver to sleep
       board_wake(false);
@@ -325,6 +375,7 @@ int main(void) {
   if (board_init(sense_isr, button_isr, power_isr)) LOG_ERR("board init failed");
   g.switch_on = board_switch_on();
   g.rail = board_rail();
+  sld_budget_init(&s_budget);
   power_init();
   zigbee_start();
   return 0;

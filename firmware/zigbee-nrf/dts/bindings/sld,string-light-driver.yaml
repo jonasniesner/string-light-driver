@@ -20,7 +20,11 @@ properties:
     description: One-output boards - AIN2 as a GPIO, held low (forward drive, coast between pulses).
   boost-gpios:
     type: phandle-array
-    description: Boost converter enable for VM (high = on); raised before nSLEEP, dropped after it.
+    description: |
+      Boost enable for VM (v0.4: BOOST_EN, the boost-input load switch). Sequence in lib/src/drive.c.
+  bst-on-gpios:
+    type: phandle-array
+    description: v0.4 TPS61089 EN (BST_ON), raised after BOOST_EN + 10 ms, before nSLEEP.
   status-gpios:
     type: phandle-array
     description: Status LED (pairing blink, battery cut-off blinks).
@@ -33,8 +37,8 @@ properties:
   rail-gpios:
     type: phandle-array
     description: |
-      String-voltage DIP switch sense, active = 6.3 V (4xAA) rail, inactive = 4.71 V (3xAA). Without it the
-      firmware assumes 4.71 V.
+      String-voltage DIP switch sense (input only: the firmware reads the switch, it can never select the
+      voltage), active = 6.3 V (4xAA) rail, inactive = 4.7 V (3xAA). Without it the firmware assumes 4.7 V.
   pair-gpios:
     type: phandle-array
     description: PAIR button (short press = toggle, hold 5 s = re-pair). Without it, the board's sw0 button.

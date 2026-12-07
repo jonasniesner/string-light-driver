@@ -23,8 +23,8 @@
 
 // String voltage (VM), set by the PCB's DIP switch and read on a GPIO
 typedef enum { SLD_RAIL_4V7 = 0, SLD_RAIL_6V3 = 1 } sld_rail_t;
-#define SLD_RAIL_4V7_V 4.71f
-#define SLD_RAIL_6V3_V 6.30f
+#define SLD_RAIL_4V7_V 4.69f   // TPS61089 set points (hardware/SPEC.md: 4.69 V / 6.27 V)
+#define SLD_RAIL_6V3_V 6.27f
 // Forward voltage of a string's LEDs (warm white, parallel): the part of VM the resistor / wire does not see
 #define SLD_LED_VF     2.9f
 

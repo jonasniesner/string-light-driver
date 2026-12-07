@@ -7,7 +7,7 @@ voltage, state of charge from the nRF Fuel Gauge, charging, USB-C input limit) a
 mode** for USB-C solar panels.
 
 **Status:** v1.3.0 (`VERSION`). Builds and passes its unit tests in CI; **not yet run on hardware**. The `pcb-v0.4`
-pin map follows `hardware/DESIGN.md` "Pin map"; the string-voltage DIP switch's sense pin is not in it yet (see Boards).
+pin map follows the final v0.4 `hardware/DESIGN.md` "Pin map" (see Boards).
 
 ## Zigbee on the nRF54LM20A
 Supported: Nordic's **Zigbee R23 add-on v2.0.0** (ZBOSS 5.0.5.2) supports the nRF54LM20A and pins **nRF Connect SDK
@@ -28,13 +28,12 @@ edit, no code change.
 
 **`diy` pins:** D0 (P1.00) = AIN1, PWM (pwm21 OUT0); D1 (P1.31) = AIN2, held low; D2 (P1.30) = EEP / nSLEEP.
 
-**`pcb-v0.4` pins** (`hardware/DESIGN.md` "Pin map"): D0 = PAIR button, D1 = status LED, D2 = BOOST_EN, D3/D4 =
-AIN1/AIN2, D6/D5 = BIN1/BIN2 (pwm21 OUT0-3), D7 = POWER button sense, D8 (A6) = cell NTC, D20 (P0.01) = nFAULT,
-D21 (P0.02) = nSLEEP, D25 (P3.09) = NTC_EN. The XIAO's I2C / UART / SPI peripherals on those pads are disabled in
-the overlay. **String-voltage DIP switch** (4.71 V for 3xAA strings / 6.3 V for 4xAA): its sense pin is not in
-DESIGN.md yet; add `rail-gpios` (active = 6.3 V) to `variants/pcb-v0.4.overlay` when it is. Until then the firmware
-assumes 4.71 V. A boost-input **current sense** ADC, if the board gets one, is `io-channels` named `isense` (with
-`isense-mv-per-a`): the fuel gauge then uses the measured string current instead of the estimate (Power).
+**`pcb-v0.4` pins** (`hardware/DESIGN.md` "Pin map", final 58 x 36 mm board): D0 = PAIR button, D1 = status LED,
+D2 = BOOST_EN (boost-input load switch), D3/D4 = AIN1/AIN2, D6/D5 = BIN1/BIN2 (pwm21 OUT0-3), D7 = POWER button
+sense, D8 (A6) = cell NTC, **D9 = STRING V switch sense** (pull-up, low = 6.3 V; an input only, so no firmware path can
+select 6.3 V: the switch's other pole sets the boost), **D10 (A4) = ISNS** (boost-input current, 2 V/A), D20 (P0.01) =
+nFAULT, D21 (P0.02) = nSLEEP, **D22 (P0.03) = BST_ON** (TPS61089 enable, its own GPIO), D25 (P3.09) = NTC_EN. The
+XIAO's I2C / UART / SPI peripherals on those pads are disabled in the overlay.
 
 The OTA image types differ per variant (and from the ESP32-C6 builds' 0x0F01/0x0F02), so an update never crosses
 boards or chips.
@@ -75,7 +74,7 @@ Hardware-independent logic lives in `lib/` (no Zephyr, no ZBOSS) and is unit-tes
 effects engine (`fx`), fades / the string type x string voltage cap matrix / gamma / identify timing (`light`),
 auto-off (`autooff`), battery %, the low-battery cut-off and ship mode (`battery`), USB-C input limit settings, wiring
 routing (`route`), dusk mode (`dusk`), fault back-off, NTC charging window and the fuel-gauge string current
-(`protect`), and the Zigbee attribute mapping (`zattr`: endpoint layout, Analog Output ranges and rounding). `sample.yaml` adds build
+(`protect`), driver power sequencing and the 1.0 A input budget (`drive`), and the Zigbee attribute mapping (`zattr`: endpoint layout, Analog Output ranges and rounding). `sample.yaml` adds build
 tests of every variant (with and without the console). Run everything with twister:
 ```bash
 west twister -T . --board-root boards -x BOARD_ROOT=$PWD --disable-warnings-as-errors \
@@ -132,7 +131,7 @@ own; `src/zigbee.c` uses the Zigbee FOTA library's attribute list).
 | Entity | Endpoint / cluster | Notes |
 |---|---|---|
 | Driver fault (binary sensor) | ep 3: Binary Input | DRV8833 nFAULT while the driver is awake (lights off, retried after 1, 2, 4 .. 60 s) |
-| String voltage (sensor) | ep 4: Analog Input, V, read-only | the DIP switch: 4.71 (3xAA) or 6.3 (4xAA) |
+| String voltage (sensor) | ep 4: Analog Input, V, read-only | the STRING V switch: 4.69 (3xAA) or 6.27 (4xAA); read at boot, on every change and ~1 Hz while lit |
 | String voltage mismatch (binary sensor) | ep 4: Binary Input | on = the string type does not match the switch (see String types) |
 | Light (2nd) | ep 5: On/Off + Level Control | string B, or set 2 of a 3-wire string |
 | Effect B (number) | ep 5: Analog Output, 0..24 | effect on output B |
@@ -142,15 +141,15 @@ own; `src/zigbee.c` uses the Zigbee FOTA library's attribute list).
 ### String types
 The duty cap of both outputs depends on the string type **and** the measured string voltage (`lib/src/light.c`,
 cap matrix unit-tested): on its design rail a type gets its own cap; on a higher rail the cap also shrinks by the
-headroom ratio (design - Vf) / (rail - Vf), Vf = 2.9 V, so a mismatched string is never driven harder than stock; on a
+headroom ratio (design - Vf) / (rail - Vf), Vf = 2.9 V, rails 4.69 / 6.27 V, so a mismatched string is never driven harder than stock; on a
 lower rail it just runs dimmer.
 
-| String type | Design rail | Cap at 4.71 V | Cap at 6.3 V |
+| String type | Design rail | Cap at 4.7 V | Cap at 6.3 V |
 |---|---|---|---|
 | 4 = 4xAA (resistor) | 6.3 V | 100 % (dim: mismatch) | 100 % |
-| 3 = 3xAA (resistor) | 4.71 V | 100 % | 53 % (mismatch) |
-| 2 = 2xAA (no resistor) | 4.71 V | 72 % | 38 % (mismatch) |
-| 1 = CR2032 micro string (no resistor) | 4.71 V | 22 % (~65 mA stock / 294 mA chopper limit) | 12 % (mismatch) |
+| 3 = 3xAA (resistor) | 4.7 V | 100 % | 53 % (mismatch) |
+| 2 = 2xAA (no resistor) | 4.7 V | 72 % | 38 % (mismatch) |
+| 1 = CR2032 micro string (no resistor) | 4.7 V | 22 % (~65 mA stock / 294 mA chopper limit) | 12 % (mismatch) |
 Endpoints 1-4 match the ESP32-C6 build's layout. Settings persist (Zephyr settings, ZMS in the `storage` partition);
 the light always boots off and remembers its last brightness.
 
@@ -192,9 +191,16 @@ since 0x127F is Nordic's shared code). To release: bump `VERSION` (the OTA file 
 - **Battery %** is the nRF Fuel Gauge's SoC; the model is the NCS example LiPo (`CONFIG_SLD_BATTERY_MODEL` takes a
   model profiled for your cell with nPM PowerUP). The strings draw from the cell through the boost, past the
   nPM1300's current sense, so the firmware adds the string current to the battery current it gives the gauge:
-  measured by a boost-input current sense if the board has one (`isense` ADC), else estimated from the output duties
+  on `pcb-v0.4` the ISNS current integrated while lit (averaged over each 30 s reading), else estimated from the duties
   (`CONFIG_SLD_STRING_FULL_MA` = 150 mA per string at 100 %, hardware/SPEC.md section 8). Without the gauge: the
   resting-voltage curve.
+- **Driver power sequence** (`lib/src/drive.c`, unit-tested): on = BOOST_EN (load switch) -> 10 ms -> BST_ON
+  (TPS61089) -> 8 ms -> nSLEEP -> 1 ms -> PWM; off = PWM inputs low -> nSLEEP -> BST_ON -> BOOST_EN. VM is 0 V
+  whenever the lights are off. Never PWM with nSLEEP low.
+- **Input current budget <= 1.0 A** (`pcb-v0.4`): the output duties are scaled so the worst case (the 588 mA combined
+  chop limit x VM / (Vbat x 88 %)) stays under 1.0 A for the current rail and cell voltage (both strings at 100 % on
+  6.3 V get ~80 %), and a loop on the measured ISNS (sampled every 100 ms while lit) scales down further if the real
+  input current goes over. The chop limit is fault protection, not the operating limit.
 - **DRV8833 fault** (nFAULT: over-current, over-temperature, under-voltage): bridge and boost off, retry after 1 s,
   then 2, 4 .. 60 s; the back-off resets after 2 min without a fault.
 - Unused RAM is powered down at boot. `--low-power` builds drop the UART console (~0.5 mA).
