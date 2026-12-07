@@ -21,23 +21,16 @@ single-cell LiPo over USB-C with the XIAO's own nPM1300 PMIC (with a real fuel g
 *v0.4, KiCad render. Not made yet.*
 
 ## Motivation
-Every Christmas the house fills up with battery string lights, and they're all dumb. You forget to turn them off and
-the batteries are flat the next evening. Changing the mode means finding the battery box behind a shelf and pressing
-its button eight times. Some have a timer, but it starts whenever you happened to switch them on.
+I want to make battery-powered string lights (fairy lights) smart, so we can finally get rid of the headache of going
+round the house turning them all off, especially at Christmas.
 
-Smart lights exist, but they're mains or USB powered, and the battery ones I could find were app-only toys. I wanted the
-cheap lights people already own to behave like any other light in Home Assistant: on and off with the rest of the room,
-schedules, a proper auto-off, effects, and the battery level on a dashboard, without losing the thing that makes them
-useful, which is that they run on a battery and go anywhere.
+I work for the [Open Home Foundation](https://www.openhomefoundation.org/), so I work in open source for a living. I
+already have a working prototype: a XIAO and a motor-driver breakout, hand-wired into a string light and running in
+Home Assistant. Now I want to take that prototype and make my first PCB: a proper, open-source board that people can
+buy to make their own string lights smart.
 
-My first try was a XIAO ESP32-C6 and a DRV8833 breakout on ESPHome. It worked, but on Wi-Fi the battery lasted days.
-Running it as a sleepy Zigbee device was the fix, and a friend's suggestion to move to Nordic's nRF54 (with its
-nPM1300 power chip) took the idle current from milliamps towards microamps. Along the way it grew into a proper board:
-USB-C charging, stock brightness from a LiPo, protection against the wrong battery, and support for the common 2-wire,
-3-wire, 3xAA and 4xAA strings.
-
-It's also my first hardware project, so it's open source from the start: the board, firmware and tests are here for
-anyone to build, check, or improve.
+I'm not an electrical engineer. I'm learning as I go, and I use AI to help me with the design. That's exactly why I'm
+asking people who know this field to review and validate the work, so that what ships actually works and is safe.
 
 ## Status
 - **v0.4 (nRF54LM20A):** designed, ERC/DRC clean, **not built**. Spec for review: [hardware/SPEC.md](hardware/SPEC.md)
