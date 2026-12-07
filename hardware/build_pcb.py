@@ -25,71 +25,56 @@ PCB = os.path.join(HERE, NAME + '.kicad_pcb')
 FPDIR = '/usr/share/kicad/footprints'
 FREEROUTING = os.path.expanduser('~/.local/share/freerouting/freerouting-2.1.0.jar')
 OX, OY = 100.0, 100.0          # board origin on the KiCad sheet
-W, H = 64.0, 24.2              # 72 x 21.3 -> 54 x 21.2 -> 64 x 21.2 for the 6.3 V boost (TPS61089), its load switch + current sense
-XC, YC = 10.48, 10.6           # XIAO centre; rotation 180: USB-C (+X of the footprint) at the left edge, RF end at x ~21
+W, H = 58.0, 36.0              # 4 layers; the footprint of the 60 x 38 mm 1S LiPo it stacks on (board <= 60 x 38)
+XC, YC = 10.48, 13.25          # XIAO centre (top-left corner, an M2 hole above it); rotation 180: USB-C at the left edge
 
-PLACE = {   # ref: (x, y, rotation, side)
-    'MOD1': (XC, YC, 180, 'F'),
-    # top band: NTC divider by the cell, LiPo JST-PH (latch to the top edge), battery chain, boost load switch + sense
-    'TH1': (22.2, 1.8, 90, 'F'),
-    'R2': (22.2, 4.4, 90, 'F'),
-    'J3': (27.6, 4.95, 0, 'F'),
-    'Q1': (34.4, 2.3, 90, 'F'),
-    'U6': (34.4, 6.6, 90, 'F'),
-    'R1': (37.0, 6.6, 90, 'F'),
-    'C6': (38.1, 6.6, 90, 'F'),
-    'Q2': (40.7, 2.3, 90, 'F'),
-    'F1': (42.0, 6.7, 0, 'F'),
-    'C9': (45.0, 2.3, 90, 'F'),
-    'R21': (45.5, 5.0, 0, 'F'),
-    'C15': (45.5, 6.2, 0, 'F'),
-    'Q3': (48.2, 2.3, 90, 'F'),
-    'Q4': (48.2, 6.6, 90, 'F'),
-    'R19': (50.6, 2.0, 90, 'F'),
-    'C16': (51.9, 2.0, 90, 'F'),
-    'R20': (53.9, 2.6, 90, 'F'),
-    'U8': (52.6, 6.85, 0, 'F'),
-    # middle band: TPS61089 boost (SW to the left, to L1), its caps; control parts in a block right of the output caps
-    'L1': (25.4, 12.2, 0, 'F'),
-    'U2': (29.7, 12.2, 90, 'F'),
-    'C11': (28.9, 9.6, 0, 'F'),
-    'C1': (33.2, 10.5, 270, 'F'),
-    'C7': (33.8, 13.5, 0, 'F'),
-    'C2': (33.8, 15.6, 0, 'F'),
-    'C8': (37.4, 13.5, 0, 'F'),
-    'D4': (37.8, 15.9, 0, 'F'),
-    'R13': (28.4, 15.3, 90, 'F'),
-    'C10': (29.9, 15.5, 270, 'F'),
-    'R11': (30.2, 18.3, 0, 'F'),
-    'R12': (32.3, 18.3, 0, 'F'),
-    'R16': (34.4, 18.3, 0, 'F'),
-    'R15': (30.2, 19.5, 0, 'F'),
-    'C12': (32.3, 19.5, 0, 'F'),
-    'C13': (34.4, 19.5, 0, 'F'),
-    'R14': (36.6, 9.6, 0, 'F'),
-    'R10': (39.4, 9.6, 0, 'F'),
-    'C3': (45.0, 9.9, 90, 'F'),
-    # DRV8833 (pins 1-8 face the terminal) + caps, sense resistors, ESD; terminal on the right edge
-    'U1': (51.0, 11.4, 180, 'F'),
-    'C4': (46.4, 10.85, 270, 'F'),
-    'C5': (46.0, 12.375, 180, 'F'),
-    'R3': (54.3, 15.4, 180, 'F'),
-    'R17': (51.0, 15.4, 180, 'F'),
-    'R18': (51.0, 17.5, 180, 'F'),
-    'J4': (W - 3.65, 6.85, 270, 'F'),    # pins top to bottom: B2 (y 6.85), B1, A2, A1 (14.47); wires enter from the right
-    # bottom band: POWER + PAIR buttons, button-sense diode, STRING V switch, status LED
-    'D1': (25.0, 15.6, 0, 'F'),
-    'SW1': (25.5, 22.1, 0, 'F'),
-    'SW2': (32.2, 22.1, 0, 'F'),
-    'SW3': (40.4, 22.3, 0, 'F'),
-    'D2': (46.4, 22.2, 90, 'F'),
-    'R7': (47.9, 22.2, 90, 'F'),
-    # 3x M2: right corners + bottom left below the XIAO (its top-left corner is the module itself)
-    'H1': (61.6, 2.2, 0, 'F'), 'H2': (61.6, 22.0, 0, 'F'), 'H3': (2.5, 22.6, 0, 'F'),
+
+def _grp(d, dx, dy):
+    return {r: (x + dx, y + dy, rot, side) for r, (x, y, rot, side) in d.items()}
+
+
+# TPS61089 boost (top band, right of the XIAO): SW to the left (L1), input cap C1 on L1/VIN, output caps C7/C2 hard on
+# VOUT/GND, FB divider (R12/R11/R16) next to FB and COMP network below it, all away from the SW node
+BOOST_D = (0.0, -6.5)
+BOOST = _grp({
+    'L1': (25.4, 13.4, 0, 'F'), 'U2': (29.7, 13.4, 90, 'F'), 'C11': (28.3, 10.4, 90, 'F'), 'C1': (25.2, 10.09, 0, 'F'),
+    'C7': (32.25, 13.4, 270, 'F'), 'C2': (34.3, 13.4, 270, 'F'), 'C8': (37.4, 14.7, 0, 'F'), 'D4': (37.8, 17.1, 0, 'F'),
+    'R13': (27.6, 16.75, 90, 'F'), 'C10': (29.2, 16.7, 90, 'F'), 'R12': (30.65, 16.2, 90, 'F'),
+    'R11': (31.65, 16.2, 90, 'F'), 'R16': (32.65, 16.2, 90, 'F'), 'R15': (30.4, 18.9, 0, 'F'),
+    'C12': (32.4, 18.9, 0, 'F'), 'C13': (30.4, 20.0, 0, 'F'), 'R14': (36.6, 10.8, 0, 'F'), 'R10': (39.4, 10.8, 0, 'F'),
+}, *BOOST_D)
+# boost load switch (Q3/Q4) + 20 mOhm input sense (R20, U8 IN+/IN- right above its pads = kelvin), bottom middle
+SENSE_D = (-19.2, 21.0)
+SENSE = _grp({
+    'C9': (44.8, 0.0, 0, 'F'), 'Q3': (48.2, 2.6, 90, 'F'), 'Q4': (48.2, 6.9, 90, 'F'), 'R19': (50.6, 2.3, 90, 'F'),
+    'C16': (50.6, 4.9, 90, 'F'), 'R20': (53.2, 5.0, 0, 'F'), 'U8': (53.2, 2.2, 0, 'F'), 'R21': (56.4, 2.2, 90, 'F'),
+    'C15': (57.5, 2.2, 90, 'F'),
+}, *SENSE_D)
+# battery chain (reverse FET, OVP detector + FET, PTC) right of the battery socket, below the XIAO
+BATT = _grp({
+    'Q1': (34.4, 2.6, 90, 'F'), 'U6': (34.4, 6.9, 90, 'F'), 'R1': (37.0, 6.9, 90, 'F'), 'C6': (38.1, 6.9, 90, 'F'),
+    'Q2': (40.7, 2.6, 90, 'F'), 'F1': (42.0, 7.0, 0, 'F'),
+}, -17.4, 22.4)
+# DRV8833 (pins 1-8 face the terminal) + caps + sense resistors; terminal on the right edge; BAV99S output ESD
+# steering diodes (to VM / GND) at the terminal's ends
+DRV = _grp({
+    'U1': (51.0, 13.99, 180, 'F'), 'C3': (45.0, 12.49, 90, 'F'), 'C4': (46.4, 13.44, 270, 'F'),
+    'C5': (46.0, 14.965, 180, 'F'), 'R3': (54.3, 17.99, 180, 'F'), 'R17': (51.0, 17.99, 180, 'F'),
+    'R18': (51.0, 20.09, 180, 'F'), 'J4': (60.35, 9.44, 270, 'F'), 'D8': (57.4, 5.2, 0, 'F'), 'D7': (57.4, 21.3, 0, 'F'),
+}, -6.0, 4.75)
+PLACE = {'MOD1': (XC, YC, 180, 'F'), **BOOST, **SENSE, **BATT, **DRV,
+    # vertical LiPo JST-PH at the bottom-left, under the XIAO: the cell's lead end lies under the board's left (USB) edge
+    'J3': (10.5, 29.6, 0, 'F'), 'TH1': (8.0, 34.6, 0, 'F'), 'R2': (11.0, 34.6, 0, 'F'),
+    # POWER + PAIR buttons, STRING V switch and status LED along the bottom edge; button-sense diode by SHPHLD
+    'D1': (24.2, 18.6, 0, 'F'),
+    'SW1': (30.0, 33.6, 0, 'F'), 'SW2': (36.5, 33.6, 0, 'F'), 'SW3': (44.5, 33.8, 0, 'F'),
+    'D2': (50.4, 33.7, 90, 'F'), 'R7': (51.9, 33.7, 90, 'F'),
+    # 4x M2, one per corner (left pair above and below the XIAO; compact courtyard = M2 head <= 3.8 mm)
+    'H1': (W - 2.4, 1.9, 0, 'F'), 'H2': (W - 2.4, H - 1.9, 0, 'F'), 'H3': (2.4, H - 1.9, 0, 'F'), 'H4': (2.4, 1.9, 0, 'F'),
 }
 # test pads on the bottom side: SWD under the XIAO's USB end, the rest by their parts
-TPS = {'TP6': (2.0, 14.9), 'TP8': (4.4, 14.9), 'TP7': (2.0, 6.2), 'TP5': (4.4, 6.2), 'TP3': (6.9, 4.0),
-       'TP1': (1.6, 4.0), 'TP2': (44.0, 4.4), 'TP4': (41.0, 13.6), 'TP9': (23.6, 7.0)}
+TPS = {'TP6': (2.0, 17.55), 'TP8': (4.4, 17.55), 'TP7': (2.0, 8.85), 'TP5': (4.4, 8.85), 'TP3': (6.9, 6.65),
+       'TP1': (1.6, 6.65), 'TP2': (22.5, 21.3), 'TP4': (40.0, 13.0), 'TP9': (14.0, 34.4)}
 for r, (x, y) in TPS.items():
     PLACE[r] = (x, y, 0, 'B')
 
@@ -152,7 +137,10 @@ def outline(board, rr=1.0):
         board.Add(s)
 
 
-def rule_area(board, name, pts, tracks=True, vias=True, pour=True, layers=(pcbnew.F_Cu, pcbnew.B_Cu)):
+CU = (pcbnew.F_Cu, pcbnew.In1_Cu, pcbnew.In2_Cu, pcbnew.B_Cu)
+
+
+def rule_area(board, name, pts, tracks=True, vias=True, pour=True, layers=CU):
     z = pcbnew.ZONE(board)
     z.SetIsRuleArea(True)
     z.SetDoNotAllowTracks(tracks); z.SetDoNotAllowVias(vias); z.SetDoNotAllowCopperPour(pour)
@@ -168,9 +156,9 @@ def rule_area(board, name, pts, tracks=True, vias=True, pour=True, layers=(pcbne
     board.Add(z)
 
 
-# RF end of the XIAO (IPEX4 connector at x ~19.4, y ~11.2): no copper on either layer from x 17 to 23 (2 mm past the
-# module edge, so the cable leaves clear), between the SHPHLD and NFC pads.
-RF_KEEPOUT = [(17.0, 7.6), (23.0, 7.6), (23.0, 14.0), (17.0, 14.0)]
+# RF end of the XIAO (IPEX4 connector at x ~19.4, y ~YC + 0.6): no copper on ANY layer (both planes included) from x 17
+# to 23 (2 mm past the module edge, so the cable leaves clear), between the SHPHLD and NFC pads.
+RF_KEEPOUT = [(17.0, YC - 3.0), (23.0, YC - 3.0), (23.0, YC + 3.4), (17.0, YC + 3.4)]
 
 
 def edge_keepout(board, w=0.45):
@@ -179,7 +167,9 @@ def edge_keepout(board, w=0.45):
     z.SetIsRuleArea(True)
     z.SetDoNotAllowTracks(True); z.SetDoNotAllowVias(True)
     z.SetDoNotAllowPads(False); z.SetDoNotAllowCopperPour(False); z.SetDoNotAllowFootprints(False)
-    ls = pcbnew.LSET(); ls.AddLayer(pcbnew.F_Cu); ls.AddLayer(pcbnew.B_Cu)
+    ls = pcbnew.LSET()
+    for l in CU:
+        ls.AddLayer(l)
     z.SetLayerSet(ls)
     ol = z.Outline(); ol.NewOutline()
     for x, y in ((-0.5, -0.5), (W + 0.5, -0.5), (W + 0.5, H + 0.5), (-0.5, H + 0.5)):
@@ -189,6 +179,15 @@ def edge_keepout(board, w=0.45):
         ol.Append(mm(OX + x), mm(OY + y), 0, hole)
     z.SetZoneName('edge keepout')
     board.Add(z)
+
+
+def via(board, net, p, size=0.6, drill=0.3, locked=True):
+    v = pcbnew.PCB_VIA(board)
+    v.SetPosition(pt(*p) if isinstance(p, tuple) else p)
+    v.SetWidth(pcbnew.F_Cu, mm(size)); v.SetDrill(mm(drill))
+    v.SetNet(board.FindNet(net) if isinstance(net, str) else net); v.SetLocked(locked)
+    board.Add(v)
+    return v
 
 
 def build():
@@ -201,8 +200,12 @@ def build():
         os.remove(PCB)
     board = pcbnew.NewBoard(PCB)
     bds = board.GetDesignSettings()
-    bds.SetCopperLayerCount(2)
+    bds.SetCopperLayerCount(4)
     bds.SetBoardThickness(mm(1.6))
+    board.SetLayerType(pcbnew.In1_Cu, pcbnew.LT_POWER)     # L2 solid GND
+    board.SetLayerType(pcbnew.In2_Cu, pcbnew.LT_POWER)     # L3 power (VM, BOOST_IN) + GND fill
+    board.SetLayerName(pcbnew.In1_Cu, 'In1.Cu')
+    board.SetLayerName(pcbnew.In2_Cu, 'In2.Cu')
     netinfo = {}
     for name in sorted(nets):
         ni = pcbnew.NETINFO_ITEM(board, name)
@@ -237,53 +240,47 @@ def build():
     outline(board)
     rule_area(board, 'XIAO RF end keep-out', RF_KEEPOUT)
     edge_keepout(board)
-    # DRV8833 exposed pad: 2x3 GND vias to the bottom pour
+    # thermal vias: DRV8833 exposed pad 2x3 into the L2 GND plane
     u1 = board.FindFootprintByReference('U1')
     c = [p for p in u1.Pads() if p.GetNumber() == '17'][0].GetPosition()
     rot = u1.GetOrientationDegrees() % 180
     for a in (-0.6, 0.6):
         for b in (-1.6, 0.0, 1.6):
-            v = pcbnew.PCB_VIA(board)
             dx, dy = (b, a) if rot else (a, b)
-            v.SetPosition(pcbnew.VECTOR2I(c.x + mm(dx), c.y + mm(dy)))
-            v.SetWidth(pcbnew.F_Cu, mm(0.6)); v.SetWidth(pcbnew.B_Cu, mm(0.6)); v.SetDrill(mm(0.3)); v.SetNet(netinfo['/GND'])
-            board.Add(v)
+            via(board, netinfo['/GND'], pcbnew.VECTOR2I(c.x + mm(dx), c.y + mm(dy)))
     pcbnew.SaveBoard(PCB, board)
 
 
 # Pre-routes (explicit waypoints, locked) before Freerouting finishes the rest: (net, layer, width, [points]);
-# PREVIAS: (net, (x, y)). Boost power loop, DRV8833 pin escapes, XIAO pad escapes, SWD, SHPHLD, BAT_P and VM mains.
+# PREVIAS: (net, (x, y)). TPS61089 power loop per its datasheet layout: SW node L1 -> pin 11 as short and wide as
+# it gets, boot cap across BOOT/SW, output caps C7/C2 right on VOUT (pin 6) / GND (pin 5) with GND vias into L2,
+# kelvin sense from R20's pads to U8 IN+/IN-.
 F, B = 'F', 'B'
-PREROUTE = [
-    # boost power loop: SW node to L1, VOUT to C7, GND pad to a via
-    ('/BST_SW', F, 0.5, [(26.9, 12.2), (28.85, 12.2)]),
-    ('/VM', F, 0.5, [(30.4, 11.85), (31.0, 11.6), (31.6, 11.6), (32.85, 12.85), (32.85, 13.5)]),
-    ('/GND', F, 0.5, [(30.4, 12.55), (30.95, 12.55), (31.4, 13.0)]),
-    ('/VCP', F, 0.2, [(48.14, 10.425), (46.4, 10.37)]),
-    ('/VINT', F, 0.2, [(48.14, 12.375), (46.48, 12.375)]),
-    ('/GND', F, 0.3, [(48.14, 11.725), (49.8, 11.725)]),
-    ('/BIN1', F, 0.2, [(48.14, 9.125), (47.2, 9.125), (46.9, 8.85)]),
-    ('/BIN2', F, 0.2, [(48.14, 9.775), (46.3, 9.775), (45.9, 9.55)]),
-    ('/AIN2', F, 0.2, [(48.14, 13.025), (46.7, 13.025), (46.3, 13.6)]),
-    ('/AIN1', F, 0.2, [(48.14, 13.675), (47.3, 13.675), (47, 14.0), (47, 14.4)]),
-    ('/BOUT1', F, 0.3, [(53.86, 9.775), (58.5, 9.775), (60.35, 9.39)]),
-    ('/BISEN', F, 0.3, [(53.86, 10.425), (55.2, 10.45)]),
-    ('/BOUT2', F, 0.3, [(53.86, 11.075), (56.6, 11.075)]),
-    ('/BOUT2', B, 0.3, [(56.6, 11.075), (56.6, 7.6), (57.35, 6.85), (60.35, 6.85)]),
-    ('/AOUT2', F, 0.3, [(53.86, 11.725), (58.6, 11.725), (60.35, 11.93)]),
-    ('/AISEN', F, 0.3, [(53.86, 12.375), (55.2, 12.4)]),
-    ('/AISEN', B, 0.3, [(55.2, 12.4), (55.2, 14.6), (54.4, 15.4), (52.9, 15.4)]),
-    ('/AISEN', F, 0.3, [(52.9, 15.4), (51.91, 15.4)]),
-    ('/BISEN', B, 0.3, [(55.2, 10.45), (55.9, 11.15), (55.9, 16.8), (55.2, 17.5), (52.9, 17.5)]),
-    ('/BISEN', F, 0.3, [(52.9, 17.5), (51.91, 17.5)]),
-    ('/AOUT1', F, 0.3, [(53.86, 13.025), (57.5, 13.025), (59, 14.47), (60.35, 14.47)]),
-    ('/nSLEEP', F, 0.2, [(53.86, 13.675), (54.66, 13.675), (55, 14.0), (55, 15.0), (54.81, 15.4)]),
-    ('/SWDIO', F, 0.2, [(1.78, 11.83), (1.9, 13.3)]),
-    ('/nRESET', F, 0.2, [(4.32, 11.83), (4.3, 13.4)]),
-    ('/SWCLK', F, 0.2, [(1.78, 9.31), (1.9, 7.8)]),
+def _sh(pts, d):
+    return [(x + d[0], y + d[1]) for x, y in pts]
+
+
+_PRE_BOOST = [
+    ('/BST_SW', F, 1.0, [(26.9, 13.4), (28.9, 13.4)]),
+    ('/BST_SW', F, 0.35, [(28.3, 9.92), (27.4, 10.2), (27.1, 11.6)]),
+    ('/BST_BOOT', F, 0.25, [(28.95, 12.22), (28.95, 11.6), (28.3, 10.95)]),
+    ('/VM', F, 0.45, [(30.6, 13.05), (31.4, 13.05), (32.25, 12.5)]),
+    ('/VM', F, 0.6, [(32.25, 12.45), (34.3, 12.45)]),
+    ('/GND', F, 0.45, [(30.6, 13.75), (31.4, 13.75), (32.25, 14.3)]),
+    ('/GND', F, 0.6, [(32.25, 14.35), (34.3, 14.35)]),
+    ('/BOOST_IN', F, 0.6, [(23.9, 11.7), (24.25, 10.6)]),
+    ('/BOOST_IN', F, 0.25, [(29.45, 12.22), (29.45, 11.0)]),
 ]
-PREVIAS = [(n, p) for n, p in [
-    ('/GND', (31.4, 13.0)), ('/BIN1', (46.9, 8.85)), ('/BIN2', (45.9, 9.55)), ('/AIN2', (46.3, 13.6)), ('/AIN1', (47, 14.4)), ('/BISEN', (55.2, 10.45)), ('/BOUT2', (56.6, 11.075)), ('/AISEN', (55.2, 12.4)), ('/AISEN', (52.9, 15.4)), ('/BISEN', (52.9, 17.5)), ('/SWDIO', (1.9, 13.3)), ('/nRESET', (4.3, 13.4)), ('/SWCLK', (1.9, 7.8))]]
+_PRE_SENSE = [
+    ('/BST_SUP', F, 0.2, [(52.06, 3.15), (52.29, 4.4)]),
+    ('/BOOST_IN', F, 0.2, [(54.34, 3.15), (54.11, 4.4)]),
+]
+PREROUTE = [(n, l, w, _sh(p, BOOST_D)) for n, l, w, p in _PRE_BOOST] + \
+           [(n, l, w, _sh(p, SENSE_D)) for n, l, w, p in _PRE_SENSE]
+PREVIAS = [(n, _sh([p], BOOST_D)[0]) for n, p in [
+    ('/GND', (31.3, 14.9)), ('/GND', (33.3, 15.05)), ('/GND', (34.9, 15.05)), ('/VM', (33.27, 11.9)),
+    ('/VM', (35.0, 11.75)), ('/BOOST_IN', (29.45, 11.0))]]
+
 
 def preroute(board):
     for net, layer, w, pts in PREROUTE:
@@ -295,35 +292,143 @@ def preroute(board):
             t.SetLayer(pcbnew.F_Cu if layer == 'F' else pcbnew.B_Cu); t.SetNet(n); t.SetLocked(True)
             board.Add(t)
     for net, p in PREVIAS:
-        v = pcbnew.PCB_VIA(board)
-        v.SetPosition(pt(*p)); v.SetWidth(pcbnew.F_Cu, mm(0.6)); v.SetWidth(pcbnew.B_Cu, mm(0.6)); v.SetDrill(mm(0.3))
-        v.SetNet(board.FindNet(net)); v.SetLocked(True)
-        board.Add(v)
+        via(board, net, p)
 
 
-def add_gnd_zones(board):
-    gnd = board.FindNet('/GND')
-    for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
-        z = pcbnew.ZONE(board)
-        z.SetLayer(layer); z.SetNet(gnd)
-        z.SetLocalClearance(mm(0.25)); z.SetMinThickness(mm(0.2))
-        z.SetPadConnection(pcbnew.ZONE_CONNECTION_THERMAL)
-        z.SetThermalReliefGap(mm(0.3)); z.SetThermalReliefSpokeWidth(mm(0.4))
-        z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)
-        ol = z.Outline(); ol.NewOutline()
-        for x, y in ((0, 0), (W, 0), (W, H), (0, H)):
-            ol.Append(mm(OX + x), mm(OY + y))
-        board.Add(z)
+def zone(board, net, layer, pts, prio=0, clearance=0.25):
+    z = pcbnew.ZONE(board)
+    z.SetLayer(layer); z.SetNet(board.FindNet(net))
+    z.SetLocalClearance(mm(clearance)); z.SetMinThickness(mm(0.2))
+    z.SetPadConnection(pcbnew.ZONE_CONNECTION_THERMAL)
+    z.SetThermalReliefGap(mm(0.3)); z.SetThermalReliefSpokeWidth(mm(0.4))
+    z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)
+    z.SetAssignedPriority(prio)
+    ol = z.Outline(); ol.NewOutline()
+    for x, y in pts:
+        ol.Append(mm(OX + x), mm(OY + y))
+    board.Add(z)
+    return z
 
 
-def route(board):
+FULL = [(0, 0), (W, 0), (W, H), (0, H)]
+# L3 power islands (exported to Freerouting as planes; GND fills the rest of L3 after routing, at lower priority)
+BOOST_IN_ZONE = [(23.3, 1.6), (30.8, 1.6), (30.8, 5.1), (27.6, 5.1), (27.6, 20.8), (37.0, 20.8), (37.0, 28.0),
+                 (23.3, 28.0)]
+VM_ZONE = [(31.2, 2.2), (40.5, 2.2), (40.5, 8.3), (53.0, 8.3), (53.0, 28.5), (37.6, 28.5), (37.6, 20.2), (31.2, 20.2)]
+
+
+def plane_zones(board):
+    """Before routing: L2 solid GND, L3 boost-input and VM islands."""
+    zone(board, '/GND', pcbnew.In1_Cu, FULL)
+    zone(board, '/BOOST_IN', pcbnew.In2_Cu, BOOST_IN_ZONE, prio=2)
+    zone(board, '/VM', pcbnew.In2_Cu, VM_ZONE, prio=2)
+
+
+def _pip(x, y, poly):
+    inside = False
+    for (x1, y1), (x2, y2) in zip(poly, poly[1:] + poly[:1]):
+        if (y1 > y) != (y2 > y) and x < x1 + (y - y1) * (x2 - x1) / (y2 - y1):
+            inside = not inside
+    return inside
+
+
+PLANE_AREA = {'/GND': None, '/VM': VM_ZONE, '/BOOST_IN': BOOST_IN_ZONE}
+
+
+def fanout(board, clr=0.2, w=0.4):
+    """Plane nets (GND on L2, VM / BOOST_IN on L3): one short stub + via per pad, at the nearest spot that clears all
+    other-net copper. Not a router: a fixed ring search around each pad. Pads a pre-route already ties to a via skip."""
+    pads = [p for fp in board.GetFootprints() for p in fp.Pads()]
+    tracks = list(board.GetTracks())
+    vias = [t for t in tracks if t.GetClass() == 'PCB_VIA']
+    kx0, ky0 = RF_KEEPOUT[0]; kx1, ky1 = RF_KEEPOUT[2]
+    added = 0
+
+    def free(net, c, a):
+        for p in pads:
+            if p.GetNetname() == net and p.GetAttribute() != pcbnew.PAD_ATTRIB_NPTH:
+                continue
+            extra = mm(0.15) if p.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH else 0
+            for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
+                if not p.IsOnLayer(layer):
+                    continue
+                sh = p.GetEffectiveShape(layer)
+                if sh.Collide(c, mm(0.3 + clr) + extra) or sh.Collide(pcbnew.SEG(a, c), mm(w / 2 + clr) + extra):
+                    return False
+        for t in tracks:
+            if t.GetClass() == 'PCB_VIA':
+                if (t.GetPosition() - c).EuclideanNorm() < mm(0.85):
+                    return False
+                continue
+            if t.GetNetname() == net:
+                continue
+            if t.GetEffectiveShape().Collide(c, mm(0.3 + clr)) or t.GetEffectiveShape().Collide(pcbnew.SEG(a, c), mm(w / 2 + clr)):
+                return False
+        return True
+
+    done = set()
+    for p in pads:
+        net = p.GetNetname()
+        if net not in PLANE_AREA or not (p.IsOnLayer(pcbnew.F_Cu) or p.IsOnLayer(pcbnew.B_Cu)):
+            continue
+        if p.GetAttribute() == pcbnew.PAD_ATTRIB_PTH:
+            continue
+        fp = p.GetParentFootprint()
+        key = (fp.GetReference(), p.GetNumber(), p.GetPosition().x, p.GetPosition().y)
+        if key in done:
+            continue
+        layer = pcbnew.F_Cu if p.IsOnLayer(pcbnew.F_Cu) else pcbnew.B_Cu
+        sh = p.GetEffectiveShape(layer)
+        if any(v.GetNetname() == net and sh.Collide(v.GetPosition(), mm(0.3)) for v in vias):
+            continue
+        if fp.GetReference() == 'U2':       # its VOUT/GND pins are tied to the output caps' vias by the pre-route
+            continue
+        a = p.GetPosition()
+        best = None
+        for k in range(0, 24):
+            d = 0.35 + 0.1 * k
+            for j in range(16):
+                ang = 2 * math.pi * j / 16
+                c = pcbnew.VECTOR2I(a.x + mm(d * math.cos(ang)), a.y + mm(d * math.sin(ang)))
+                bx, by = pcbnew.ToMM(c.x) - OX, pcbnew.ToMM(c.y) - OY
+                if not (0.9 < bx < W - 0.9 and 0.9 < by < H - 0.9):
+                    continue
+                if kx0 - 0.5 < bx < kx1 + 0.5 and ky0 - 0.5 < by < ky1 + 0.5:
+                    continue
+                if PLANE_AREA[net] and not all(_pip(bx + ox, by + oy, PLANE_AREA[net]) for ox, oy in
+                                               ((0.5, 0), (-0.5, 0), (0, 0.5), (0, -0.5))):
+                    continue
+                if free(net, c, a):
+                    best = c
+                    break
+            if best:
+                break
+        if not best:
+            print('fanout: no spot for', fp.GetReference(), p.GetNumber(), net)
+            continue
+        t = pcbnew.PCB_TRACK(board)
+        t.SetStart(a); t.SetEnd(best); t.SetWidth(mm(w)); t.SetLayer(layer); t.SetNet(p.GetNet()); t.SetLocked(True)
+        board.Add(t); tracks.append(t)
+        v = via(board, p.GetNet(), best)
+        tracks.append(v); vias.append(v); done.add(key); added += 1
+    print('fanout vias:', added)
+
+
+def fill_zones(board):
+    """After routing: GND fill on L1, L4 and the rest of L3 (lower priority than the L3 power islands)."""
+    zone(board, '/GND', pcbnew.F_Cu, FULL)
+    zone(board, '/GND', pcbnew.B_Cu, FULL)
+    zone(board, '/GND', pcbnew.In2_Cu, FULL, prio=0)
+
+
+def route(board, passes=100):
     work = tempfile.mkdtemp()
     dsn, ses = os.path.join(work, NAME + '.dsn'), os.path.join(work, NAME + '.ses')
     assert pcbnew.ExportSpecctraDSN(board, dsn), 'DSN export failed'
     r = subprocess.run(['java', '-jar', FREEROUTING, '-de', dsn, '-do', ses, '-host', 'KiCad,9.0', '--gui.enabled=false',
-                        '--router.max_passes=150', '--router.job_timeout=00:15:00', '--router.optimizer.max_passes=0'],
+                        '--router.max_passes=%d' % passes, '--router.ignore_net_classes=Plane', '--router.job_timeout=00:20:00'],
                        capture_output=True, text=True, timeout=1500)
-    print(r.stdout[-800:], r.stderr[-800:])
+    print(r.stdout[-1500:], r.stderr[-800:])
     assert os.path.exists(ses), 'no SES from Freerouting'
     os.makedirs(os.path.join(HERE, 'route'), exist_ok=True)
     subprocess.run(['cp', ses, dsn, os.path.join(HERE, 'route')])
@@ -338,10 +443,14 @@ if __name__ == '__main__':
         build()
         b = pcbnew.LoadBoard(PCB)          # reload so the project's net classes / rules apply
         preroute(b)
-        if '--place' not in sys.argv:
+        fanout(b)
+        plane_zones(b)
+        if '--place' not in sys.argv and '--dsn' not in sys.argv:
             route(b)
+        if '--dsn' in sys.argv:
+            assert pcbnew.ExportSpecctraDSN(b, sys.argv[-1])
     if '--place' not in sys.argv:
-        add_gnd_zones(b)
-        pcbnew.ZONE_FILLER(b).Fill(b.Zones())
+        fill_zones(b)
+    pcbnew.ZONE_FILLER(b).Fill(b.Zones())
     pcbnew.SaveBoard(PCB, b)
     print('saved', PCB)

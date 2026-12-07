@@ -8,6 +8,7 @@
 "D1","1N4148WS","Diode_SMD:D_SOD-323","C2128","base","1N4148WS","1","0.0097","0.0097"
 "D2","RED","LED_SMD:LED_0603_1608Metric","C2286","base","KT-0603R","1","0.0077","0.0077"
 "D4","SMF7.0A","Diode_SMD:D_SOD-123F","C707468","expand","SMF7.0A","1","0.0323","0.0323"
+"D7,D8","BAV99S","Package_TO_SOT_SMD:SOT-363_SC-70-6","C68987","expand","BAV99S","2","0.0433","0.0345"
 "F1","1.5A PTC","Fuse:Fuse_1206_3216Metric","C118413","expand","1206L150THWR","1","0.0627","0.0530"
 "J3","BAT JST-PH","Connector_JST:JST_PH_B2B-PH-SM4-TB_1x02-1MP_P2.00mm_Vertical","C160352","expand","JST B2B-PH-SM4-TB (vertical, top entry)","1","0.2155","0.1721"
 "J4","STRINGS B2 B1 A2 A1","TerminalBlock_Phoenix:TerminalBlock_Phoenix_MPT-0,5-4-2.54_1x04_P2.54mm_Horizontal","C918122","expand","DB125-2.54-4P-GN-S","1","0.4589","0.2803"

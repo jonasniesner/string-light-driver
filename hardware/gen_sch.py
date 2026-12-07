@@ -46,18 +46,18 @@ FP = {
     'TB254': 'TerminalBlock_Phoenix:TerminalBlock_Phoenix_MPT-0,5-4-2.54_1x04_P2.54mm_Horizontal',
     'XIAO': 'string-light-driver:XIAO_nRF54LM20A_SMD',
     'TP1': 'TestPoint:TestPoint_Pad_D1.0mm',
-    'M2': 'MountingHole:MountingHole_2.2mm_M2',
+    'M2': 'string-light-driver:MountingHole_2.2mm_M2_Compact',
 }
 
 # XIAO nRF54LM20A module pads (xiao_fp.py): pad -> (name, net). None = no connect.
 XIAO_PADS = {
-    '1': ('D0/P1.00', 'PAIR_BTN'), '2': ('D1/P1.31', 'STATUS_LED'), '3': ('D2/P1.30', 'nSLEEP'), '4': ('D3/P1.29', 'AIN1'),
+    '1': ('D0/P1.00', 'PAIR_BTN'), '2': ('D1/P1.31', 'STATUS_LED'), '3': ('D2/P1.30', 'BOOST_EN'), '4': ('D3/P1.29', 'AIN1'),
     '5': ('D4/P1.03', 'AIN2'), '6': ('D5/P1.07', 'BIN2'), '7': ('D6/P1.08/TX', 'BIN1'),
     '8': ('D7/P1.09/RX', 'PWR_BTN'), '9': ('D8/P1.04/A6', 'NTC_SENSE'), '10': ('D9/P1.05', 'VSEL'),
     '11': ('D10/P1.06/A4', 'ISNS'), '12': ('3V3', '3V3'), '13': ('GND', 'GND'), '14': ('VBUS', 'VBUS'),
     '15': ('D11/P3.00', None), '16': ('D12/P3.01', None), '17': ('D13/P3.02', None), '18': ('D14/P3.03', None),
     '19': ('D15/P3.04', None), '20': ('D16/P3.05', None), '21': ('D17/P3.06', None), '22': ('D18/P3.07', None),
-    '23': ('D19/P0.00', None), '24': ('D20/P0.01', 'nFAULT'), '25': ('D21/P0.02', 'BOOST_EN'), '26': ('D22/P0.03', None),
+    '23': ('D19/P0.00', None), '24': ('D20/P0.01', 'nFAULT'), '25': ('D21/P0.02', 'nSLEEP'), '26': ('D22/P0.03', None),
     '27': ('D23/P0.04', None), '28': ('D24/P0.05', None), '29': ('D25/P3.09', 'NTC_EN'), '30': ('D26/P3.10', None),
     '31': ('D27/P3.11', None), '32': ('SWDIO', 'SWDIO'), '33': ('SWCLK', 'SWCLK'), '34': ('nRESET', 'nRESET'),
     '35': ('GND', 'GND'), '36': ('SAMD11_SWDIO', None), '37': ('SAMD11_SWCLK', None), '38': ('SAMD11_nRST', None),
@@ -186,6 +186,10 @@ PARTS = [
     # one 4-pole 2.54 mm rising-clamp screw terminal (Dinkle DB125 = Phoenix MPT 0,5 footprint), pin 1 at the top
     ('J4', 'Connector:Screw_Terminal_01x04', 'STRINGS B2 B1 A2 A1', 'TB254', 'C918122', 0.2803, (279.4, 190.5),
      {'1': 'BOUT2', '2': 'BOUT1', '3': 'AOUT2', '4': 'AOUT1'}, 'DB125-2.54-4P-GN-S'),
+    ('D7', 'string-light-driver:BAV99S', 'BAV99S', 'SOT363', 'C68987', 0.0345, (231.14, 233.68),
+     {'3': 'AOUT1', '6': 'AOUT2', '2': 'VM', '5': 'VM', '1': 'GND', '4': 'GND'}, 'BAV99S'),
+    ('D8', 'string-light-driver:BAV99S', 'BAV99S', 'SOT363', 'C68987', 0.0345, (256.54, 233.68),
+     {'3': 'BOUT1', '6': 'BOUT2', '2': 'VM', '5': 'VM', '1': 'GND', '4': 'GND'}, 'BAV99S'),
 ] + [('TP%d' % i, 'Connector:TestPoint', lbl, 'TP1', '', None, (309.88 + 12.7 * ((i - 1) % 5), 165.1 + 17.78 * ((i - 1) // 5)),
       {'1': net}, 'PCB pad') for i, (net, lbl) in enumerate(
     [('VBUS', 'VBUS'), ('BAT_P', 'BAT'), ('3V3', '3V3'), ('VM', 'VM'), ('GND', 'GND'),
@@ -193,6 +197,7 @@ PARTS = [
     ('H1', 'Mechanical:MountingHole', 'M2', 'M2', '', None, (309.88, 220.98), {}, 'M2 hole'),
     ('H2', 'Mechanical:MountingHole', 'M2', 'M2', '', None, (325.12, 220.98), {}, 'M2 hole'),
     ('H3', 'Mechanical:MountingHole', 'M2', 'M2', '', None, (340.36, 220.98), {}, 'M2 hole (bottom left, below the XIAO)'),
+    ('H4', 'Mechanical:MountingHole', 'M2', 'M2', '', None, (355.6, 220.98), {}, 'M2 hole (top left, above the XIAO)'),
 ]
 
 # PWR_FLAGs: nets fed only through passive pins (connectors / FETs / fuse / module) or the DRV's own VINT regulator.
@@ -224,11 +229,10 @@ TEXTS = [
      'ONE boost feeds BOTH outputs: both strings must be the same type. D4 SMF7.0A on VM; caps 25 V.'),
     ((165.1, 147.32), 'DRV8833: VM 10 uF + 100 nF, VCP 10 nF to VM, VINT 2.2 uF. xISEN -> R17/R18 0R68 to GND: chopping\n'
      'at 200 mV / 0.68R = 294 mA per bridge (235-353 mA). nSLEEP pulled down (R3). nFAULT open drain (D8 pull-up).\n'
-     'String ESD: DRV8833 output body diodes into VM, clamped by D4 SMF7.0A (no SRV05-4: its 5 V clamp would conduct at\n'
-     '6.3 V). J4 = 4-pole 2.54 mm screw\n'
+     'D7/D8 BAV99S clamp A1 A2 B1 B2 to VM / GND (SRV05-4 would conduct at 6.3 V). J4 = 4-pole 2.54 mm screw\n'
      'terminal, top to bottom B2 B1 A2 A1. BOTH OUTPUTS: SAME STRING TYPE.\n'
      '2-wire: A1+A2 or B1+B2. 3-wire: COM = A1, SETS = B1 + B2.'),
-    ((304.8, 152.4), 'TEST POINTS (bring-up, SWD) + 3x M2 HOLES (right corners, bottom left).'),
+    ((304.8, 152.4), 'TEST POINTS (bring-up, SWD) + 4x M2 HOLES (one per corner).'),
 ]
 
 # (ref dx, dy, value dx, dy, justify) per symbol, so text clears the pin labels
