@@ -76,8 +76,6 @@ PLACE = {   # ref: (x, y, rotation, side)
     'R3': (54.3, 15.4, 180, 'F'),
     'R17': (51.0, 15.4, 180, 'F'),
     'R18': (51.0, 17.5, 180, 'F'),
-    'D7': (54.6, 22.0, 90, 'F'),
-    'D8': (57.6, 22.0, 90, 'F'),
     'J4': (W - 3.65, 6.85, 270, 'F'),    # pins top to bottom: B2 (y 6.85), B1, A2, A1 (14.47); wires enter from the right
     # bottom band: POWER + PAIR buttons, button-sense diode, STRING V switch, status LED
     'D1': (25.0, 15.6, 0, 'F'),
