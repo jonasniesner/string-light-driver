@@ -26,7 +26,7 @@ from gen_viewer import css_tokens, BASE_CSS, THEME_JS, THREE, compact_glb, b64  
 PCB = os.path.join(HW, 'string-light-driver.silk.kicad_pcb')
 SCH = os.path.join(HW, 'string-light-driver.kicad_sch')
 GLB = os.path.join(HW, 'renders', 'board.glb')
-DEFAULT_OUT = os.path.expanduser('~/claude-assistant/data/string-lights/explorer.html')
+DEFAULT_OUT = os.path.join(HW, 'review', 'pcb-explorer.html')
 CU = ['F.Cu', 'In1.Cu', 'In2.Cu', 'B.Cu']
 
 
@@ -454,7 +454,7 @@ table.pins td:first-child{color:var(--muted);width:2.6em}
   <div class="card list"><input id="q" type="search" placeholder="Search parts and nets (e.g. U2, boost, VM)" aria-label="Search"><div class="scroll" id="list"></div></div>
  </div>
 </div>
-<footer style="margin-top:1.4rem;color:var(--muted);font-size:.8rem">Drawn from the KiCad board of record (string-light-driver.silk.kicad_pcb) by <code>hardware/tools/viewer/gen_explorer.py</code>. Descriptions: DESIGN.md, SPEC.md, EE-REVIEW-v0.4.md.</footer>
+<footer style="margin-top:1.4rem;color:var(--muted);font-size:.8rem">Drawn from the KiCad board of record (string-light-driver.silk.kicad_pcb) by <code>hardware/tools/viewer/gen_explorer.py</code>. Descriptions: DESIGN.md, SPEC.md, AI-DESIGN-REVIEW-v0.4.md.</footer>
 </div>
 <!--THREE-->
 <script>

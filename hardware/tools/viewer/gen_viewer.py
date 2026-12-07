@@ -21,10 +21,10 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 HW = os.path.normpath(os.path.join(HERE, '..', '..'))
 RENDERS = os.path.join(HW, 'renders')
-# renders/sim-boost.png is still the old TPS61023 plot (export.sh copies sim/plots/boost.png); the TPS61089 plot
-# that SPEC.md section 7 describes is sim/plots/boost89.png.
+# The TPS61089 boost plot that SPEC.md section 7 describes is sim/plots/boost89.png (export.sh also copies it to
+# renders/sim-boost.png); read it from the source so the page is right even before export.sh has run.
 SIM_SOURCES = {'sim-boost': os.path.join(HW, 'sim', 'plots', 'boost89.png')}
-DEFAULT_OUT = os.path.expanduser('~/claude-assistant/data/string-lights/viewer.html')
+DEFAULT_OUT = os.path.join(HW, 'review', 'board-3d-viewer.html')
 
 THREE = ('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>\n'
          '<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>\n'
