@@ -1,5 +1,7 @@
 name: Docs
 
+# DISABLED (GitHub Pages is off; docs/ is source only and out of date, see docs/README.md). Kept for a future site.
+
 on:
   push:
     branches: [main]

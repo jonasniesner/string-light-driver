@@ -1,10 +1,33 @@
 # Changelog
 
-Releases are tagged `vX.Y.Z` (the project / PCB version). Each release carries both firmwares for both boards; the
-firmware version (Zigbee `main/version.h`, ESPHome `project.version`) is listed per release. The CI release
+Releases are tagged `vX.Y.Z` (the project / PCB version). Each release carries every firmware for every board; the
+firmware version (nRF Zigbee `firmware/zigbee-nrf/VERSION`, ESP32-C6 Zigbee `main/version.h`, ESPHome
+`project.version`) is listed per release. The CI release
 workflow (`.github/workflows/firmware.yml`) uses the section below that matches the tag as the release notes.
 
 ## Unreleased
+
+**Hardware v0.4 (designed, not built; `hardware/`, v0.3 frozen in `hardware/v0.3/`)**
+- New carrier for the Seeed **XIAO nRF54LM20A**, reflowed flat (castellated SMD, external antenna on its IPEX
+  connector). Its **nPM1300** charges the LiPo, makes 3.3 V and is the fuel gauge: v0.3's BQ24072 charger, RT9080 LDO
+  and battery divider are gone.
+- **60 x 24 mm strip, 4 layers** (solid GND plane, VM / boost-input islands on L3), **3x M2** holes, black mask; it
+  sits on its 60 x 38 mm 1S LiPo. The earlier 58 x 36 mm square layout of the same schematic stays on branch
+  `v0.4-square`.
+- **TPS61089** boost (replaces the 5.5 V TPS61023) at 4.7 V or 6.3 V for 3xAA / 4xAA lights, set by the recessed
+  2-pole **LIGHT VOLTAGE** DIP (pole 2 sensed on D9, so firmware can read but never select 6.3 V), behind a soft-start
+  load switch (0 V on VM when off); boost-input current sense (20 mΩ + INA180A3 on D10) for the fuel gauge and a
+  1.0 A input budget.
+- **DRV8833** with **one shared current-sense node**: a single ~590 mA (588 mA, 466-714) hardware limit for both
+  outputs, so 3-wire strings are protected too (v0.3: 294 mA per output). BAV99S steering-diode ESD on the four
+  terminals, SMF7.0A TVS on VM, a 4-pole 2.54 mm screw terminal.
+- Battery input: reverse-polarity FET with its gate driven from the cell (holds with USB plugged in), XC61C 4.5 V
+  detector + FET that cuts off 2S packs, 2 A PTC. POWER button (nPM1300 ship mode), PAIR button, cell NTC.
+- Plain-language silkscreen ("LIGHT VOLTAGE", "LIGHTS", "BATTERY: 3.7V LiPo only").
+- **Review package**: `hardware/review/README.md` (reviewer entry point), `SPEC.md` / `SPEC.pdf`, `DESIGN.md`,
+  `TEST-PLAN.md`, ngspice sims checked in CI, an AI design review (`AI-DESIGN-REVIEW-v0.4.md`, unverified), the
+  interactive 3D viewer and PCB explorer, and a "Design review" issue template.
+- The docs site is off (GitHub Pages disabled); `docs/` is kept as source only and is out of date.
 
 **Zigbee for the XIAO nRF54LM20A (new, `firmware/zigbee-nrf`, firmware 1.3.0)**
 - Port of the Zigbee firmware to the Seeed XIAO nRF54LM20A (nRF Connect SDK v3.4.2 + Zigbee R23 add-on v2.0.0):

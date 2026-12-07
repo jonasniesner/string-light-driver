@@ -7,8 +7,10 @@ Issues and pull requests are welcome: bug reports, build reports (photos, measur
   Keep `export.sh` DRC clean (0 violations, schematic parity). Install the Greybeard font before running `silk_pcb.py`
   (`hardware/fonts/`).
 - **Design review findings:** open an issue with the "Design review" template; start at `hardware/review/README.md`.
-- **Firmware:** build with `firmware/zigbee/build.sh` (ESP-IDF 5.5) or `esphome config` for the ESPHome package.
+- **Firmware:** the v0.4 board's Zigbee firmware builds with `firmware/zigbee-nrf/build.sh` (nRF Connect SDK v3.4.2,
+  see its README; unit tests with twister). The ESP32-C6 builds (hand-wired / v0.3) use `firmware/zigbee/build.sh`
+  (ESP-IDF 5.5) or `esphome config`.
   Never commit `secrets.yaml` or keys.
-- **Docs site** (source only, not published): `cd docs && npm ci && npm run dev`.
+- **Docs site** (source only, out of date, not published: `docs/README.md`): `cd docs && npm ci && npm run dev`.
 - Keep commits small, with a clear message. By contributing you agree your work is licensed under the licence of the
   folder it lands in (`LICENSE.md`).
