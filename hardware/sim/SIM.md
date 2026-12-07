@@ -15,11 +15,11 @@ Cell hot-plugged at 1 ms (1 µs edge, 0.1 Ω cell), 32 µF on BAT_P (C9 + the XI
 | 1S 3.7 V | 3.700 V | 3.700 V | 1.00 mA (load) | 57 mA |
 | 1S 4.2 V (full) | 4.200 V | 4.200 V | 1.14 mA (load) | 69 mA |
 | 1S HV 4.35 V | 4.350 V | 4.350 V | 1.18 mA (load) | 73 mA |
-| 2S 6.0 V (flat) | **0.000 V** | 0.000 V | 0.57 µA (U6) | 7 mA (C6 charge) |
-| 2S 7.4 V | **0.000 V** | 0.000 V | 0.69 µA | 10 mA |
-| 2S 8.4 V (full) | **0.000 V** | 0.000 V | 0.78 µA | 14 mA |
-| 1S reversed | 0.000 V | 0.000 V | 0 µA | 0 |
-| 2S reversed | 0.000 V | 0.000 V | 0 µA | 0 |
+| 2S 6.0 V (flat) | **0.000 V** | 0.000 V | 1.84 µA (U6 + Q1 gate bias) | 10 mA (C6 charge) |
+| 2S 7.4 V | **0.000 V** | 0.000 V | 2.11 µA | 13 mA |
+| 2S 8.4 V (full) | **0.000 V** | 0.000 V | 2.30 µA | 15 mA |
+| 1S reversed | 0.000 V | 0.000 V | 0.41 µA (bias resistors) | 0 |
+| 2S reversed | 0.000 V | 0.000 V | 0.78 µA | 0 |
 | 1S reversed + USB (BAT_P held at 4.2 V) | 4.198 V | 4.198 V | 0.37 µA (into the cell: leakage only) | 0 |
 
 C6 holds Q2's gate at its source during the plug-in edge, so a 2S pack never conducts during the detector's 30 µs
@@ -45,5 +45,5 @@ The older TPS61023 run (`boost.cir.in`, `plots/boost.png`) is kept for compariso
 
 ## CI assertions (`check_sims.py`)
 Every 1S cell (3.0-4.35 V) reaches BAT_P within 50 mV with < 500 mA inrush; every 2S pack keeps BAT_P < 0.5 V and draws
-< 2 µA; reversed cells give |BAT_P| < 0.1 V and < 1 µA; boost VOUT 4.6-4.8 V (OFF) and 6.1-6.5 V (ON) at every point, efficiency > 85 %; shared ISEN trip 588 mA; the
+< 3 µA; reversed cells give |BAT_P| < 0.1 V and < 1 µA; boost VOUT 4.6-4.8 V (OFF) and 6.1-6.5 V (ON) at every point, efficiency > 85 %; shared ISEN trip 588 mA; the
 resistorless string stays below the trip average; the 3xAA string stays > 100 mA.

@@ -74,7 +74,7 @@ can see them, and you know exactly what they should draw. Build each one with a 
 ends for the screw terminal, and label it.
 
 **Parts** (~£10-15): 50x 5 mm warm-white LEDs, resistors (0.5 W: 15 Ω x 4; 1 W: 27 Ω x 2; 1 Ω x 2), **power
-resistors 5 W**: 33, 22, 15, 10, 4.7 Ω (one each), small stripboard, hook-up wire, heat-shrink.
+resistors 5 W**: 33, 15, 10, 6.8, 4.7 Ω (one each), small stripboard, hook-up wire, heat-shrink.
 (A white LED drops ~3 V. The long leg is +.)
 
 | Name | Copies | Build | Should draw (approx.) |
@@ -84,7 +84,7 @@ resistors 5 W**: 33, 22, 15, 10, 4.7 Ω (one each), small stripboard, hook-up wi
 | **L3 "3-wire"** | 3-wire, two-set strings | 3 wires: COM, S1, S2. 6 LEDs from COM (+) to S1 through 15 Ω; 6 LEDs from COM (+) to S2 through 15 Ω (common-anode) | ~100 mA per set at 4.7 V |
 | **L4 "2xAA no resistor"** | resistor-less 2xAA strings | 10 LEDs side by side, **only** 1 Ω in series (stands in for the thin wire) | would draw far too much; the board must hold it down |
 | **L5 "4xAA strip"** | 6 V strips | 8 LEDs side by side + 27 Ω 1 W (make a second one with half the LEDs reversed for two-way) | ~110 mA at 6.3 V |
-| **R-set "trip sweep"** | not a light; measures the current limit | the 5 W resistors on their own: 33 / 22 / 15 / 10 / 4.7 Ω | 4.7 V ÷ R if not limited |
+| **R-set "trip sweep"** | not a light; measures the current limit | the 5 W resistors on their own: 33 / 15 / 10 / 6.8 / 4.7 Ω | 4.7 V ÷ R if not limited |
 | **S "short"** | a dead short | a short piece of wire across the two terminals | board must survive |
 
 Also buy **two or three cheap real strings** (a 3xAA copper-wire set, an "8-function" set, and if you can, a 4xAA
@@ -133,7 +133,7 @@ with the XIAO on.
    happening, or the PPK2 cutting out → **off immediately**, record it, stop.
 4. Multimeter (DC V, black on GND test point): **BAT** = 3.70 V, **3V3** = 3.27-3.33 V, **VM = 0 V** (boost off).
 5. Press **POWER for 3 s** (if the firmware is already flashed): the board should go "off". The current should drop
-   to **a few µA** (target ~1-2 µA: section 3, stage 13). Press it again: it wakes.
+   to **a few µA** (target ~2-3 µA: stage 13). Press it again: it wakes.
 
 ### Stage 5: USB power (10 min)
 1. Unplug the PPK2 from J3 (**no battery at all**).
@@ -142,7 +142,7 @@ with the XIAO on.
 4. Flash the firmware (`firmware/zigbee-nrf/README.md` "Flash") with the board on your PC's USB instead. Record the
    firmware version.
 5. Note BAT test point (it may sit at ~4 V or wander: that's the charger with nothing to charge, and it's OK).
-   **Lights must not be expected to work on USB only** with this design (review 2.5).
+   **Lights must not be expected to work on USB only** with this design (review 2.5: the boost runs from the cell).
 
 ### Stage 6: over-voltage ("2S") protection (20 min) **(review P2, P3)**
 No USB during this stage. Multimeter on **BAT** (the protected side) vs GND.
@@ -160,20 +160,20 @@ No USB during this stage. Multimeter on **BAT** (the protected side) vs GND.
    If unsure, put one 1N4001 diode in series to drop ~0.7 V.) Connect the 9 V clip to a JST pigtail (red to the
    battery's + snap), then plug it into J3 in one quick push.
    - Expected: **BAT stays at 0 V** (under 0.5 V). Then measure the current from the 9 V battery with the multimeter
-     in µA (in series with the + wire): **under 2 µA**.
+     in µA (in series with the + wire): **under 3 µA** (sim 1.8-2.3 µA: U6 + Q1's gate bias).
    - Fail: BAT shows anything like 9 V → unplug **immediately** and stop.
 
 ### Stage 7: reversed battery (20 min) **(review P1)**
 **7a, board unpowered:** swap the PPK2 wires (PPK2 VOUT to J3 **−**, PPK2 GND to J3 **+**), 3.7 V, **USB not
 connected to the board.** Expected: current **≈ 0** (under 1 µA), BAT = 0 V. Then put the wires back the right way.
 
-**7b, with USB connected (expected to FAIL on v0.4, it's the review's P1 finding):**
+**7b, with USB connected (review P1: fixed in this board by Q5 driving Q1's gate from the cell; sim < 1 µA):**
 - Use the **2xAA pack**, not the PPK2 (ground loop, see section 0). Wire the AA pack **reversed** to a pigtail with a
   **10 Ω resistor** in series.
 - Power the board from the **wall charger** (through the USB meter).
 - Plug the reversed AA pigtail into J3 for **5 seconds only**, with the multimeter (mV) across the 10 Ω resistor.
-- Pass: under 10 mV (under 1 mA). **Likely result on v0.4: tens to hundreds of mV** (the charger pushes current into
-  the reversed battery). Record the number. That's the evidence for fix #1.
+- Pass: under 10 mV (under 1 mA). Tens to hundreds of mV would mean the charger pushes current into the reversed
+  battery (the P1 fault the fix is meant to prevent). Record the number either way.
 
 ### Stage 8: charging with the real LiPo (2-4 h, mostly waiting)
 1. Real LiPo in J3 (polarity checked), wall charger → USB meter → XIAO.
@@ -187,13 +187,13 @@ connected to the board.** Expected: current **≈ 0** (under 1 µA), BAT = 0 V. 
 
 ### Stage 9: boost, both switch positions (20 min) **(review B1, B3, V1)**
 Battery: PPK2 source 3.7 V (USB **unplugged**). Multimeter on **VM**.
-1. **STRING V switch OFF (4.7 V):** turn the light on at 100 % with **no string connected**. VM = **4.53-4.85 V**
+1. **LIGHT VOLTAGE switch OFF (4.7 V):** turn the light on at 100 % with **no string connected**. VM = **4.53-4.85 V**
    (nominal 4.69). Record it.
 2. Connect **L1** to A1/A2. Record VM and the PPK2 current. VM must not drop more than 0.1 V.
 3. Raise the PPK2 to **4.20 V** (a full cell), light on, L1 connected: VM still 4.53-4.85 V. Listen closely
    (ear 10 cm away) for whine at 5 %, 30 % and 100 % brightness. Record what you hear.
 4. Lights **off**, flip the switch **ON (6.3 V)**, lights on, no string: VM = **6.08-6.46 V**. Check HA shows
-   "String voltage 6.3". Then L5 connected: record VM and the current.
+   "Light voltage" 6.27 (and "Light voltage mismatch" on until the string type is set to 4xAA). Then L5 connected: record VM and the current.
 5. **Inrush/reset check (no scope needed):** with L1 connected, switch the light **off and on 50 times** (HA, a
    script, or the PAIR short press). Then check the console or HA for any **reboot** (uptime reset, "device
    rejoined", boot message). **Any reboot = fail** (review B1). Optional: run the same in PPK2 **ampere meter** mode
@@ -203,25 +203,28 @@ Battery: PPK2 source 3.7 V (USB **unplugged**). Multimeter on **VM**.
 
 ### Stage 10: current limit and short circuit (30 min) **(review D1, D2, D3, D5)**
 Battery: the **real LiPo** (the PPK2 can't supply some of these). Multimeter in **series with the load** on the
-**10 A range** (red lead in the 10 A socket!). STRING V OFF, light at 100 %, output A only.
+**10 A range** (red lead in the 10 A socket!). LIGHT VOLTAGE OFF, light at 100 %, output A only. The hardware limit is
+**one 588 mA trip shared by both outputs** (466-714 mA with tolerances); the chopper folds back rather than
+regulating (review D1), so above the trip expect a sudden drop.
 
 | Load | If not limited (4.7 V ÷ R) | Expected | Record |
 |---|---|---|---|
 | 33 Ω | 142 mA | ~140 mA (not limited) | mA, resistor warm? |
-| 22 Ω | 213 mA | ~210 mA (not limited) | |
-| 15 Ω | 313 mA | **either** ~300 mA **or** a sudden drop to under 100 mA: this is the "cliff" | which one? |
-| 10 Ω | 470 mA | **drops to well under 470**, probably 70-150 mA (fold-back) | |
-| 4.7 Ω | 1000 mA | fold-back, probably 100-250 mA | |
+| 15 Ω | 313 mA | ~310 mA (not limited) | |
+| 10 Ω | 470 mA | ~470 mA, **or** a sudden drop if this board's trip is at the low end (466 mA) | which one? |
+| 6.8 Ω | 690 mA | **either** ~690 mA **or** a sudden drop to well under it: this is the "cliff" | which one? |
+| 4.7 Ω | 1000 mA | **limited**: fold-back, probably 150-350 mA | |
 | L4 (2xAA, no resistor) with the string type set to "2xAA" | | LEDs bright but not blinding; under ~200 mA | |
 | **S (short)** | | Driver fault reported in HA; board survives **1 minute**; nothing hot | |
 
 - Touch R17/R18 (the sense resistors next to the driver) after 1 minute on 10 Ω and on the short: warm is fine,
   **too hot to touch = fail** (review D3).
-- Repeat the **10 Ω** row and the **short** with STRING V **ON (6.3 V)**, string type "4xAA".
-- **3-wire check (review D2):** set the wiring to "3-wire common +", connect L3, check both sets work separately. Then
-  replace set 1 with the **10 Ω** resistor (between COM/A1 and B1) and measure. **If the current is ~470 mA (not
-  folded back) the limit isn't working in 3-wire mode**, as the review predicts. Record it, and don't leave it on more
-  than 10 s.
+- Repeat the **10 Ω** (630 mA unlimited), **4.7 Ω** rows and the **short** with LIGHT VOLTAGE **ON (6.3 V)**, string
+  type "4xAA".
+- **3-wire check (review D2, fixed by the shared sense node):** set the wiring to "3-wire common +", connect L3, check
+  both sets work separately. Then replace set 1 with the **4.7 Ω** resistor (between COM/A1 and B1) and measure. It
+  should fold back like the 4.7 Ω row above. **If the current is ~1000 mA (not limited) the limit isn't working in
+  3-wire mode.** Record it, and don't leave it on more than 10 s.
 
 ### Stage 11: every string type (40 min)
 Battery: real LiPo. For each dummy load and then each real string: connect, set the string type and wiring in HA,
@@ -237,12 +240,12 @@ then check:
 1. Antenna attached to the XIAO's tiny antenna socket (press straight down; it only likes a few plug-ins).
 2. Pair in ZHA (`firmware/zigbee-nrf/README.md` "Pairing"). Record: did it join first time, and the time to join.
 3. ZHA device page → LQI and RSSI at **1 m, 5 m, and two walls away**. Record all three.
-4. Check every entity responds: light, brightness, effect, battery %, string voltage, string type, auto-off.
+4. Check every entity responds: light, brightness, effect, battery %, light voltage, string type, auto-off.
 5. One **OTA update** through ZHA. It must come back paired.
 
 ### Stage 13: sleep current (30 min)
 PPK2 **source mode, 3.7 V** into J3, **USB unplugged**, nothing on J4.
-1. **Ship mode (POWER held 3 s):** record the average over 60 s. Target: **under 2 µA** (design estimate 1.2 µA).
+1. **Ship mode (POWER held 3 s):** record the average over 60 s. Target: **under 3 µA** (design estimate 1.9 µA: board 1.6 + XIAO 0.33).
 2. **Paired, lights off (sleepy end device):** record the average over **5 minutes**. Target: **under 30 µA**.
    Save the PPK2 file.
 3. **Lights on, one L1, 50 %:** record the average over 60 s (expect ~60-90 mA).
@@ -256,7 +259,7 @@ PPK2 **source mode, 3.7 V** into J3, **USB unplugged**, nothing on J4.
 
 ### Stage 15: thermal soak (1 h)
 Worst realistic case, in open air at room temperature (then repeat in the case if you have one):
-- STRING V ON (6.3 V), **L5 on both outputs at 100 %**, real LiPo, **and** USB charging at the same time.
+- LIGHT VOLTAGE ON (6.3 V), **L5 on both outputs at 100 %**, real LiPo, **and** USB charging at the same time.
 - After 30 min, touch-test (or IR thermometer) and record: **U2** (boost chip) and **L1** (the square inductor),
   **U1** (driver), **R17/R18**, **F1** (fuse), the XIAO, the cell.
 - Pass: you can keep a finger on every part for 5 s (roughly under 55-60 °C). The cell is never more than warm.
@@ -266,9 +269,9 @@ Worst realistic case, in open air at room temperature (then repeat in the case i
 
 | Must pass before more boards are built | Should pass (or the design side fixes it) |
 |---|---|
-| Stage 2 no shorts; stage 4 sane current; stage 5 USB boot and flash | Stage 7b reversed + USB (expected to fail on v0.4) |
+| Stage 2 no shorts; stage 4 sane current; stage 5 USB boot and flash | Stage 7b reversed + USB, no current (P1 fix) |
 | Stage 6 blocks 9 V; threshold 4.6-5.0 V | Stage 9 no reboots over 50 switch-ons |
-| Stage 7a reversed battery, no current | Stage 10 3-wire limit (expected to fail on v0.4) |
+| Stage 7a reversed battery, no current | Stage 10 3-wire limit folds back (D2 fix) |
 | Stage 8 charges and stops at 4.2 V | Stage 11 no visible flicker or audible whine |
 | Stage 9 VM in range in both positions | Stage 13 sleep under 30 µA |
 | Stage 10 short: board survives, fault reported | Stage 14 battery % ≈ 0-10 % at cut-off |
@@ -307,7 +310,7 @@ and jumper wires (~£5).
    **with the multimeter on its output** until it reads **6.3 V**, *then* connect it to VM. Measure the current with
    the multimeter (10 A range) in series with the string.
 5. Send back: a table of string (type/box/LED count) → current at each voltage. That settles the 4.7/6.3 V setpoints
-   and whether the 294 mA limit is in the right place (review D1).
+   and whether the shared 588 mA limit is in the right place (review D1).
 
 **B. Firmware on the real chip (the `diy` variant):**
 - Wire it as `firmware/zigbee-nrf/README.md` "Boards → diy": XIAO **D0 → AIN1**, **D1 → AIN2**, **D2 → nSLEEP**,

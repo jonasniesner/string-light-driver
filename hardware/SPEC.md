@@ -24,15 +24,15 @@ how to send feedback: [`review/README.md`](review/README.md).
 |---|---|---|
 | Power source | One 1S LiPo (3.0-4.2 V, 4.35 V HV ok) on a JST-PH 2.0 | J3 vertical top-entry JST-PH; 2S and reversed packs are rejected in hardware |
 | Loads | Two 2-wire strings (A and B) or one 3-wire string (two LED sets, common wire) | DRV8833 dual H-bridge; 4-pole 2.54 mm screw terminal B2 B1 A2 A1 (takes 26-18 AWG) |
-| Brightness | Same as the stock 3xAA box (3xAA strings) or 4xAA box (6 V strips/strings) | TPS61089 boost, STRING V switch: 4.69 V (fresh 3xAA under load; sim 106 mA vs 99-116 mA stock) or 6.27 V (4xAA) |
+| Brightness | Same as the stock 3xAA box (3xAA strings) or 4xAA box (6 V strips/strings) | TPS61089 boost, LIGHT VOLTAGE switch: 4.69 V (fresh 3xAA under load; sim 110 mA vs 99-116 mA stock) or 6.27 V (4xAA) |
 | String safety | Survive shorted / resistor-less strings, 2-wire and 3-wire | DRV8833 current chopping on ONE shared sense node: 588 mA combined (2x 0.68 Ω 1206 in parallel) + internal OCP/TSD + firmware ISNS budget |
 | Radio | Zigbee sleepy end device (Thread/BLE possible) | XIAO nRF54LM20A, external 2.4 GHz antenna on its IPEX4 connector |
 | Charging | USB-C on the module | nPM1300 on the XIAO (programmable current, JEITA, power path) |
-| Off state | True near-zero drain, still charges on USB | nPM1300 ship mode (POWER button on SHPHLD); board ≈ 0.9 µA (est.) |
-| Idle (lights off, joined) | Months to years on one charge | Board ≈ 1 µA (est.; the boost is cut off by a load switch); module as SED ≈ 10-20 µA (est., to measure) |
+| Off state | True near-zero drain, still charges on USB | nPM1300 ship mode (POWER button on SHPHLD); board ≈ 1.6 µA (est.) |
+| Idle (lights off, joined) | Months to years on one charge | Board ≈ 1.6 µA (est.; the boost is cut off by a load switch); module as SED ≈ 10-20 µA (est., to measure) |
 | Battery gauge | State of charge includes the string current | Boost input current sensed (20 mΩ + INA180A3) and added by the firmware fuel gauge |
 | Cell safety | No charging below 0 °C (outdoor Christmas lights), PTC, polarity | Carrier NTC read by firmware, 2 A PTC, reverse-polarity FET driven from the cell (holds with USB plugged in), 2S cut-off |
-| Manufacturing | JLCPCB PCBA, mostly basic parts, LCSC numbers on everything | 52 JLC parts (17 of 36 lines basic/preferred); XIAO consigned or hand-placed |
+| Manufacturing | JLCPCB PCBA, mostly basic parts, LCSC numbers on everything | 59 JLC parts on 37 lines (19 basic/preferred, 18 extended) + the XIAO, consigned or hand-placed |
 | Mechanical | Stacks on its 60 x 38 x 8 mm 1S LiPo, M2 holes, USB-C at an edge | 60.0 x 24.0 mm strip (inside the cell's footprint), 4 layers, 3x M2 (right corners + bottom left), USB-C flush with the left edge |
 | Strings | Both outputs, one string type | One boost feeds both outputs: both strings must be the same type (silk + docs) |
 
@@ -45,7 +45,7 @@ how to send feedback: [`review/README.md`](review/README.md).
                                         4.5 V detector, active low                 │
                                                                                    └─► Q3 switch ─ R20 20mΩ ─► U2 TPS61089 ─VM 4.69/6.27 V─► U1 DRV8833
                                                                                         EN = D2 (R10 pull-down)     │  A1 A2 B1 B2
-                                                                                        D4 SMF7.0A, SW3 STRING V     │  D7/D8 BAV99S ESD
+                                                                                        D4 SMF7.0A, SW3 LIGHT VOLT.  │  D7/D8 BAV99S ESD
                                                                                                                     └ ISEN 2x 0R68 ∥
  SW1 POWER ── SHPHLD (ship-mode wake) ── D1 ──► D7 (firmware sees presses)      SW2 PAIR ── D0         LED ── D1
  TH1 NTC 10k + R2 10k (P3.09 enable, D8/A6 sense)                                SWD pads (bottom) ── module pads 32-34
@@ -94,7 +94,7 @@ overhangs by ~1.5 mm); its RF end with the IPEX4 antenna connector faces the res
   input budget is **≤ 1.0 A** (ISNS, section 9), so the PTC has ~2x margin at 25 °C and still > 1.3x when derated warm.
   Charge current flows through it too (≤ 0.5 A recommended).
 - **C9 10 µF** at the XIAO BAT+ pad. The module has its own capacitance on VBAT.
-- The cell must have a **protection PCM** (over-discharge, short): the boost runs down to 0.5 V and the strings are fed
+- The cell must have a **protection PCM** (over-discharge, short): the TPS61089 runs down to its 2.7 V minimum input and the strings are fed
   from the cell node directly, so the nPM1300's discharge protection does not cover them (3.5).
 
 ### 3.2 XIAO nRF54LM20A (MOD1) and its PMIC
@@ -117,7 +117,7 @@ enters ship mode over TWI. USB wakes it too and charges in any state. Why not v0
 the PMIC, and the v0.3 MOSFET switch could not be off and charging at the same time without leakage paths. A very long
 press is the nPM1300's hardware reset (recovers a hung firmware).
 
-### 3.4 String-voltage boost (Q3, Q4, R19, R20, U8, U2 TPS61089, L1, SW3, ...)
+### 3.4 Light-voltage boost (Q3, Q4, R19, R20, U8, U2 TPS61089, L1, SW3, ...)
 - **Why a new boost:** the TPS61023 stops at 5.5 V. 4xAA strings (e.g. a 3 m 90-LED anti-parallel strip with an
   8-function remote) need ~6 V. **TPS61089RNRR** (TI, C165129, 14 k in stock, US$0.62 @100): synchronous, 2.7-12 V in,
   4.5-12.6 V out, VQFN-HR 2 x 2.5 mm, PFM at light load, 1 µA shutdown, 100 µA Iq while running, adjustable peak current
@@ -139,10 +139,10 @@ press is the nPM1300's hardware reset (recovers a hung firmware).
   **6.27 V** (6.15-6.39 V). Divider current ~12 µA while lit only.
 - **TVS D4 SMF7.0A** (7.0 V standoff, 7.78 V min breakdown, 12 V clamp at full surge) replaces the SMF5.0A, which would
   conduct at 6.3 V. DRV8833 VM max 10.8 V (abs 11.8 V). Output caps are 25 V parts.
-- Loss (estimate): ~0.1 W at 2 x 106 mA / 4.7 V; ~0.25 W in the worst case (6.3 V, both bridges at the trip,
+- Loss (estimate): ~0.1 W at 2 x 110 mA / 4.7 V; ~0.25 W in the worst case (6.3 V, both bridges at the trip,
   3.0 V cell: 1.4 A in).
 
-### 3.4a String voltage selection: why a hardware switch
+### 3.4a Light voltage selection: why a hardware switch
 **SW3** is a **2-position** recessed slide DIP (KingTek DSHP02TSGER, C3293142, 20 k in stock; KiCad's own
 `SW_DIP_SPSTx02_Slide_KingTek_DSHP02TS_W7.62mm_P1.27mm` footprint), both poles switched together by the user, labelled "LIGHT VOLTAGE", "3xAA" / "4xAA", "OFF" / "ON" on top and "LIGHT VOLTAGE (set both levers) OFF = 3xAA lights ON = 4xAA" on the back (DESIGN.md "Silkscreen and naming").
 - It sets the voltage for **both outputs** (one boost), so both strings must be the same type.
@@ -155,8 +155,8 @@ press is the nPM1300's hardware reset (recovers a hung firmware).
 - Both poles are flipped together by the slider pair; if a user sets only one, the firmware sees the mismatch only
   indirectly (ISNS / string current), so the silk says "both".
 
-### 3.5 String driver (U1 DRV8833, R17/R18, C4, C5, R3, U5, J4)
-- VM 4.71 V; VCP 10 nF to VM (C4), VINT 2.2 µF (C5), nSLEEP pulled down (R3, off through boot), nFAULT open drain.
+### 3.5 String driver (U1 DRV8833, R17/R18, C4, C5, R3, D7/D8, J4)
+- VM 4.69 V or 6.27 V (SW3); VCP 10 nF to VM (C4), VINT 2.2 µF (C5), nSLEEP pulled down (R3, off through boot), nFAULT open drain.
 - **Current chopping on one shared sense node** (AI review D1-D3): AISEN and BISEN are one net (ISEN) to R17 ∥ R18
   (2x 0.68 Ω 1 % **1206 0.5 W**, RL12FTNR680, C188074) = 0.34 Ω: I_trip = 200 mV (160-240) / 0.34 Ω = **588 mA combined
   (466-714 mA)**, 50 kHz cycle. Both bridges see the same voltage and chop together, so the sourcing high side always
@@ -167,7 +167,7 @@ press is the nPM1300's hardware reset (recovers a hung firmware).
 - **D7/D8 BAV99S** (dual series steering diodes, 6.3 V operation is fine: 70 V reverse) steer A1 A2 B1 B2 to VM/GND
   (ESD from the string wires); **D4 SMF7.0A** on VM absorbs it. The SRV05-4
   of the earlier layout has a 5 V internal clamp that would conduct at 6.3 V.
-- At VM 6.27 V the current limit still holds: a resistorless string is chopped to 272 mA average (2085 mA without).
+- At VM 6.27 V the current limit still holds: a resistorless string is chopped to 320 mA average (2085 mA without).
 - **J4**: one 4-pole 2.54 mm rising-clamp screw terminal (Dinkle DB125-2.54-4P, C918122, Phoenix MPT 0,5 footprint),
   pins top to bottom B2 B1 A2 A1, wires enter at the right edge. Chosen over push-in springs because fairy-light leads
   are thin stranded or enamelled 26-28 AWG: push-in clamps need solid or ferruled wire, a screw clamp holds thin stranded
@@ -211,7 +211,7 @@ minimum), plus the XIAO itself. So the boost stays on the cell node and its curr
 | D6 | P1.08 | BIN1 | PWM | bridge B |
 | D7 | P1.09 | PWR_BTN | in, pull-up | POWER press (via D1) |
 | D8 | P1.04 / A6 | NTC_SENSE | analog | cell NTC |
-| D9 | P1.05 | VSEL | in, pull-up | STRING V switch pole 2, separate sense contact (low = ON = 6.3 V), read any time |
+| D9 | P1.05 | VSEL | in, pull-up | LIGHT VOLTAGE switch pole 2, separate sense contact (low = ON = 6.3 V), read any time |
 | D10 | P1.06 / A4 | ISNS | analog | boost input current, 2 V/A |
 | D20 pad 24 | P0.01 | nFAULT | in, pull-up | DRV8833 fault |
 | D21 pad 25 | P0.02 | nSLEEP | out | DRV8833 enable (R3 pull-down) |
@@ -337,7 +337,7 @@ Prices: JLC/LCSC API, 2026-12-07, unit price at the break for 5 and 100 boards. 
 | R22, R24 | 10M | 0402 | C26082 | preferred | 2 | $0.0012 | $0.0012 |
 | SW1 | POWER (SHPHLD) | 4.2x3.2 mm | C221895 | extended | 1 | $0.3745 | $0.2681 |
 | SW2 | PAIR | 4.2x3.2 mm | C221895 | extended | 1 | $0.3745 | $0.2681 |
-| SW3 | STRING V 4.7 / 6.3 | 2-pos DIP | C3293142 | extended | 1 | $0.5128 | $0.3981 |
+| SW3 | LIGHT VOLTAGE 4.7 / 6.3 | 2-pos DIP | C3293142 | extended | 1 | $0.5128 | $0.3981 |
 | TH1 | 10k B3380 | 0402 | C77131 | extended | 1 | $0.0158 | $0.0158 |
 | U1 | DRV8833PWPR | HTSSOP-16 | C50506 | extended | 1 | $1.5809 | $1.0780 |
 | U2 | TPS61089RNRR | VQFN-HR 2x2.5 | C165129 | extended | 1 | $0.9764 | $0.6242 |
@@ -373,7 +373,7 @@ out. Efficiency at 3.7 V in: 94.7 % / 93.9 % (OFF, 100 / 300 mA), 94.2 % / 93.2 
 ![Boost sim](renders/sim-boost.png)
 
 
-**String current and limit**: a typical 3xAA string (30 LEDs, 12 Ω + 4 Ω) draws 106 mA at VM 4.71 V (stock box:
+**String current and limit**: a typical 3xAA string (30 LEDs, 12 Ω + 4 Ω) draws 110 mA at VM 4.71 V (stock box:
 99-116 mA). A resistor-less string is chopped to 168 mA average (1087 mA without the sense resistors; shared 0.34 Ω node, 588 mA trip).
 
 ![Current limit](renders/sim-hbridge-ilimit.png)
@@ -387,8 +387,8 @@ efficiency > 85 % at 100 / 300 mA, trip 588 mA combined, resistorless string lim
 
 | State | Board | XIAO | Total | 2000 mAh cell lasts |
 |---|---|---|---|---|
-| OFF (ship mode) | 0.9 µA (U6 0.7 + leakage) | 0.33 µA (Seeed) | ~1.2 µA | self-discharge dominates |
-| Lights off, Zigbee SED (poll ~7.5 s) | 0.9 µA | 10-20 µA (est., to measure) | ~11-21 µA | ~10-20 years (self-discharge dominates) |
+| OFF (ship mode) | 1.6 µA (U6 0.7 + Q1 gate bias 0.7 + leakage) | 0.33 µA (Seeed) | ~1.9 µA | self-discharge dominates |
+| Lights off, Zigbee SED (poll ~7.5 s; the firmware default is 1 s, `CONFIG_SLD_POLL_OFF_MS`, which costs more) | 1.6 µA | 10-20 µA (est., to measure) | ~12-22 µA | ~10-20 years (self-discharge dominates) |
 | 1 string, 100 % | | ~5 mA avg | ~150 mA (0.5 W at VM, 95 %) | ~13 h |
 | 2 strings, 100 % | | ~5 mA | ~290 mA | ~7 h |
 | 1 string, 50 % PWM | | ~5 mA | ~80 mA | ~25 h |
@@ -402,13 +402,13 @@ at 500 mA takes ~4-5 h.
   low (coast) → nSLEEP low → BST_ON low → BOOST_EN low. Never PWM with nSLEEP low.
 - **Input current budget ≤ 1.0 A** (AI review P4): sample ISNS (D10, 2 V/A) every ≤ 100 ms while lit and scale the
   drive down above 1.0 A (the shared 588 mA chop limit is fault protection, not the operating limit).
-- **STRING V**: D9 is SW3's separate sense pole: input with pull-up, low = 6.3 V, readable any time (poll ~1 Hz, also
-  while lit). Firmware can no longer select the voltage. Show it in HA and apply the matching duty caps.
+- **LIGHT VOLTAGE**: D9 is SW3's separate sense pole: input with pull-up, low = 6.3 V, readable any time (poll ~1 Hz, also
+  while lit). Firmware can no longer select the voltage. Shown in HA as "Light voltage" (+ "Light voltage mismatch"); the duty caps follow it.
 - **Fuel gauge**: sample ISNS (D10, 2 V/A) while lit and add the integrated charge to the nPM1300 gauge (3.7).
 - **Faults**: nFAULT low (OCP, TSD, UVLO) → lights off, retry with back-off, report.
 - **Battery**: VBAT from the nPM1300 ADC. Lights off below 3.3 V (under load), ship mode below 3.0 V. Fuel gauge
   corrected for the string current (it bypasses the PMIC's current sense).
-- **Charging** (nPM1300 over TWI): VTERM 4.2 V, ICHG ≤ 0.5 C (default 300 mA), VBUS limit 500 mA (1.5 A if the
+- **Charging** (nPM1300 over TWI): VTERM 4.2 V, ICHG ≤ 0.5 C (firmware default 500 mA = 0.25 C of 2000 mAh), VBUS limit 500 mA (1.5 A if the
   charger advertises USB-C current); NTC on the carrier: no charging below 0 °C or above 45 °C (reading every minute
   while USB is present). Lights + USB: reduce the charge target or accept CV hold.
 - **POWER**: wake from ship mode is hardware; firmware: hold 3 s → write SHPHLDCONFIG, enter ship mode (flash LED).

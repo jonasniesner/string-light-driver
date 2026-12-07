@@ -15,7 +15,7 @@ JLCPCB) is unchanged in [`v0.3/`](v0.3/).
  LiPo JST-PH ─► Q1 AO3401A ─BAT_RP─► Q2 AO3401A ─► F1 2 A PTC   ─BAT_P─┬─► XIAO pad BAT+ (nPM1300 VBAT: charge, 3V3, gauge)
  (1S only)      reverse pol.   │      2S/OVP cut-off                   │
                                └ U6 XC61CC4502 (4.5 V) ─R1/C6─► Q2 gate └─► Q3 ─ R20 ─► U2 TPS61089 4.69/6.27 V (SW3) ─VM─► U1 DRV8833
-                                                                              D4 SMF7.0A               xISEN 0R68 (294 mA)
+                                                                              D4 SMF7.0A      ISEN 2x 0R68 ∥ (588 mA, shared)
  XIAO USB-C ─ nPM1300 VBUS (on the module)                                                 A1 A2 B1 B2 (D7/D8 BAV99S)
  SW1 POWER ─ SHPHLD pad (ship mode wake; D1 -> D7 lets firmware see presses)   SW2 PAIR ─ D0   TH1 NTC ─ D8/A6
 ```
@@ -47,7 +47,7 @@ JLCPCB) is unchanged in [`v0.3/`](v0.3/).
   lists only a placeholder `XIAO-nRF54LM20A` (C9900313316, no stock), so v0.4 assumes the XIAO is consigned or
   hand-soldered after JLC assembly (open question 1).
 - [Torex XC61C datasheet](https://www.farnell.com/datasheets/578767.pdf): CMOS-output detector, VDF 4.5 V ±2 %, ~5 %
-  hysteresis, 0.7-10 V, ~0.7 µA, SOT-23 = 1 VOUT / 2 VSS / 3 VIN. TI TPS61023 and DRV8833 datasheets as v0.3.
+  hysteresis, 0.7-10 V, ~0.7 µA, SOT-23 = 1 VOUT / 2 VSS / 3 VIN. TI TPS61089 (SLVSD38C) and DRV8833 (SLVSAR1E) datasheets.
 
 ## Decisions
 - **Layout choice: v0.4 lives in `hardware/` (same file names as v0.3)**, so existing links to the files keep working;
@@ -77,7 +77,7 @@ JLCPCB) is unchanged in [`v0.3/`](v0.3/).
 - **Power switch = nPM1300 ship mode.** SW1 pulls SHPHLD to GND: it wakes the PMIC from ship mode (and is the
   nPM1300's hard-reset button on a long press). Firmware enters ship mode (TWI task) after a 3 s hold, seen through
   D1 (1N4148WS, SHPHLD → D7 with the internal pull-up; SHPHLD sits at VBAT so D1 is reverse-biased when released).
-  OFF = XIAO 0.33 µA (Seeed) + this board ~0.9 µA; USB still wakes it and charges. The v0.3 slide switch + Q2/Q4/R8
+  OFF = XIAO 0.33 µA (Seeed) + this board ~1.6 µA (Results); USB still wakes it and charges. The v0.3 slide switch + Q2/Q4/R8
   went: a slide switch can't wake the PMIC, and the MOSFET switch could not be OFF while charging.
   Risk: a crashed firmware can't enter ship mode; the nPM1300 long-press reset recovers it.
 - **2S / overvoltage: XC61CC4502 + AO3401A** (U6, Q2). Detect 4.41-4.59 V, release ~4.73 V: every 1S cell including
@@ -95,7 +95,7 @@ JLCPCB) is unchanged in [`v0.3/`](v0.3/).
   lights at 3.3 V (nPM1300 VBAT ADC); cells **must have a protection PCM** (the TPS61089 keeps running down to its 2.7 V minimum input).
 - **Cell NTC on the carrier** (TH1 10 k + R2 10 k from P3.09, read on D8/A6): the module does not expose the
   nPM1300 NTC pin. Firmware powers the divider for a reading and disables charging outside 0-45 °C.
-- **String voltage: TPS61089 boost, 4.69 V or 6.27 V by SW3** (recessed **2-position** DIP KingTek DSHP02TSGER; OFF =
+- **Light voltage: TPS61089 boost, 4.69 V or 6.27 V by SW3** (recessed **2-position** DIP KingTek DSHP02TSGER; OFF =
   3xAA strings, default; ON = 4xAA strings; one boost, so **both outputs must be the same string type**). Pole 1 grounds
   R16 (sets 6.3 V); pole 2 is a separate contact read on D9 (AI review V1), so no GPIO state or OTA can put 6.3 V on a
   3xAA string and the FB node carries no GPIO trace. TPS61023 dropped (5.5 V max). SMF7.0A on VM (SMF5.0A would conduct
@@ -129,9 +129,9 @@ Plain words for a first-time user on the top, at each control; engineer labels s
   `OFF = 3xAA lights  ON = 4xAA`, `BATTERY: 3.7V LiPo only, 1 cell`, `POWER: press = on, hold 3s = off`, a 9.9 mm QR
   code to the repository (white silk background, black-mask modules, 2-module quiet zone), `CERN-OHL-P`, the credit,
   and the test pads by function (5V 3V3 GND CLK DIO RST NTC BAT VM).
-- **Naming change for firmware / docs to follow**: the switch is **"Light voltage"** (was "STRING V" / "String
+- **Naming** (firmware 1.3.0 and the docs follow it): the switch is **"Light voltage"** (was "STRING V" / "String
   voltage"; HA entity `String voltage` → `Light voltage`, `String voltage mismatch` → `Light voltage mismatch`), the
-  outputs are **"Lights"** A and B, a 3-wire string's common is the **"shared wire"**. Not renamed in the firmware yet.
+  outputs are **"Lights"** A and B, a 3-wire string's common is the **"shared wire"**. Internal code names (`rail`, `VSEL`) are unchanged.
 
 ## Pin map (firmware must match)
 | XIAO | nRF54LM20A | Net | Use |
@@ -182,7 +182,7 @@ CI: `.github/workflows/hardware.yml` (ERC, DRC with parity, sims + assertions, f
 - **Removed vs v0.3:** BQ24072 + ISET/ILIM/caps, RT9080 + caps, JP1, USB PTC, battery divider (R1/R2/C6), Q4/R8 +
   slide switch, PGOOD pull-up, charge LED + R, the two XIAO sockets, ALT+/- pads, the 3.5 mm KF350 strip (now a 2.54 mm
   4-pole screw terminal).
-  **Added:** TPS61089 boost (4.7/6.3 V) + STRING V switch, boost load switch, current sense (INA180A3), BAV99S ESD, XC61CC detector + OVP FET + R/C, Q1 cell-polarity gate driver (Q5 + 3 R), Q3 soft start (R25/C17), 2 A battery PTC, POWER + PAIR buttons, D1, switched NTC divider.
+  **Added:** TPS61089 boost (4.7/6.3 V) + LIGHT VOLTAGE switch, boost load switch, current sense (INA180A3), BAV99S ESD, XC61CC detector + OVP FET + R/C, Q1 cell-polarity gate driver (Q5 + 3 R), Q3 soft start (R25/C17), 2 A battery PTC, POWER + PAIR buttons, D1, switched NTC divider.
 - **Idle, board only (XIAO excluded), estimate:** ~1.6 µA in every state with the lights off (U6 0.7 µA, Q1 gate bias ~0.7 µA, TPS61089 (behind the Q3 load switch)
   shutdown ~0.1 µA, FET/diode/MLCC leakage ~0.1 µA; VM = 0 V so the DRV8833, TVS and ESD draw nothing; NTC divider
   unpowered). OFF (ship mode) total ≈ 1.9 µA with the XIAO's 0.33 µA.
