@@ -1,5 +1,7 @@
 # Case for the v0.3 PCB
 
+> **Out of date for v0.4.** This case fits the v0.3 board (XIAO ESP32-C6 carrier, 55 x 30 mm). The v0.4 board (60 x 24 mm strip, XIAO nRF54LM20A) needs a new case, which will follow once the v0.4 design has been reviewed.
+
 A two-part 3D-printed case: a **base** with the LiPo bay, and a **lid** that the board hangs from on four M2
 standoffs. The board's four corner holes sit inside the cell's 60 x 38 mm footprint, so the standoffs can't come up from
 the floor. Hanging the board from the lid keeps it to two parts and puts the cell directly under it. Lift the lid off and

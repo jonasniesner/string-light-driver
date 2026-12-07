@@ -4,7 +4,7 @@ description: A two-part 3D-printed case for the v0.3 board, with the LiPo bay un
 ---
 
 import Board3D from '../../../components/Board3D.astro';
-import caseImg from '../../../../../case/pcb/assembly.png';
+import caseImg from '../../../../../case/v0.3-pcb/assembly.png';
 import { Aside, Steps } from '../../../components/ui';
 
 <Board3D height="440px" glb="3d/case.glb" glbXiao={null} fallback={caseImg} auto={false} alt="The PCB case with the lid lifted" />
@@ -47,11 +47,11 @@ comes out with it, which leaves the terminal screws free to wire. The model abov
 </Steps>
 
 ## Source
-[`case/pcb/`](https://github.com/mrdarrengriffin/string-light-driver/tree/main/case/pcb): parametric OpenSCAD.
+[`case/v0.3-pcb/`](https://github.com/mrdarrengriffin/string-light-driver/tree/main/case/v0.3-pcb): parametric OpenSCAD.
 `export_board.py` reads every board position from the KiCad file (outline, holes, USB-C, switch, LEDs, connectors),
 so the case follows the board when it changes. Print settings, the full assembly steps and what to measure before the
 final print are in the
-[README](https://github.com/mrdarrengriffin/string-light-driver/blob/main/case/pcb/README.md).
+[README](https://github.com/mrdarrengriffin/string-light-driver/blob/main/case/v0.3-pcb/README.md).
 
 The earlier case for the hand-wired prototype is in
 [`case/prototype/`](https://github.com/mrdarrengriffin/string-light-driver/tree/main/case/prototype).

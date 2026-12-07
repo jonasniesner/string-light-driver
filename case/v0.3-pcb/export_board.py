@@ -90,7 +90,7 @@ def main():
     top = T   # GLB z of the board's top surface (board underside at 0)
     zrel = lambda z: round(z - top, 3)
 
-    d = {'_source': 'case/pcb/export_board.py from hardware/string-light-driver.silk.kicad_pcb + renders/board-noxiao.glb',
+    d = {'_source': 'case/v0.3-pcb/export_board.py from hardware/string-light-driver.silk.kicad_pcb + renders/board-noxiao.glb',
          'board': {'w': round(X1 - X0, 3), 'h': round(Y1 - Y0, 3), 't': T, 'corner_r': round(radius, 3)}}
     holes = []
     for r in sorted(x for x in fp if x.startswith('H')):
