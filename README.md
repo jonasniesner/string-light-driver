@@ -3,9 +3,7 @@
 [![Hardware: CERN-OHL-P-2.0](https://img.shields.io/badge/hardware-CERN--OHL--P--2.0-555?style=flat-square)](hardware/LICENSE)
 [![Firmware: MIT](https://img.shields.io/badge/firmware-MIT-555?style=flat-square)](firmware/LICENSE)
 
-Battery string lights (fairy lights) aren't smart. You forget to turn them off, and changing the mode means finding the
-box and pressing its button. I first fixed that with a XIAO ESP32-C6 and a DRV8833 breakout on ESPHome, but on Wi-Fi
-the battery lasts days.
+A small battery board that makes ordinary battery string lights (fairy lights) smart, for Home Assistant.
 
 This is a small board built around the Seeed **XIAO nRF54LM20A**. It runs as a sleepy **Zigbee** end device, charges a
 single-cell LiPo over USB-C with the XIAO's own nPM1300 PMIC (with a real fuel gauge), and drives two 2-wire strings
@@ -21,6 +19,25 @@ single-cell LiPo over USB-C with the XIAO's own nPM1300 PMIC (with a real fuel g
 <img src="hardware/renders/board-top.png" alt="Top of the v0.4 board: black solder mask, white labels, the XIAO nRF54LM20A soldered flat at the left, string terminals at the right" width="720">
 
 *v0.4, KiCad render. Not made yet.*
+
+## Motivation
+Every Christmas the house fills up with battery string lights, and they're all dumb. You forget to turn them off and
+the batteries are flat the next evening. Changing the mode means finding the battery box behind a shelf and pressing
+its button eight times. Some have a timer, but it starts whenever you happened to switch them on.
+
+Smart lights exist, but they're mains or USB powered, and the battery ones I could find were app-only toys. I wanted the
+cheap lights people already own to behave like any other light in Home Assistant: on and off with the rest of the room,
+schedules, a proper auto-off, effects, and the battery level on a dashboard, without losing the thing that makes them
+useful, which is that they run on a battery and go anywhere.
+
+My first try was a XIAO ESP32-C6 and a DRV8833 breakout on ESPHome. It worked, but on Wi-Fi the battery lasted days.
+Running it as a sleepy Zigbee device was the fix, and a friend's suggestion to move to Nordic's nRF54 (with its
+nPM1300 power chip) took the idle current from milliamps towards microamps. Along the way it grew into a proper board:
+USB-C charging, stock brightness from a LiPo, protection against the wrong battery, and support for the common 2-wire,
+3-wire, 3xAA and 4xAA strings.
+
+It's also my first hardware project, so it's open source from the start: the board, firmware and tests are here for
+anyone to build, check, or improve.
 
 ## Status
 - **v0.4 (nRF54LM20A):** designed, ERC/DRC clean, **not built**. Spec for review: [hardware/SPEC.md](hardware/SPEC.md)
