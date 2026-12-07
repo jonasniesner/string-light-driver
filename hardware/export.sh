@@ -70,6 +70,7 @@ kicad-cli pcb export glb $G -o renders/board-noxiao.glb $T/$P.kicad_pcb >/dev/nu
 rm -rf $T
 kicad-cli sch export pdf -o schematic.pdf $P.kicad_sch >/dev/null
 pdftoppm -r 110 -png -singlefile schematic.pdf renders/schematic
-for f in ovp hbridge_ilimit stock_vs_board boost; do cp sim/plots/$f.png renders/sim-${f//_/-}.png; done
+for f in ovp hbridge_ilimit stock_vs_board; do cp sim/plots/$f.png renders/sim-${f//_/-}.png; done
+cp sim/plots/boost89.png renders/sim-boost.png   # TPS61089 (v0.4); sim/plots/boost.png is the old TPS61023 run
 ls renders
 [ $CLEAN = 1 ]

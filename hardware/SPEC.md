@@ -364,7 +364,7 @@ tape-and-reel at JLC (placeholder C9900313316, 0 stock); Seeed Fusion OPL availa
 out. Efficiency at 3.7 V in: 94.7 % / 93.9 % (OFF, 100 / 300 mA), 94.2 % / 93.2 % (ON); worst 88 % (3.0 V in,
 6.3 V / 600 mA). Resistorless string at VM 6.27 V: 320 mA average with the shared 2x 0R68 limit, 2085 mA without.
 
-![Boost sim](renders/sim-boost89.png)
+![Boost sim](renders/sim-boost.png)
 
 
 **String current and limit**: a typical 3xAA string (30 LEDs, 12 Ω + 4 Ω) draws 106 mA at VM 4.71 V (stock box:
