@@ -1,0 +1,35 @@
+Designator,Manufacturer Part Number or Seeed SKU,Qty,Value,Package,Source,Note
+"C2,C4a,C4b,C18,C19",302010410,5,10u 25 V,C_0603_1608Metric,Seeed OPL,"at U1 VIN/PGND,at U1 VOUT/PGND,at U2 pin 12"
+"C3,C16,C17",302013249,3,1u,C_0402_1005Metric,Seeed OPL,<= 25 uF total on 3V3_OUT
+"C5,C9,C10,C11,C20",302010004,5,100n,C_0402_1005Metric,Seeed OPL,"Q3 gate-source: hot-plug hold-off,at U2 pin 12"
+"C6,C7,C8",302012041,3,47u,C_1206_3216Metric,Seeed OPL,16 V X5R (Taiyo Yuden EMK316BBJ476ML-T); VM up to 7.3 V
+C12,302010005,1,1n,C_0402_1005Metric,Seeed OPL,
+C14,302012899,1,10n,C_0402_1005Metric,Seeed OPL,
+C15,302013266,1,2.2u,C_0402_1005Metric,Seeed OPL,
+DN1,BAV70LT1G,1,BAV70,SOT-23,ShenZhen OPL,
+"DS1,DS2",RSX301LAM30TR,2,RSX301LAM30,D_SOD-128,ShenZhen OPL,xISEN clamp
+F1,1812L200/16DR,1,2 A hold,Fuse_1812_4532Metric,ShenZhen OPL,
+J3,S2B-PH-SM4-TB(LF)(SN),1,BAT 1S JST-PH,JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal,ShenZhen OPL,pin 2 = +
+J4,DB125-3.5-4P-GN-S,1,STRINGS,TerminalBlock_DORABO_DB125-3.5-4P_P3.50mm,ShenZhen OPL,"wire entry side of the footprint assumed, check with a sample; insert with the wire entry toward the board edge (see assembly drawing); hand / selective solder after reflow, no wave"
+L1,303011011,1,1.5uH XFL4020,L_Coilcraft_XxL4020,Seeed OPL,XFL4020-152MEB
+MOD1,100023651,1,XIAO nRF54LM20A,XIAO_nRF54LM20A_SMD,Seeed (XIAO),Seeed SKU (MPN column); reflowed flat by Seeed
+Q1,305031501,1,AO3400A,SOT-23,Seeed OPL,"reverse polarity: drain on CELL_N, source on GND"
+Q2,305040008,1,2N7002DW,SOT-363_SC-70-6,Seeed OPL,PR1 low only when PWR_EN AND SRC_BAT
+Q3,305031702,1,AO3401A,SOT-23,Seeed OPL,"2S cut-off, source on the cell side"
+"R1,R3,R10,R18,R24",301010456,5,100k,R_0402_1005Metric,Seeed OPL,"D7 PWM >= 16 kHz,VSEL low by default,holds PWR_EN low in reset / sleep,holds SRC_BAT low in reset / sleep"
+"R5,R11",301010701,2,110k,R_0402_1005Metric,Seeed OPL,"EN on 2.94-3.17 V,VSEL high range"
+R6,301012686,1,39k,R_0402_1005Metric,Seeed OPL,
+R7,301010069,1,470k,R_0402_1005Metric,Seeed OPL,
+R8,301010629,1,220k,R_0402_1005Metric,Seeed OPL,
+R9,301010666,1,270k,R_0402_1005Metric,Seeed OPL,
+R12,301010063,1,22k,R_0402_1005Metric,Seeed OPL,also the VM bleed
+R13,301010546,1,5.6k,R_0402_1005Metric,Seeed OPL,
+"R14,R23",301010043,2,1M,R_0402_1005Metric,Seeed OPL,R23 x C20 = 100 ms soft start
+"R15,R19,R22",301010047,3,10k,R_0402_1005Metric,Seeed OPL,PS/SYNC high = power save
+"R16,R20",301012439,2,0.33,R_1206_3216Metric,Seeed OPL,trip 485-727 mA
+SW2,311020068,1,SHPHLD,SW_XKB_TS-1185EC-B-D-B_4x3mm,Seeed OPL,TS-1185EC-B-D-B (4x3x2 mm); wake from ship mode
+TVS1,SMF7.5A,1,SMF7.5A,D_SMF,ShenZhen OPL,unidirectional TVS
+U1,TPS63070RNMR,1,TPS63070RNMR,TI_RNM0015A_VQFN-HR-15_2.5x3mm,ShenZhen OPL,
+U2,DRV8833PWPR,1,DRV8833PWPR,HTSSOP-16-1EP_4.4x5mm_P0.65mm_EP3.4x5mm_Mask2.46x2.31mm_ThermalVias,ShenZhen OPL,nSLEEP = PWR_EN
+U3,310000008,1,TPS2116DRLR,SOT-583-8,Seeed OPL,
+U4,XC61CC4502MR-G,1,XC61CC4502MR-G,SOT-23,ShenZhen OPL,"4.5 V detect, CMOS out"

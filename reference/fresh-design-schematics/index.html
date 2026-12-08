@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>String Light Driver – fresh design proposal (schematics)</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 1500px; margin: 2rem auto; padding: 0 1.5rem; color: #222; }
+  h1 { font-size: 1.5rem; margin-bottom: .2rem; }
+  h2 { font-size: 1.15rem; margin-top: 2.5rem; border-bottom: 1px solid #ddd; padding-bottom: .3rem; }
+  .sub { color: #666; margin-top: 0; }
+  pre { background: #f6f6f6; padding: 1rem; overflow-x: auto; font-size: 13px; line-height: 1.35; }
+  img { max-width: 100%; border: 1px solid #e3e3e3; background: #fff; }
+  nav a { margin-right: 1rem; }
+  table { border-collapse: collapse; margin: .5rem 0 1rem; }
+  td, th { border: 1px solid #ddd; padding: .3rem .7rem; text-align: left; vertical-align: top; }
+  th { background: #f6f6f6; }
+</style>
+</head>
+<body>
+<h1>String Light Driver: fresh design proposal</h1>
+<p class="sub">Review drawings. The KiCad 10 schematic is in <code>hardware-fresh/</code> (<a href="../../hardware-fresh/string-light-driver-fresh.pdf">PDF</a>), generated from the same spec. Same style as the <a href="../v0.4-readable-schematics/index.html">v0.4 redraw</a>. Status 2026-12-07: four independent reviews applied; schematic ready for layout once the open points below are answered. Assembly: Seeed Fusion PCBA (everything, including the XIAO).</p>
+<nav><a href="#a">A Battery</a><a href="#b1">B1 Input switch</a><a href="#b2">B2 Buck-boost</a><a href="#c">C Driver</a><a href="#d">D XIAO</a><a href="#bom">BOM</a><a href="#fw">Firmware rules</a><a href="#bench">Bench tests</a><a href="#open">Open</a></nav>
+
+<h2>Overview</h2>
+<pre>
+ J3 cell ─ Q1 / Q3+U4 ─── F1 ─ BAT_P ─┬─ XIAO BAT+ (nPM1300: charge, gauge, ship mode) ── 3V3_OUT ── U3 ─┐
+           (rev. pol., 2S) sheet A     │                                                                ├─ VIN_BB ─ U1 buck-boost ─ VM ─ U2 DRV8833 ─ J4
+                                       └─ U3 VIN2 (high power) ────────────────────────────────────────┘          (trim D7, VSEL D1,     (IMON per output)
+                                                                                                    sheet B1        VM_SENSE D0) sheet B2  sheet C
+</pre>
+<table>
+<tr><th>Mode</th><th>Source</th><th>VM (firmware-set)</th><th>Limits</th><th>Gauge sees lights</th></tr>
+<tr><td>Low power (default)</td><td>U3 VIN1 = XIAO 3V3_OUT (D2 high, D8 low)</td><td rowspan="2">VSEL low (default): 2.8 – 3.53 V<br>VSEL high: 2.8 – 6.94 V</td><td>Firmware cap ≈1.3 W (0.19 A at 7 V, 0.39 A at 3.3 V); XIAO 3V3 buck limit; DRV8833 trip 485–727 mA per output</td><td>yes (on battery)</td></tr>
+<tr><td>High power</td><td>U3 VIN2 = cell (D8 high, then D2 high, cold start only)</td><td>Cell current ≤ 1.5 A (F1 warm), ≈0.6 A at 7 V from 3.3 V; enough for 2 × 300 mA at 7 V; DRV8833 trip per output</td><td>no (firmware estimate from IMON × VM)</td></tr>
+</table>
+<p class="sub">No DIP switch. Hardware ceilings from the FB network only: 3.53 V while VSEL is low (reset, boot, firmware faults; 3.7 V worst case), 6.94 V with VSEL high (7.3 V worst case incl. PFM tolerance, below TVS1's 7.5 V standoff). One buck-boost covers 3 V strings, 3xAA, 5 V USB lights and 4xAA strings. VM-based constant current works for one output / polarity at a time; the other output is dimmed with PWM.</p>
+
+<h2 id="a">A · Battery input</h2>
+<img src="nA_battery.svg" alt="Battery input">
+<h2 id="b1">B1 · Input switch</h2>
+<img src="nB1_switches.svg" alt="Input switch">
+<h2 id="b2">B2 · Buck-boost, firmware trim, VSEL range, VM sense</h2>
+<img src="nB2_boost.svg" alt="Buck-boost">
+<h2 id="c">C · String driver</h2>
+<img src="nC_driver.svg" alt="String driver">
+<h2 id="d">D · XIAO nRF54LM20A V1.0 pin use</h2>
+<img src="nD_mcu.svg" alt="XIAO pin use">
+
+<h2 id="bom">BOM for Seeed Fusion PCBA (2026-12-07)</h2>
+<p class="sub">56 placements (20 R, 19 C, 17 other), 11 resistor values, 7 capacitor values. "SEEED" = Seeed OPL: put the SKU in the BOM's MPN column (also for the XIAO, a Seeed product). "ShenZhen OPL" = Seeed's partner stock: enter the manufacturer part number. Stock checked with the live OPL search on 2026-12-07; recheck when ordering (F1 and J3 have the smallest stock).</p>
+<table>
+<tr><th>Sheet</th><th>Ref</th><th>Part</th><th>MPN</th><th>Library</th><th>Note</th></tr>
+<tr><td>A</td><td>J3</td><td>Battery connector JST-PH 2P, SMD right angle</td><td>JST S2B-PH-SM4-TB(LF)(SN)</td><td>ShenZhen OPL</td><td></td></tr>
+<tr><td>A</td><td>Q1</td><td>N-FET 30 V, SOT-23 (1 G, 2 S, 3 D)</td><td>AOS AO3400A</td><td>SEEED 305031501</td><td></td></tr>
+<tr><td>A</td><td>Q3</td><td>P-FET 30 V, VGS ±12 V, SOT-23 (1 G, 2 S, 3 D)</td><td>AOS AO3401A</td><td>SEEED 305031702</td><td>2S cut-off, source on the cell side</td></tr>
+<tr><td>A</td><td>U4</td><td>Voltage detector 4.5 V ±2 %, CMOS output, VIN ≤ 10 V (abs max 12 V), SOT-23 (1 VOUT, 2 VSS, 3 VIN)</td><td>Torex XC61CC4502MR-G</td><td>ShenZhen OPL</td><td>stock 587 at check; ≈1 µA typ</td></tr>
+<tr><td>A</td><td>F1</td><td>PTC 2 A hold, 16 V, 1812</td><td>Littelfuse 1812L200/16DR</td><td>ShenZhen OPL</td><td>≈1.5 A hold when warm → firmware cap</td></tr>
+<tr><td>B1</td><td>U3</td><td>Power mux, SOT-583</td><td>TI TPS2116DRLR</td><td>SEEED 310000008</td><td></td></tr>
+<tr><td>B1</td><td>DN1</td><td>Dual diode, common K, SOT-23</td><td>onsemi BAV70LT1G</td><td>ShenZhen OPL</td><td>nA leakage (BAT54C would leak in ship mode)</td></tr>
+<tr><td>B1</td><td>Q2</td><td>Dual N-FET, SOT-363</td><td>Diodes 2N7002DW-7-F</td><td>SEEED 305040008</td><td></td></tr>
+<tr><td>B2</td><td>U1</td><td>Buck-boost, VQFN-HR 15</td><td>TI TPS63070RNMR</td><td>ShenZhen OPL</td><td>no 7 V buck-boost in SEEED OPL</td></tr>
+<tr><td>B2</td><td>L1</td><td>1.5 µH shielded 4.3×4.3 mm</td><td>Coilcraft XFL4020-152MEB</td><td>SEEED 303011011</td><td>DCR ≈15 mΩ</td></tr>
+<tr><td>B2</td><td>TVS1</td><td>TVS 7.5 V uni, SOD-123FL</td><td>SMF7.5A</td><td>ShenZhen OPL</td><td></td></tr>
+<tr><td>C</td><td>U2</td><td>Dual H-bridge, HTSSOP-16</td><td>TI DRV8833PWPR</td><td>ShenZhen OPL</td><td></td></tr>
+<tr><td>C</td><td>DS1, DS2</td><td>Schottky 30 V 3 A, SOD-128, 0.42 V max at 3 A</td><td>ROHM RSX301LAM30TR</td><td>ShenZhen OPL</td><td>≈1–2 mA at 0.1 V (25 °C). Alternatives checked: PMEG3030EP (more Vf margin, ≈4 mA at 0.1 V), MBRA340T3G (SMA, 0.45 V max at 3 A); RB060LAM-40 (0.50 V at 2 A) and PMEG3020EH rejected</td></tr>
+<tr><td>C</td><td>J4</td><td>Screw terminal 4P 3.5 mm, THT</td><td>DORABO DB125-3.5-4P-GN-S</td><td>ShenZhen OPL</td><td></td></tr>
+<tr><td>D</td><td>SW2</td><td>Tactile switch 3×4 mm top push</td><td>TS-1185E</td><td>SEEED 311020068</td><td></td></tr>
+<tr><td>D</td><td>MOD1</td><td>XIAO nRF54LM20A</td><td>Seeed SKU 100023651</td><td>not in OPL</td><td>enter the SKU in the MPN column</td></tr>
+<tr><td>A,B2,C</td><td>C2, C4a, C4b, C18, C19</td><td>10 µF 25 V X5R 0603</td><td>Yageo CC0603MRX5R8BB106</td><td>SEEED 302010410</td><td>C4a/C18 at the U1 pins, C19 at U2 VM</td></tr>
+<tr><td>B2</td><td>C6, C7, C8</td><td>47 µF 16 V X5R 1206</td><td>Taiyo Yuden EMK316BBJ476ML-T</td><td>SEEED 302012041</td><td></td></tr>
+<tr><td>C</td><td>C15</td><td>2.2 µF 10 V X5R 0402</td><td>Samsung CL05A225KP5NSNC</td><td>SEEED 302013266</td><td></td></tr>
+<tr><td>B1,C</td><td>C3, C16, C17</td><td>1 µF 10 V X5R 0402</td><td>Samsung CL05A105KP5NNNC</td><td>SEEED 302013249</td><td></td></tr>
+<tr><td>B2,C</td><td>C5, C9, C10, C11, C20</td><td>100 nF 16 V X7R 0402</td><td>Yageo CC0402KRX7R7BB104</td><td>SEEED 302010004</td><td></td></tr>
+<tr><td>C</td><td>C14</td><td>10 nF 16 V X7R 0402</td><td>Yageo CC0402KRX7R7BB103</td><td>SEEED 302012899</td><td></td></tr>
+<tr><td>B1</td><td>C12</td><td>1 nF 50 V X7R 0402</td><td>Yageo CC0402KRX7R9BB102</td><td>SEEED 302010005</td><td></td></tr>
+<tr><td>C</td><td>R16, R20</td><td>0.33 Ω 1 % 1/4 W 1206</td><td>Panasonic ERJ-8RQFR33V</td><td>SEEED 301012439</td><td></td></tr>
+<tr><td></td><td>R13</td><td>5.6k 1 % 0402</td><td>Vishay CRCW04025K60FKED</td><td>SEEED 301010546</td><td></td></tr>
+<tr><td></td><td>R15, R19, R22</td><td>10k 1 % 0402</td><td>Yageo RC0402FR-0710KL</td><td>SEEED 301010047</td><td></td></tr>
+<tr><td></td><td>R12</td><td>22k 1 % 0402</td><td>Yageo RC0402FR-0722KL</td><td>SEEED 301010063</td><td></td></tr>
+<tr><td></td><td>R6</td><td>39k 1 % 0402</td><td>Yageo RC0402FR-0739KL</td><td>SEEED 301012686</td><td></td></tr>
+<tr><td></td><td>R1, R3, R10, R18, R24</td><td>100k 1 % 0402</td><td>Yageo RC0402FR-07100KL</td><td>SEEED 301010456</td><td></td></tr>
+<tr><td></td><td>R5, R11</td><td>110k 1 % 0402</td><td>Yageo RC0402FR-07110KL</td><td>SEEED 301010701</td><td></td></tr>
+<tr><td></td><td>R8</td><td>220k 1 % 0402</td><td>Yageo RC0402FR-07220KL</td><td>SEEED 301010629</td><td></td></tr>
+<tr><td></td><td>R9</td><td>270k 1 % 0402</td><td>Yageo RC0402FR-07270KL</td><td>SEEED 301010666</td><td></td></tr>
+<tr><td></td><td>R7</td><td>470k 1 % 0402</td><td>Yageo RC0402FR-07470KL</td><td>SEEED 301010069</td><td></td></tr>
+<tr><td></td><td>R14, R23</td><td>1M 1 % 0402</td><td>Yageo RC0402FR-071ML</td><td>SEEED 301010043</td><td></td></tr>
+<tr><td>off-board</td><td>ANT</td><td>2.4 GHz antenna with IPEX4 / MHF4 plug (cable leaves the XIAO's RF end)</td><td>to choose (MHF4, not U.FL)</td><td></td><td>the module has no PCB antenna; the board keeps ~3 mm free around the IPEX</td></tr>
+</table>
+
+<h2 id="fw">Firmware rules (also on the sheets)</h2>
+<ul>
+<li><b>Start, low power:</b> only above ≈3.4 V cell (nPM1300 reading): below that the XIAO 3V3_OUT sags and U1 EN (needs ≥ 3.17 V worst case) may not switch on. Trim set and settled (VSEL low), then D2 high; if VM_SENSE has not reached the floor within ≈20 ms, D2 low and report. Start at the 2.8 V floor. LEDs on only once VM_SENSE reads the set point. Cap ≈1.3 W.</li>
+<li><b>Start, high power (cold only):</b> VIN_BB must be off for ≥ 8 s (R5 + R6 bleed, τ ≈ 3 s; TPS2116 soft start only below 1 V); trim settled, D8 high, then D2 high. No high-power start below ≈3.2 V loaded cell. Cell current ≤ 1.5 A (IMON × VM estimate). Cut off on the loaded cell voltage.</li>
+<li><b>Off:</b> D3–D6 low (lights off), D2 low, then D8 low. Never switch to the cell while running; cell → 3V3_OUT while running is fine. USB present → VIN1 only.</li>
+<li><b>VSEL:</b> lights off before any change; raise only after the trim settles; low before sleep. VM floor 2.8 V (low range D7 ≤ 17 %).</li>
+<li><b>Faults:</b> ignore nFAULT until VM_SENSE &gt; 2.8 V + 1 ms; after that nFAULT → D2 low at once. "Current falls while VM rises" = fault. Watchdog on.</li>
+<li><b>Mux:</b> on only while VM_SENSE ≤ set point. D8 configured as an output before D2 goes high. PWM on D7 ≥ 16 kHz, dither for fine steps.</li>
+<li><b>Sleep:</b> D7 low, D3–D6 low, D2/D8/D1 low, nFAULT pull-up off, QSPI flash in deep power-down.</li>
+<li><b>Charging temperature:</b> the XIAO's NTC input has a fixed 10k (always 25 °C): gate charging on the nPM1300 die temperature and the nRF54 TEMP sensor, no charging below ≈ +5 °C or above ≈ 45 °C. Feed the die temperature (not a fixed 25 °C) to the fuel gauge.</li>
+<li><b>Open load:</b> IMON ≈ 0 with the lights on → back to the 2.8 V floor, re-probe slowly; never ramp VM to the ceiling looking for current. VSEL high only for string types that need it.</li>
+<li><b>Trim and loop:</b> D7's PWM instance is never suspended while D2 is high; current loop ≥ 50 Hz in its own work item, feeding the watchdog (wdt31 + task watchdog).</li>
+<li><b>Board files:</b> disable uart21, i2c22 and spi23 (they sit on BIN1, TRIM, SRC_BAT, IMON). Own FOTA image type / HW version. Fuel gauge adds the string current only when SRC_BAT is high. Brown-out reset → back off. nPM1300 discharge limit 1 A.</li>
+<li><b>Cell:</b> 1S with its own PCM, ≥ 1000 mAh (high power bypasses the nPM1300 protection).</li>
+ nPM1300 VBUS input limit (reportedly 100 mA default, verify) must be raised for lights on USB; PMIC interrupt for SHPHLD events (host-int-gpios = gpio1 pin 25).</li>
+</ul>
+
+<h2 id="bench">Bench tests for the first board</h2>
+<ul>
+<li>nPM1300 current reading vs a meter in series with the cell: idle, 100 / 220 / 300 mA on 3V3_OUT.</li>
+<li>Start-up from 3V3_OUT at the 2.8 V floor: no XIAO brown-out, no EN hiccup (soft start up to ≈1 A).</li>
+<li>U1 at low input (outside TI's characterised range): VIN_BB 3.1–3.3 V and pulled down to 2.8 V, VM 2.8 V and 3.5 V at 0.4 A, warm. Stable regulation and no hiccup; if marginal, raise the VM floor to 3.0 V.</li>
+<li>Trim: VM at TP7 for D7 0 / 17 % (VSEL low) and 0 / 50 / 98 % / floating (VSEL high).</li>
+<li>Boot / reset with D2 and D8 floating: VIN_BB stays off (R3, R24).</li>
+<li>Cold high-power start (D8 then D2): VIN_BB at TP8 rises with soft start, no VIN1 glitch.</li>
+<li>Fast set-point drop 7 V → 3 V: VIN_BB must not rise; VM bleeds down in ≈ 2 s.</li>
+<li>IMON two-point check per output (off, known resistor), at room temperature and warm.</li>
+<li>Hard short on J4 at 7 V: nFAULT, OCP retry, xISEN stays ≤ 0.5 V (DS1/DS2).</li>
+<li>Q1 reversed cell, with and without USB (expect ≈15 mA trickle, Q1 warm, nothing else).</li>
+<li>Off / ship current from the cell: expect ≈2–3 µA (U4 ≈1 µA of it).</li>
+<li>2S cut-off (lab supply on J3): Q3 opens between 4.50 and 4.96 V rising, closes again below 4.41–4.59 V; a 2S hot plug (8.4 V, fast switch) puts nothing on BAT_P (scope TP10 BAT_P, TP11 BAT_RAW); 1S plug shows a ≈100 ms soft start.</li>
+<li>F1 drop and temperature at 1.5 A; SHPHLD long-press reset hold time.</li>
+</ul>
+
+<h2 id="open">Open before layout / ordering</h2>
+<ul>
+<li>Ask Seeed (fusion@seeed.cc): do they reflow the XIAO nRF54LM20A including its underside pads, and which revision (V1.0 / V2.0) do they supply? Get the V2.0 pad positions if V2.0.</li>
+<li>Done 2026-12-07: every used XIAO pad checked against Seeed's V1.0 board file by position and net (hardware-fresh/README.md); pad 46 trimmed to the module's mask openings.</li>
+<li>Ask Seeed in the same mail: TPS63070 RNM0015A land pattern has 0.15 mm copper gaps (pads 9/10/11) and ≈0.15 mm mask webs: within their capability?</li>
+</ul>
+
+<h2>Design history (short)</h2>
+<ul>
+<li>Datasheet facts used: TPS2116 SLVSFG1A (truth table, 2.5 A / 4 A pulsed, OFF 0.05 µA typ), TPS63070 SLVSC58B (VREF 0.8 V, EN 0.8/0.7 V, VSEL/FB2, PFM, input limit ≥3.05 A, start needs VIN ≥ 3.0 V), DRV8833 SLVSAR1E (UVLO 2.6 V, VTRIP 160–240 mV, OCP ≥ 2 A, xISEN abs max 0.5 V), TPS628438 (XIAO 3V3_OUT: 0.6 A, ≤ 25 µF output capacitance), nRF54LM20A SAADC (0.225 V range at gain 2).</li>
+<li>Review 1: Q1 orientation, active-low load switches, VM switch topology → replaced by TPS2116 + TPS63070.</li>
+<li>Review 2: AUTO-mode reachability (dual FET + BAV70), forced-PWM back-feed (power save), trim maths, xISEN overvoltage (0.33 Ω + Schottky), F1 2 A.</li>
+<li>2S / overvoltage cut-off added back (owner request): v0.4 topology, XC61CC4502 + AO3401A + R23 1M / C20 100 nF; pinout and ratings checked against the Torex XC61C datasheet.</li>
+<li>Owner decisions: VSEL low range on D1 (no DIP), nSLEEP = PWR_EN, keep the nFAULT pad, Seeed Fusion assembly, keep right-angle JST and 3.5 mm terminal.</li>
+<li>Review 3 + final check: 2.8 V VM floor (DRV8833 UVLO), pin capacitors at U1 and U2, cold-start order D8 → D2, 1.5 A cell rating, R4 removed, VM_SENSE 22k/5.6k as the bleed, one 10 µF part, full pin numbers on U1/U3, C3 1 µF (3V3_OUT capacitance limit), C12 1 nF, EN divider 110k/39k (start ≥ 3.0 V), designators renamed (TVS1, DN1, DS1/DS2) so they don't clash with XIAO pins D1–D4, IMON for the filtered current signals.</li>
+</ul>
+</body>
+</html>

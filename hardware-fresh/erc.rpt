@@ -1,0 +1,25 @@
+ERC report (2026-12-07T23:30:48, Encoding UTF8)
+Report includes: Errors, Warnings, Exclusions
+
+***** Sheet /
+[lib_symbol_mismatch]: Symbol 'AO3400A' doesn't match copy in library 'Transistor_FET'
+    ; warning
+    @(38.10 mm, 81.28 mm): Symbol Q1 [AO3400A]
+
+***** Sheet /A Battery input/
+
+***** Sheet /B1 Input switch/
+
+***** Sheet /B2 Buck-boost/
+
+***** Sheet /C String driver/
+
+***** Sheet /D XIAO module/
+
+ ** ERC messages: 1  Errors 0  Warnings 1
+
+ ** Ignored checks:
+    - Global label only appears once in the schematic
+    - Four connection points are joined together
+    - SPICE model issue
+    - Assigned footprint doesn't match footprint filters
