@@ -5,6 +5,8 @@
 #include <zephyr/drivers/sensor.h>
 #include <zephyr/drivers/sensor/npm13xx_charger.h>
 #include <zephyr/drivers/mfd/npm13xx.h>
+#include <zephyr/drivers/regulator.h>
+#include <zephyr/drivers/watchdog.h>
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
 
@@ -31,6 +33,8 @@ LOG_MODULE_DECLARE(sld, CONFIG_SLD_LOG_LEVEL);
 
 static const struct device *s_charger = DEVICE_DT_GET_OR_NULL(DT_NODELABEL(pmic_charger));
 static const struct device *s_pmic = DEVICE_DT_GET_OR_NULL(DT_NODELABEL(pmic));
+static void pmic_wdt_start(void);
+static void pmic_wdt_stop(void);
 static sld_fault_t s_fault;
 static K_MUTEX_DEFINE(s_fault_lock);
 static bool s_charge_ok = true;
@@ -56,7 +60,7 @@ static const struct battery_model s_model = {
 
 static float sv(const struct sensor_value *v) { return (float) v->val1 + (float) v->val2 / 1000000.0f; }
 
-static int read_pmic(float *v, float *i, float *t, int32_t *chg, bool *vbus, float *die) {
+static int read_pmic(float *v, float *i, float *t, int32_t *chg, bool *vbus, float *die, uint8_t *err) {
   struct sensor_value val;
   if (!s_charger || !device_is_ready(s_charger)) return -ENODEV;
   int ret = sensor_sample_fetch(s_charger);
@@ -69,6 +73,7 @@ static int read_pmic(float *v, float *i, float *t, int32_t *chg, bool *vbus, flo
   *t = sv(&val);
   sensor_channel_get(s_charger, SENSOR_CHAN_NPM13XX_CHARGER_STATUS, &val);
   *chg = val.val1;
+  *err = sensor_channel_get(s_charger, SENSOR_CHAN_NPM13XX_CHARGER_ERROR, &val) == 0 ? (uint8_t) val.val1 : 0;
   *die = sensor_channel_get(s_charger, SENSOR_CHAN_DIE_TEMP, &val) == 0 ? sv(&val) : NAN;
   ret = sensor_attr_get(s_charger, (enum sensor_channel) SENSOR_CHAN_NPM13XX_CHARGER_VBUS_STATUS,
                         (enum sensor_attribute) SENSOR_ATTR_NPM13XX_CHARGER_VBUS_PRESENT, &val);
@@ -92,7 +97,8 @@ static void gauge_init(void) {
   int32_t chg;
   bool vbus;
   struct sensor_value val;
-  if (read_pmic(&v, &i, &t, &chg, &vbus, &die)) return;
+  uint8_t err;
+  if (read_pmic(&v, &i, &t, &chg, &vbus, &die, &err)) return;
 #if BOARD_HAS_SUPPLY
   if (!isnan(die)) t = die;   // the module's NTC input is a fixed 10 k (always 25 C)
 #endif
@@ -145,7 +151,15 @@ static void sense_work(struct k_work *w) {
   float i = 0, t = NAN, die = NAN;
   int32_t chg = 0;
   const bool was_vbus = s.vbus;
-  s.pmic = read_pmic(&s.vbat, &i, &t, &chg, &s.vbus, &die) == 0;
+  uint8_t chg_err = 0;
+  s.pmic = read_pmic(&s.vbat, &i, &t, &chg, &s.vbus, &die, &chg_err) == 0;
+  if (s.pmic && chg_err != s.charger_err) {
+    // the charger stops on an error (safety timer, battery or thermal fault) until charging is enabled again: here
+    // when USB is plugged in again (and on the charge-temperature gate's changes)
+    if (chg_err) LOG_ERR("nPM1300 charger error 0x%02x: charging stopped", chg_err);
+    else LOG_INF("nPM1300 charger error cleared");
+    s.charger_err = chg_err;
+  }
   g.vbus = s.vbus;
 #if BOARD_HAS_SUPPLY
   // no cell NTC on this board: the nPM1300 die and the nRF54 stand in for the cell temperature (firmware rules)
@@ -329,6 +343,13 @@ void power_fault_event(const char *why) {
 }
 
 void power_init(void) {
+  (void) power_pmic_reset_cause();
+  // LDO1 feeds only the XIAO's IMU and PDM microphone, which this firmware does not use (their devicetree nodes are
+  // disabled in app.overlay): off, for the standby current. The board file turns it on at boot.
+  const struct device *ldo1 = DEVICE_DT_GET_OR_NULL(DT_NODELABEL(imu_vdd));
+  if (ldo1 && device_is_ready(ldo1) && regulator_is_enabled(ldo1) && regulator_disable(ldo1)) {
+    LOG_WRN("LDO1 (IMU / microphone) could not be switched off");
+  }
   sld_bat_init(&s_bat);
   sld_fault_init(&s_fault);
   sld_dusk_init(&s_dusk);
@@ -345,6 +366,7 @@ void power_init(void) {
     if (mfd_npm13xx_add_callback(s_pmic, &s_pmic_cb)) LOG_ERR("nPM1300 events (SW2, VBUS) not available");
   }
 #endif
+  pmic_wdt_start();
   k_work_reschedule(&s_work, K_SECONDS(2));
 }
 
@@ -367,13 +389,83 @@ uint32_t power_fault_hold_ms(void) {
 
 #define NPM13XX_SHIP_BASE 0x0BU
 #define NPM13XX_SHIP_TASK_ENTER 0x02U   // TASKENTERSHIPMODE
+// nPM1300 ERRLOG (Nordic npmx ADK npm1300.h: NPM_ERRLOG_BASE 0x0E00, TASKCLRERRLOG @0, RSTCAUSE @3)
+#define NPM13XX_ERRLOG_BASE 0x0EU
+#define NPM13XX_ERRLOG_TASK_CLR 0x00U
+#define NPM13XX_ERRLOG_RSTCAUSE 0x03U
+
+uint8_t power_pmic_reset_cause(void) {
+  static int cause = -1;
+  if (cause >= 0) return (uint8_t) cause;
+  uint8_t v = 0;
+  if (!s_pmic || !device_is_ready(s_pmic) || mfd_npm13xx_reg_read(s_pmic, NPM13XX_ERRLOG_BASE,
+                                                                   NPM13XX_ERRLOG_RSTCAUSE, &v)) {
+    cause = 0;
+    return 0;
+  }
+  cause = v;
+  (void) mfd_npm13xx_reg_write(s_pmic, NPM13XX_ERRLOG_BASE, NPM13XX_ERRLOG_TASK_CLR, 1U);
+  if (v & ~NPM_RST_SHIPMODE_EXIT) {
+    LOG_WRN("nPM1300 reset cause 0x%02x:%s%s%s%s%s%s", v, v & NPM_RST_BOOT_MONITOR ? " boot monitor" : "",
+            v & NPM_RST_WATCHDOG ? " nPM1300 watchdog" : "", v & NPM_RST_LONG_PRESS ? " button long press" : "",
+            v & NPM_RST_THERMAL ? " thermal shutdown" : "", v & NPM_RST_VSYS_LOW ? " VSYS low (brown-out)" : "",
+            v & NPM_RST_SOFT ? " soft reset" : "");
+  }
+  return v;
+}
+
+// ---- nPM1300 watchdog (pcb-fresh): a second, outer watchdog. On expiry the nPM1300 power-cycles the whole board
+// (BUCK2 off: the nRF54 loses power, the pull-downs switch VM off), which also recovers states a wdt31 reset cannot.
+// Fed from the system workqueue, so a stuck workqueue (power and fault handling, I2C) also trips it.
+#if CONFIG_SLD_PMIC_WATCHDOG
+#define PMIC_WDT_TIMEOUT_MS 60000
+#define PMIC_WDT_FEED_MS    20000
+static const struct device *s_pmic_wdt = DEVICE_DT_GET(DT_NODELABEL(npm1300_wdt));
+static bool s_pmic_wdt_on;
+static void pmic_wdt_feed_work(struct k_work *w);
+static K_WORK_DELAYABLE_DEFINE(s_pmic_wdt_work, pmic_wdt_feed_work);
+static void pmic_wdt_feed_work(struct k_work *w) {
+  if (!s_pmic_wdt_on) return;
+  if (wdt_feed(s_pmic_wdt, 0)) LOG_WRN("nPM1300 watchdog feed failed");
+  k_work_reschedule(&s_pmic_wdt_work, K_MSEC(PMIC_WDT_FEED_MS));
+}
+static void pmic_wdt_start(void) {
+  if (s_pmic_wdt_on || !device_is_ready(s_pmic_wdt)) return;
+  static bool installed;
+  const struct wdt_timeout_cfg cfg = {.window = {.min = 0, .max = PMIC_WDT_TIMEOUT_MS}, .flags = WDT_FLAG_RESET_SOC};
+  if (!installed && wdt_install_timeout(s_pmic_wdt, &cfg) < 0) {
+    LOG_ERR("nPM1300 watchdog: timeout not accepted");
+    return;
+  }
+  installed = true;
+  if (wdt_setup(s_pmic_wdt, 0)) {
+    LOG_ERR("nPM1300 watchdog: start failed");
+    return;
+  }
+  s_pmic_wdt_on = true;
+  k_work_reschedule(&s_pmic_wdt_work, K_NO_WAIT);
+}
+static void pmic_wdt_stop(void) {
+  if (!s_pmic_wdt_on) return;
+  s_pmic_wdt_on = false;
+  // the driver's disable also forgets the timeout; stop the timer through it, then reinstall on the next start
+  (void) wdt_disable(s_pmic_wdt);
+  k_work_cancel_delayable(&s_pmic_wdt_work);
+}
+#else
+static void pmic_wdt_start(void) {}
+static void pmic_wdt_stop(void) {}
+#endif
 
 void power_ship_mode(void) {
   app_set_on(-1, false);
   k_msleep(CONFIG_SLD_ONOFF_FADE_MS + 100);   // let the fade finish and the bridge sleep
   status_blink(2);
   if (!s_pmic || !device_is_ready(s_pmic)) return;
+  pmic_wdt_stop();   // never let the nPM1300 timer power-cycle the board out of ship mode
   // nPM1300 ship mode: everything off, ~0.3 uA; the POWER button (SHPHLD) or USB power wakes it (a cold boot)
   const int ret = mfd_npm13xx_reg_write(s_pmic, NPM13XX_SHIP_BASE, NPM13XX_SHIP_TASK_ENTER, 1U);
+  k_msleep(100);
   LOG_ERR("ship mode request returned %d (still running: USB present?)", ret);
+  pmic_wdt_start();
 }

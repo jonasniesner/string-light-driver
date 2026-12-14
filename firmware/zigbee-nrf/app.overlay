@@ -26,3 +26,13 @@
 	thermistor-beta = <3380>;
 	charging-enable;
 };
+
+/* The XIAO's IMU (and its I2C bus) and PDM microphone are not used: no driver, and src/power.c switches their supply
+ * (nPM1300 LDO1) off at boot for the standby current. */
+&i2c30 {
+	status = "disabled";
+};
+
+&lsm6ds3tr_c {
+	status = "disabled";
+};

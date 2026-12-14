@@ -260,7 +260,7 @@ static void sense_isr(void) { power_kick(); }
 static sld_budget_t s_budget;
 static struct k_spinlock s_charge_lock;
 static float s_charge_as;        // A*s since the last light_string_avg_a()
-static int64_t s_charge_t0 = -1;
+static __maybe_unused int64_t s_charge_t0 = -1;
 
 float light_string_avg_a(void) {
 #if BOARD_HAS_SUPPLY

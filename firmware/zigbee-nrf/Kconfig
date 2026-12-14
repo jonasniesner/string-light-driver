@@ -102,6 +102,12 @@ config SLD_WATCHDOG
 	select WATCHDOG
 	select TASK_WDT
 
+config SLD_PMIC_WATCHDOG
+	bool "nPM1300 watchdog: power-cycles the board if the system workqueue stops feeding it (60 s)"
+	default y if SLD_VARIANT_PCB_FRESH
+	depends on DT_HAS_NORDIC_NPM1300_WDT_ENABLED
+	select WATCHDOG
+
 config SLD_CHARGE_MIN_C
 	int "pcb-fresh: no charging below this board temperature (C)"
 	default 5

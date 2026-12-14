@@ -41,6 +41,9 @@ on hardware)**
   high power and half power after a reset with the lights on; lights held off for 10 min after three), charging
   only at 5-45 C on the nPM1300 die / nRF54 temperatures (the module's NTC input is a fixed resistor), SW2 (SHPHLD):
   short press toggles, hold 3 s = ship mode.
+- nPM1300: an outer watchdog (power-cycles the board, 60 s), its reset cause (VSYS low / watchdog / thermal) in the
+  back-off and the log, charger errors reported in the Charging sensor's StatusFlags (all variants), LDO1 (the
+  unused IMU and microphone) off at boot (all variants).
 - Zigbee: same endpoints as `pcb-v0.4`; "Light voltage" reports VM (measured while lit), the mismatch sensor is now
   "Supply fault".
 

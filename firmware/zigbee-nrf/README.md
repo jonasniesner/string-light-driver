@@ -135,7 +135,7 @@ own; `src/zigbee.c` uses the Zigbee FOTA library's attribute list).
 | Firmware (update) | ep 1: OTA Upgrade client | see OTA |
 | Identify (button) | ep 1: Identify | 3 flashes |
 | Dusk mode (number) | ep 1: Analog Output, 0..1 | 1 = lights on at dusk (USB-C solar panel), see Dusk mode. Persisted, default 0 |
-| Charging (binary sensor) | ep 1: Binary Input | nPM1300 charging (trickle / CC / CV) |
+| Charging (binary sensor) | ep 1: Binary Input | nPM1300 charging (trickle / CC / CV). StatusFlags (0x006F) bit 1 FAULT = the charger stopped on an error (safety timer, battery or thermal fault; cleared by plugging USB in again) |
 | Effect (number) | ep 2: Analog Output, 0..24 | 0 = none, list in `../zigbee/README.md` "Effects". Persisted |
 | USB power (binary sensor) | ep 2: Binary Input | VBUS present: USB charger or a USB-C solar panel |
 | Effect speed (number) | ep 3: Analog Output, 0.25..4 step 0.25 | scales every effect. Persisted |
@@ -240,7 +240,12 @@ changes from the PR #1 hardware review (M1-M3).
 - **Constant current, dim:** under 10 % conduction the current cannot be measured; the set point then holds, and a
   restart goes back to 0.1 V under the last regulated VM of this boot (a string switched on very dim right after boot
   stays at the floor until it is brighter once). IMON offsets are read with the bridge idle at every start.
-- Not done in firmware: a light-thread watchdog channel, the "current falls while VM rises" fault rule, VM calibration per board (the integral correction covers 1 % parts), dithering for finer
+- **nPM1300 extras:** a second, outer watchdog in the nPM1300 (`CONFIG_SLD_PMIC_WATCHDOG`, 60 s, fed every 20 s from
+  the system workqueue; on expiry it power-cycles the whole board; stopped for ship mode); the nPM1300 reset cause
+  (VSYS low = a brown-out the nRF54 only sees as power-on; nPM1300 watchdog; thermal shutdown) is logged and feeds the
+  back-off; charger errors are logged and reported (Charging StatusFlags). All variants: LDO1 (the XIAO's IMU and
+  microphone, unused) is switched off at boot and the IMU's I2C bus is disabled.
+- Not done in firmware: the nPM1300 power-fail (POF) warning and VSYS measurement (not in the Zephyr driver), a light-thread watchdog channel, the "current falls while VM rises" fault rule, VM calibration per board (the integral correction covers 1 % parts), dithering for finer
   trim steps (800 steps of 3.3 V already give ~5 mV of VM).
 
 ## Dusk mode (USB-C solar panel)

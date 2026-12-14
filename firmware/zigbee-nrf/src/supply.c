@@ -64,7 +64,10 @@ void supply_init(void) {
   (void) hwinfo_clear_reset_cause();
   // a run that ended with VM up: brown-out (a POR on this module: VSYS sags), watchdog, lock-up or a crash (fatal
   // errors reset the chip, CONFIG_RESET_ON_FATAL_ERROR); an OTA reboot clears the flag first (supply_shutdown)
-  const bool ended_lit = g.lit_flag || (cause & (RESET_WATCHDOG | RESET_CPU_LOCKUP | RESET_BROWNOUT));
+  // the nRF54 sees a VSYS collapse only as a power-on reset: the nPM1300 tells VSYS-low and its own watchdog apart
+  const uint8_t pmic = power_pmic_reset_cause();
+  const bool ended_lit = g.lit_flag || (cause & (RESET_WATCHDOG | RESET_CPU_LOCKUP | RESET_BROWNOUT)) ||
+                         (pmic & (NPM_RST_VSYS_LOW | NPM_RST_WATCHDOG));
   s_backoff = sld_backoff_boot(g.backoff, ended_lit);
   if (s_backoff != g.backoff) {
     g.backoff = (uint8_t) s_backoff;
@@ -72,8 +75,8 @@ void supply_init(void) {
   }
   set_lit(false);
   atomic_set(&s_off_at, 0);
-  if (s_backoff) LOG_WRN("previous run ended with the lights on (reset cause 0x%x): back-off level %d", cause,
-                         s_backoff);
+  if (s_backoff) LOG_WRN("previous run ended with the lights on (reset cause 0x%x, nPM1300 0x%02x): back-off level %d",
+                         cause, pmic, s_backoff);
 #if CONFIG_SLD_WATCHDOG
   const struct device *wdt = DEVICE_DT_GET_OR_NULL(DT_ALIAS(watchdog0));
   if (task_wdt_init(wdt && device_is_ready(wdt) ? wdt : NULL)) LOG_ERR("task watchdog init failed");

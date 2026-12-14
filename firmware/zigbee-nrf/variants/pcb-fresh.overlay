@@ -73,6 +73,11 @@
 &pmic {
 	host-int-gpios = <&gpio1 25 GPIO_ACTIVE_HIGH>;
 	pmic-int-pin = <0>;
+
+	/* outer watchdog (CONFIG_SLD_PMIC_WATCHDOG): power-cycle mode, no reset pin needed */
+	npm1300_wdt: watchdog {
+		compatible = "nordic,npm1300-wdt";
+	};
 };
 
 /* hardware fallback of the task watchdog (src/supply.c): resets the chip if the kernel itself stops */

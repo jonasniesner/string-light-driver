@@ -480,6 +480,10 @@ static void report_power_cb(zb_cb_param_t p) {
   b = s.charging;
   ZB_ZCL_SET_ATTRIBUTE(SLD_EP_CHARGING, ZB_ZCL_CLUSTER_ID_BINARY_INPUT, ZB_ZCL_CLUSTER_SERVER_ROLE, 0x0055, &b,
                        ZB_FALSE);
+  // StatusFlags bit 1 (FAULT): the nPM1300 charger stopped on an error (safety timer, battery or thermal fault)
+  b = s.pmic && s.charger_err ? 0x02 : 0x00;
+  ZB_ZCL_SET_ATTRIBUTE(SLD_EP_CHARGING, ZB_ZCL_CLUSTER_ID_BINARY_INPUT, ZB_ZCL_CLUSTER_SERVER_ROLE, 0x006F, &b,
+                       ZB_FALSE);
 #if BOARD_HAS_FAULT
   b = s.fault;
   ZB_ZCL_SET_ATTRIBUTE(SLD_EP_FAULT, ZB_ZCL_CLUSTER_ID_BINARY_INPUT, ZB_ZCL_CLUSTER_SERVER_ROLE, 0x0055, &b,
