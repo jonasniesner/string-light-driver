@@ -38,6 +38,7 @@ typedef struct {
   // hardware-fresh light supply (supply.c), persisted
   volatile bool lit_flag;      // VM was up when this was last written: still set at boot = the run ended in a reset
   volatile uint8_t backoff;    // brown-out / watchdog back-off level
+  uint8_t ldo1_off;            // LDO1 switch-off: 0 never tried, 1 tried (and not confirmed), 2 confirmed safe
 } sld_state_t;
 
 extern sld_state_t g;

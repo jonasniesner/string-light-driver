@@ -244,7 +244,10 @@ changes from the PR #1 hardware review (M1-M3).
   the system workqueue; on expiry it power-cycles the whole board; stopped for ship mode); the nPM1300 reset cause
   (VSYS low = a brown-out the nRF54 only sees as power-on; nPM1300 watchdog; thermal shutdown) is logged and feeds the
   back-off; charger errors are logged and reported (Charging StatusFlags). All variants: LDO1 (the XIAO's IMU and
-  microphone, unused) is switched off at boot and the IMU's I2C bus is disabled.
+  microphone, unused) is switched off at boot and the IMU's I2C bus is disabled. Per Seeed's V1.0 schematic the
+  nRF54 runs from VSYS_3V3 (nPM1300 BUCK2) and the 3V3 pad from a separate TPS628438 buck on VSYS, neither from LDO1;
+  as a guard, the first switch-off is recorded first and confirmed 10 s later, and a boot that finds it unconfirmed
+  leaves LDO1 on for good.
 - Not done in firmware: the nPM1300 power-fail (POF) warning and VSYS measurement (not in the Zephyr driver), a light-thread watchdog channel, the "current falls while VM rises" fault rule, VM calibration per board (the integral correction covers 1 % parts), dithering for finer
   trim steps (800 steps of 3.3 V already give ~5 mV of VM).
 

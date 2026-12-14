@@ -31,6 +31,7 @@ static int set(const char *name, size_t len, settings_read_cb read_cb, void *cb_
   if (!strcmp(name, "dusk")) g.dusk = u != 0;
   if (!strcmp(name, "lit")) g.lit_flag = u != 0;
   if (!strcmp(name, "backoff") && u <= 255) g.backoff = (uint8_t) u;
+  if (!strcmp(name, "ldo1") && u <= 2) g.ldo1_off = (uint8_t) u;
   return 0;
 }
 

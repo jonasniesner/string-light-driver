@@ -17,6 +17,7 @@
 #include "app.h"
 #include "board.h"
 #include "sld/dusk.h"
+#include "settings.h"
 #include "sld/protect.h"
 #include "zigbee.h"
 #if BOARD_HAS_SUPPLY
@@ -342,14 +343,36 @@ void power_fault_event(const char *why) {
   power_kick();
 }
 
+// LDO1 feeds only the XIAO's IMU and PDM microphone (net IMU&MIC_3V3), which this firmware does not use (their
+// devicetree nodes are disabled in app.overlay): off, for the standby current. The board file turns it on at boot.
+// Seeed's XIAO nRF54LM20A V1.0 schematic: the nRF54 runs from VSYS_3V3 (nPM1300 BUCK2, always on) and the 3V3 pad
+// from its own TPS628438 buck on VSYS (EN pulled up), neither from LDO1.
+// Guard against a module wired differently: the first switch-off is recorded before it happens and confirmed 10 s
+// later; a boot that finds it unconfirmed (the board died right after it) never switches LDO1 off again.
+static void ldo1_confirm_work(struct k_work *w) {
+  g.ldo1_off = 2;
+  sld_settings_save_u32("ldo1", 2);
+  LOG_INF("LDO1 off: confirmed safe on this module");
+}
+static K_WORK_DELAYABLE_DEFINE(s_ldo1_work, ldo1_confirm_work);
+static void ldo1_off(void) {
+  const struct device *ldo1 = DEVICE_DT_GET_OR_NULL(DT_NODELABEL(imu_vdd));
+  if (!ldo1 || !device_is_ready(ldo1) || !regulator_is_enabled(ldo1)) return;
+  if (g.ldo1_off == 1) {
+    LOG_ERR("LDO1 left on: the last boot that switched it off did not survive");
+    return;
+  }
+  if (g.ldo1_off == 0) {
+    g.ldo1_off = 1;
+    sld_settings_save_u32("ldo1", 1);
+    k_work_reschedule(&s_ldo1_work, K_SECONDS(10));
+  }
+  if (regulator_disable(ldo1)) LOG_WRN("LDO1 (IMU / microphone) could not be switched off");
+}
+
 void power_init(void) {
   (void) power_pmic_reset_cause();
-  // LDO1 feeds only the XIAO's IMU and PDM microphone, which this firmware does not use (their devicetree nodes are
-  // disabled in app.overlay): off, for the standby current. The board file turns it on at boot.
-  const struct device *ldo1 = DEVICE_DT_GET_OR_NULL(DT_NODELABEL(imu_vdd));
-  if (ldo1 && device_is_ready(ldo1) && regulator_is_enabled(ldo1) && regulator_disable(ldo1)) {
-    LOG_WRN("LDO1 (IMU / microphone) could not be switched off");
-  }
+  ldo1_off();
   sld_bat_init(&s_bat);
   sld_fault_init(&s_fault);
   sld_dusk_init(&s_dusk);
