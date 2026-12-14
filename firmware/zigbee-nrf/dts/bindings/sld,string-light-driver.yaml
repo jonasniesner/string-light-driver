@@ -13,8 +13,7 @@ properties:
       One entry = a one-output board (AIN2 is then a plain GPIO held low, see ain2-gpios).
   sleep-gpios:
     type: phandle-array
-    required: true
-    description: DRV8833 nSLEEP / EEP, high = bridge awake.
+    description: DRV8833 nSLEEP / EEP, high = bridge awake (none on hardware-fresh, where nSLEEP = pwr-en).
   ain2-gpios:
     type: phandle-array
     description: One-output boards - AIN2 as a GPIO, held low (forward drive, coast between pulses).
@@ -53,9 +52,28 @@ properties:
     description: |
       ADC channels, named by io-channel-names: "ntc" = the cell NTC divider (TH1 to GND, 10 k from ntc-en),
       "isense" = the boost-input current sense (string current for the fuel gauge), each optional.
+      hardware-fresh (with trim-pwms, all three required): "vm" = VM_SENSE (VM x 5.6k / 27.6k), "imon-a" /
+      "imon-b" = each bridge's RC-filtered sense voltage (0.33 ohm).
   io-channel-names:
     type: string-array
   isense-mv-per-a:
     type: int
     default: 1000
     description: Current-sense output at the ADC pin, mV per A of boost-input current.
+  trim-pwms:
+    type: phandle-array
+    specifier-space: pwm
+    description: |
+      hardware-fresh: the TPS63070 FB trim on D7 (R10 + R9 into FB; a higher level gives a LOWER VM). Must be
+      PWM_POLARITY_INVERTED with `nordic,invert` in the pinctrl state, so the idle / stopped level is high = the
+      lowest VM (src/board.c checks the flag at build time). Its presence selects the light-supply code
+      (src/supply.c) and the pwr-en / src-bat / vsel lines.
+  pwr-en-gpios:
+    type: phandle-array
+    description: hardware-fresh D2 PWR_EN, active high = TPS2116 on (VIN_BB) and the DRV8833 awake (nSLEEP).
+  src-bat-gpios:
+    type: phandle-array
+    description: hardware-fresh D8 SRC_BAT, active high = VIN_BB from the cell (high power) instead of 3V3_OUT.
+  vsel-gpios:
+    type: phandle-array
+    description: hardware-fresh D1 VSEL, active high = the TPS63070's upper range (2.75 .. 6.94 V).

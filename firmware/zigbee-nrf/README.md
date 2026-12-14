@@ -6,9 +6,9 @@ auto-off, identify / join = 3 flashes, Sleepy End Device, Zigbee OTA), plus the 
 voltage, state of charge from the nRF Fuel Gauge, charging, USB-C input limit) and an optional on-device **dusk
 mode** for USB-C solar panels.
 
-**Targets:** the hand-wired build (`diy`) and the v0.4 pin map (`pcb-v0.4`). **Not the current board in
-`hardware-fresh/`:** its pinout (TPS2116 / TPS63070 light supply, per-output current sense, SHPHLD button) needs a new
-variant, which is pending; the required changes and safety rules are listed in `hardware-fresh/README.md`.
+**Targets:** the hand-wired build (`diy`), the v0.4 pin map (`pcb-v0.4`) and the current board in `hardware-fresh/`
+(`pcb-fresh`: TPS2116 / TPS63070 light supply set by firmware, per-output current sense, SHPHLD button; see
+"pcb-fresh" below).
 
 **Status:** v1.3.0 (`VERSION`). Builds and passes its unit tests in CI; **not yet run on hardware**. The `pcb-v0.4`
 pin map follows the final v0.4 `hardware/DESIGN.md` "Pin map" (see Boards).
@@ -29,6 +29,7 @@ edit, no code change.
 |---|---|---|---|
 | `diy` | Hand-wired XIAO nRF54LM20A + DRV8833 breakout, same XIAO pads as the C6 DIY build | 1 | `StringLights-nRF` / 0x0F11 |
 | `pcb-v0.4` | The v0.4 carrier (two strings or one 3-wire string, boost, PAIR + POWER buttons, NTC, nFAULT) | 2 | `StringLights-nRF-PCB` / 0x0F12 |
+| `pcb-fresh` | The `hardware-fresh/` board (two strings or one 3-wire string, TPS63070 light supply set by firmware, per-bridge current sense, SW2 on SHPHLD) | 2 | `StringLights-nRF-Fresh` / 0x0F13 |
 
 **`diy` pins:** D0 (P1.00) = AIN1, PWM (pwm21 OUT0); D1 (P1.31) = AIN2, held low; D2 (P1.30) = EEP / nSLEEP.
 
@@ -38,6 +39,12 @@ sense, D8 (A6) = cell NTC, **D9 = LIGHT VOLTAGE switch sense** (pull-up, low = 6
 select 6.3 V: the switch's other pole sets the boost), **D10 (A4) = ISNS** (boost-input current, 2 V/A), D20 (P0.01) =
 nFAULT, D21 (P0.02) = nSLEEP, **D22 (P0.03) = BST_ON** (TPS61089 enable, its own GPIO), D25 (P3.09) = NTC_EN. The
 XIAO's I2C / UART / SPI peripherals on those pads are disabled in the overlay.
+
+**`pcb-fresh` pins** (`hardware-fresh/gen_sch.py` XIAO_PADS): D0 (P1.00, AIN0) = VM_SENSE (VM x 0.203), D1 = VSEL,
+D2 = PWR_EN (TPS2116 on + DRV8833 nSLEEP), D3/D4 = AIN1/AIN2, D6/D5 = BIN1/BIN2 (pwm21 OUT0-3), **D7 = TRIM (pwm22,
+inverted, idle high)**, D8 = SRC_BAT (cell instead of 3V3_OUT), D9 (AIN5) / D10 (AIN4) = IMON_A / IMON_B (0.33 V/A),
+D20 (P0.01) = nFAULT (pull-up only while VM is up). SW2 is on the nPM1300's SHPHLD; its press events come through the
+nPM1300 GPIO0 -> P1.25 interrupt. Pairing uses the XIAO's own user button. The XIAO's I2C / UART / SPI are disabled.
 
 The OTA image types differ per variant (and from the ESP32-C6 builds' 0x0F01/0x0F02), so an update never crosses
 boards or chips.
@@ -56,7 +63,7 @@ CI uses Nordic's pinned image `ghcr.io/nrfconnect/sdk-nrf-toolchain:v3.4.2` with
 ## Build
 ```bash
 export ZEPHYR_BASE=~/ncs-sld/zephyr
-./build.sh diy                # or pcb-v0.4, or all; add --low-power for a build without the UART console
+./build.sh diy                # or pcb-v0.4, pcb-fresh, or all; add --low-power for a build without the UART console
 ```
 `dist/<variant>/`:
 - `string-lights-zigbee-nrf-<variant>.hex`: MCUboot + the signed app, merged: what you flash over USB-C.
@@ -133,18 +140,18 @@ own; `src/zigbee.c` uses the Zigbee FOTA library's attribute list).
 | USB power (binary sensor) | ep 2: Binary Input | VBUS present: USB charger or a USB-C solar panel |
 | Effect speed (number) | ep 3: Analog Output, 0.25..4 step 0.25 | scales every effect. Persisted |
 | Auto-off hours (number) | ep 4: Analog Output, 0..24 step 0.5, default 6 | restarts on every On; 0 = never. Also the dusk-mode on time. Persisted |
-| USB input limit (number) | ep 5 (`diy`) / ep 8 (`pcb-v0.4`): Analog Output, 100..1500 mA | nPM1300 VBUS current limit (100, 500, 600..1500), default 500. Persisted |
+| USB input limit (number) | ep 5 (`diy`) / ep 8 (`pcb-v0.4`, `pcb-fresh`): Analog Output, 100..1500 mA | nPM1300 VBUS current limit (100, 500, 600..1500), default 500. Persisted |
 
-**`pcb-v0.4` only:**
+**`pcb-v0.4` and `pcb-fresh`** (`pcb-fresh` differences in the notes):
 
 | Entity | Endpoint / cluster | Notes |
 |---|---|---|
-| Driver fault (binary sensor) | ep 3: Binary Input | DRV8833 nFAULT while the driver is awake (lights off, retried after 1, 2, 4 .. 60 s) |
-| Light voltage (sensor) | ep 4: Analog Input, V, read-only | the LIGHT VOLTAGE switch: 4.69 (3xAA) or 6.27 (4xAA); read at boot, on every change and ~1 Hz while lit |
-| Light voltage mismatch (binary sensor) | ep 4: Binary Input | on = the string type does not match the switch (see String types) |
+| Driver fault (binary sensor) | ep 3: Binary Input | DRV8833 nFAULT while the driver is awake (lights off, retried after 1, 2, 4 .. 60 s); `pcb-fresh`: also a light-supply trip |
+| Light voltage (sensor) | ep 4: Analog Input, V, read-only | the LIGHT VOLTAGE switch: 4.69 (3xAA) or 6.27 (4xAA); read at boot, on every change and ~1 Hz while lit. `pcb-fresh`: VM, measured while lit, else the string type's set point; every 30 s |
+| Light voltage mismatch (binary sensor) | ep 4: Binary Input | on = the string type does not match the switch (see String types). `pcb-fresh`: **Supply fault** = an over- / under-voltage trip or a failed start, until the next good start |
 | Light (2nd) | ep 5: On/Off + Level Control | string B, or set 2 of a 3-wire string |
 | Effect B (number) | ep 5: Analog Output, 0..24 | effect on output B |
-| String type (number) | ep 6: Analog Output, 1..4 | **one for both outputs** (strings are never mixed): **4** = 4xAA, **3** = 3xAA (default), **2** = resistorless 2xAA, **1** = resistorless CR2032 micro string. Persisted |
+| String type (number) | ep 6: Analog Output, 1..4 | **one for both outputs** (strings are never mixed): **4** = 4xAA, **3** = 3xAA (default), **2** = resistorless 2xAA, **1** = resistorless CR2032 micro string. Persisted. `pcb-fresh`: sets the light voltage (see "pcb-fresh") |
 | Wiring (number) | ep 7: Analog Output, 0..2 | as `../zigbee/README.md`: two 2-wire strings / 3-wire common + / 3-wire common - |
 
 Names follow the board's silkscreen (`hardware/DESIGN.md` "Silkscreen and naming"): the switch is **LIGHT VOLTAGE**
@@ -171,6 +178,70 @@ the light always boots off and remembers its last brightness.
 Low battery (on battery only): below 3.4 V brightness is capped at 50 %; below 3.3 V (two readings in a row) the
 lights turn off and an On is refused until the cell is above 3.5 V or USB power is back; below 3.0 V (two readings)
 it enters ship mode (the POWER button or USB brings it back).
+
+## pcb-fresh: the light supply
+The hardware-fresh board makes VM with a TPS63070 buck-boost whose feedback the firmware trims (D7 PWM into FB, VSEL
+on D1 for the 2.75-6.94 V range), fed by a TPS2116 from either the XIAO's 3V3_OUT (low power: the nPM1300 and its
+fuel gauge see the current) or straight from the cell (high power). `lib/src/supply.c` (unit-tested) and
+`src/supply.c` implement the rules in `reference/fresh-design-schematics/index.html` "Firmware rules", with the
+changes from the PR #1 hardware review (M1-M3).
+
+**The string type sets VM** (no duty cap):
+
+| String type | VM | Range | Mode after the start |
+|---|---|---|---|
+| 4 = 4xAA (resistor) | 6.27 V | VSEL high | high power on battery (cell >= 3.5 V) |
+| 3 = 3xAA (resistor), also 5 V USB lights | 4.69 V | VSEL high | high power on battery (cell >= 3.5 V) |
+| 2 = 2xAA, no resistor | constant current, 110 mA peak, VM 2.8..3.4 V | VSEL low | low power |
+| 1 = CR2032 micro string | constant current, 65 mA peak, VM 2.8..3.3 V | VSEL low | low power |
+
+- **Trim direction (fail-safe):** a higher D7 level gives a LOWER VM. D7 is an inverted PWM (`nordic,invert`,
+  `PWM_POLARITY_INVERTED`, checked at build time) whose idle level is high, and the GPIO latch behind it is kept high
+  whenever VM may be up, so a stopped PWM, a zero pulse or a crash gives the bottom of the range, never the top.
+  Reset: D7 floats, R18 / R3 / R24 pull VSEL, PWR_EN and SRC_BAT low: VM off. Truth table in `lib/include/sld/supply.h`.
+  After a stop D7 stays high and VSEL unchanged while U1 can still run from VIN_BB (8 s); then both go low.
+- **Start** (light thread, ~100 ms): VM_SENSE must first be at or under the start set point (the bottom: 2.8 V, or
+  3.2 V in the high range; under 1 V if VSEL changes), else the start waits for the bleed, so a lower-voltage string
+  never sees stale VM. Then trim set and settled (50 ms), VSEL, and the source: on battery **only from the cell** (D8,
+  then D2), only cold (VIN_BB off >= 8 s, also after a reset: the start waits) and only with the cell >= 3.4 V (else
+  no start, checked again every 30 s); on USB from 3V3_OUT (D2 only). VM must reach the start set point within 40 ms
+  (else the supply is switched off and the fault back-off starts), nFAULT is armed 1 ms after VM > 2.7 V and near the
+  start set point. On battery between the 3.30 V cut-off and 3.40 V, and for up to 8 s after an Off or a boot, an On
+  shows in Zigbee but the lights wait (logged); an identify flash in that window can expire before VM is up. The
+  voltage types then ramp to their voltage (10 V/s) and every start ramps the outputs in over 300 ms. The
+  constant-current types and cells under 3.5 V hand over to 3V3_OUT (D8 low only; cell -> 3V3_OUT is safe while
+  running, the reverse never happens). USB back during a high-power run (nPM1300 VBUS event): the 1.3 W cap applies
+  at once and D8 drops once the load is under it.
+- **Control thread (50 Hz)** while VM is up: VM_SENSE and both IMONs; set point (constant current: 2 V/s per A of
+  error, at most +0.2 / -1 V/s, never below VM - 0.2 V; no current: a 0.05 V/s probe, and if the type's top is reached
+  without current for 5 s, back to the floor for 30 s); a +-0.25 V integral correction of the trim maths; **over-voltage**
+  (VM 0.4 V above the highest recent set point, or above the range ceiling, 3 samples) and **under-voltage** (VM under
+  2.6 V for 100 ms while lit: U1 dropped out) switch D2 / D8 off at once. Duty scales: the **power cap** (low power
+  1.3 W; high power the cell current that keeps VIN_BB >= 3.0 V, at most 1.5 A, so it falls as the cell sags) and
+  **0.3 A average per bridge** (the DRV8833 trip, 485-727 mA, is the backstop). An under-voltage trip lowers the cap
+  by 25 % for the rest of the boot.
+- **nFAULT** is armed (pull-up on) only while VM is up; its interrupt switches D2 / D8 off itself, then the light
+  thread backs off (1, 2, 4 .. 60 s, as before).
+- **Watchdog:** task watchdog with the hardware wdt31 behind it; the control thread (priority 2, above the Zigbee
+  stack) has a 500 ms channel while VM is up; a fatal error resets the chip; MCUboot feeds wdt31 during an OTA swap.
+  A reset leaves the board safe (pull-downs, D7 floating).
+- **Brown-out back-off:** a "lit" flag in settings is set while VM is up; still set at boot (or a watchdog / lock-up
+  reset) = the run ended in a reset. Level 1+: no high power, half the power cap; level 3+: On refused for 10 min after
+  boot. 5 min of lit running without a trip clears it. An OTA reboot switches VM off first and does not count (a
+  factory reset with the lights on does, once).
+- **Fuel gauge:** in high power the strings bypass the nPM1300, so the supply's VM x IMON estimate (85 % efficiency)
+  is added to the battery current; in low power nothing is added. The gauge gets the nRF54 die temperature (the
+  module's NTC input is a fixed 10 k: always 25 C).
+- **Charging** only between 5 and 45 C (`CONFIG_SLD_CHARGE_MIN_C` / `_MAX_C`): cold on the colder of the nPM1300 die
+  and the nRF54, hot on the nRF54 (the nPM1300 warms itself while charging; its own die limit stays on). The cell must
+  have its own protection (PCM): high power bypasses the nPM1300.
+- **SW2 (SHPHLD):** short press = all lights on / off; hold 3 s = ship mode; it also wakes the board from ship mode.
+  Pairing / factory reset: the XIAO's user button (as `diy`).
+- **Constant current, dim:** under 10 % conduction the current cannot be measured; the set point then holds, and a
+  restart goes back to 0.1 V under the last regulated VM of this boot (a string switched on very dim right after boot
+  stays at the floor until it is brighter once). IMON offsets are read with the bridge idle at every start.
+- Not done in firmware: a light-thread watchdog channel, the "current falls while VM rises" fault rule, VM calibration per board (the integral correction covers 1 % parts), dithering for finer
+  trim steps (800 steps of 3.3 V already give ~5 mV of VM).
 
 ## Dusk mode (USB-C solar panel)
 For a USB-C solar panel plugged into the XIAO's USB-C (no extra wiring): daylight = the panel powers VBUS. With
@@ -229,6 +300,11 @@ since 0x127F is Nordic's shared code). To release: bump `VERSION` (the OTA file 
 `build.sh`, `sample.yaml` (build tests).
 
 ## Untested
+`pcb-fresh` (no board exists yet): everything above, in particular the AIN numbers of VM_SENSE / IMON (P1.00 = AIN0,
+P1.05 = AIN5 inferred from Nordic's P1.06 = AIN4 / P1.04 = AIN6), the trim maths against a meter, the cold start from
+the cell and the handover, the constant-current loop on real micro strings, the nPM1300 SW2 events, and the bench
+tests in `hardware-fresh/README.md`.
+
 Everything on hardware: pairing, sleepy polling, OTA through ZHA, the nPM1300 charger / fuel gauge readings, PWM on the
 DRV8833, the pcb-v0.4 pin map, ship mode (register write), the NTC charging window, the fault back-off, flashing via
 OpenOCD / pyOCD on the XIAO's debugger, dusk mode with a real panel, the LIGHT VOLTAGE sense on D9, the ISNS current sense and the input-current budget.

@@ -6,8 +6,13 @@ project(string_light_driver_zigbee_nrf)
 
 target_include_directories(app PRIVATE lib/include src)
 target_sources(app PRIVATE
-  lib/src/fx.c lib/src/light.c lib/src/autooff.c lib/src/battery.c lib/src/route.c lib/src/zattr.c lib/src/dusk.c lib/src/protect.c lib/src/drive.c
+  lib/src/fx.c lib/src/light.c lib/src/autooff.c lib/src/battery.c lib/src/route.c lib/src/zattr.c lib/src/dusk.c lib/src/protect.c lib/src/drive.c lib/src/supply.c
   src/main.c src/board.c src/power.c src/zigbee.c src/settings.c src/zboss_mem.c)
+
+# hardware-fresh light supply (TPS2116 + TPS63070 with a firmware trim)
+if(CONFIG_SLD_VARIANT_PCB_FRESH)
+  target_sources(app PRIVATE src/supply.c)
+endif()
 
 # Battery model for the nRF Fuel Gauge (src/power.c). Default: the example LiPo model shipped with the nRF Connect
 # SDK's nPM13xx fuel gauge sample; point CONFIG_SLD_BATTERY_MODEL at a model made for your cell (nPM PowerUP).

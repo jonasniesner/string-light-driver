@@ -34,6 +34,10 @@ typedef struct {
   volatile float bat_cap;      // brightness cap from the battery level
   volatile bool switch_on;     // board power switch (true on boards without one)
   volatile bool joined;
+  volatile bool vbus;          // USB-C power present (power.c)
+  // hardware-fresh light supply (supply.c), persisted
+  volatile bool lit_flag;      // VM was up when this was last written: still set at boot = the run ended in a reset
+  volatile uint8_t backoff;    // brown-out / watchdog back-off level
 } sld_state_t;
 
 extern sld_state_t g;

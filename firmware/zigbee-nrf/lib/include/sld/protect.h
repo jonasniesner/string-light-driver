@@ -35,6 +35,9 @@ uint32_t sld_fault_hold_ms(sld_fault_t *f, int64_t now);
 float sld_ntc_celsius(float ratio);
 // Charging allowed at temp_c, given whether it was allowed before (hysteresis). NaN = unknown = not allowed.
 bool sld_charge_temp_ok(bool was_ok, float temp_c);
+// The same for a window min_c..max_c (hardware-fresh: no cell NTC, so the window is applied to the nPM1300 die and
+// nRF54 temperatures with some margin, 5..45 C).
+bool sld_charge_temp_ok_range(bool was_ok, float temp_c, float min_c, float max_c);
 
 // ---- fuel gauge: battery current of the strings ---------------------------------------------------------------------
 // The strings draw from the cell through the boost, past the nPM1300's current sense. Estimated battery current (A)

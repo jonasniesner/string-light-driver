@@ -1,0 +1,145 @@
+/* pcb-fresh: the hardware-fresh board (60 x 24 mm, XIAO nRF54LM20A V1.0 reflowed flat). Pin map: hardware-fresh/gen_sch.py
+ * XIAO_PADS and reference/fresh-design-schematics/index.html sheet D.
+ *   D0  (P1.00, AIN0) VM_SENSE: VM x 5.6k / 27.6k        D6  (P1.08) BIN1     pwm21 OUT2
+ *   D1  (P1.31) VSEL: TPS63070 upper range (R18 pull-down) D7  (P1.09) TRIM     pwm22 OUT0, inverted, idle HIGH
+ *   D2  (P1.30) PWR_EN: TPS2116 on + DRV8833 nSLEEP (R3)    D8  (P1.04) SRC_BAT: VIN_BB from the cell (R24)
+ *   D3  (P1.29) AIN1   pwm21 OUT0                           D9  (P1.05, AIN5) IMON_A: bridge A sense, 0.33 V/A
+ *   D4  (P1.03) AIN2   pwm21 OUT1                           D10 (P1.06, AIN4) IMON_B: bridge B sense, 0.33 V/A
+ *   D5  (P1.07) BIN2   pwm21 OUT3                           D20 (P0.01) nFAULT: open drain, pull-up only while VM is up
+ *   SW2 on the nPM1300 SHPHLD (wake from ship mode; press events on nPM1300 GPIO0 -> P1.25)
+ * The XIAO's UART (D6/D7), I2C (D4/D5) and SPI (D8-D10) are turned off: their pads are ours.
+ * AIN numbers: P1.06 = AIN4 and P1.04 = AIN6 are in Nordic's nRF54LM20 DK overlays; P1.05 = AIN5 and P1.00 = AIN0 follow
+ * the same (descending) order and match Seeed's A5 / A0 labels. Check VM_SENSE against a meter at bring-up. */
+#include <zephyr/dt-bindings/gpio/gpio.h>
+#include <zephyr/dt-bindings/adc/nrf-saadc.h>
+
+/ {
+	sld: string-light-driver {
+		compatible = "sld,string-light-driver";
+		pwms = <&pwm21 0 PWM_USEC(250) PWM_POLARITY_NORMAL>,
+		       <&pwm21 1 PWM_USEC(250) PWM_POLARITY_NORMAL>,
+		       <&pwm21 2 PWM_USEC(250) PWM_POLARITY_NORMAL>,
+		       <&pwm21 3 PWM_USEC(250) PWM_POLARITY_NORMAL>;
+		/* 20 kHz (>= 16 kHz: R10 x C10 = 10 ms leaves ~1 mV ripple on FB), 800 steps of 16 MHz */
+		trim-pwms = <&pwm22 0 PWM_USEC(50) PWM_POLARITY_INVERTED>;
+		pwr-en-gpios = <&gpio1 30 GPIO_ACTIVE_HIGH>;
+		src-bat-gpios = <&gpio1 4 GPIO_ACTIVE_HIGH>;
+		vsel-gpios = <&gpio1 31 GPIO_ACTIVE_HIGH>;
+		/* no GPIO_PULL_UP here: src/board.c enables the pull-up only while VM is up (firmware rules: sleep) */
+		fault-gpios = <&gpio0 1 GPIO_ACTIVE_LOW>;
+		io-channels = <&adc 0>, <&adc 5>, <&adc 4>;
+		io-channel-names = "vm", "imon-a", "imon-b";
+	};
+};
+
+&adc {
+	#address-cells = <1>;
+	#size-cells = <0>;
+	status = "okay";
+
+	/* VM_SENSE on D0 (P1.00 = AIN0): 0..1.48 V for VM 0..7.3 V; gain 1/4 x 0.9 V = 3.6 V full scale */
+	channel@0 {
+		reg = <0>;
+		zephyr,gain = "ADC_GAIN_1_4";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME(ADC_ACQ_TIME_MICROSECONDS, 10)>;
+		zephyr,input-positive = <NRF_SAADC_AIN0>;
+		zephyr,resolution = <12>;
+		zephyr,oversampling = <2>;
+	};
+	/* IMON_A on D9 (P1.05 = AIN5): 0.33 V/A, gain 1 x 0.9 V = 0.9 V full scale (2.7 A) */
+	channel@5 {
+		reg = <5>;
+		zephyr,gain = "ADC_GAIN_1";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME(ADC_ACQ_TIME_MICROSECONDS, 10)>;
+		zephyr,input-positive = <NRF_SAADC_AIN5>;
+		zephyr,resolution = <12>;
+		zephyr,oversampling = <2>;
+	};
+	/* IMON_B on D10 (P1.06 = AIN4) */
+	channel@4 {
+		reg = <4>;
+		zephyr,gain = "ADC_GAIN_1";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME(ADC_ACQ_TIME_MICROSECONDS, 10)>;
+		zephyr,input-positive = <NRF_SAADC_AIN4>;
+		zephyr,resolution = <12>;
+		zephyr,oversampling = <2>;
+	};
+};
+
+/* SW2 (SHPHLD) press / release events: nPM1300 GPIO0 is wired to P1.25 inside the module */
+&pmic {
+	host-int-gpios = <&gpio1 25 GPIO_ACTIVE_HIGH>;
+	pmic-int-pin = <0>;
+};
+
+/* hardware fallback of the task watchdog (src/supply.c): resets the chip if the kernel itself stops */
+&wdt31 {
+	status = "okay";
+};
+
+&i2c22 {
+	status = "disabled";
+};
+
+&uart21 {
+	status = "disabled";
+};
+
+&spi23 {
+	status = "disabled";
+};
+
+&pwm21 {
+	status = "okay";
+	pinctrl-0 = <&pwm21_sld_default>;
+	pinctrl-1 = <&pwm21_sld_sleep>;
+	pinctrl-names = "default", "sleep";
+};
+
+&pwm22 {
+	status = "okay";
+	pinctrl-0 = <&pwm22_trim_default>;
+	pinctrl-1 = <&pwm22_trim_sleep>;
+	pinctrl-names = "default", "sleep";
+};
+
+&pinctrl {
+	/* OUT0 AIN1 = P1.29, OUT1 AIN2 = P1.03, OUT2 BIN1 = P1.08, OUT3 BIN2 = P1.07 */
+	pwm21_sld_default: pwm21_sld_default {
+		group1 {
+			psels = <NRF_PSEL(PWM_OUT0, 1, 29)>,
+				<NRF_PSEL(PWM_OUT1, 1, 3)>,
+				<NRF_PSEL(PWM_OUT2, 1, 8)>,
+				<NRF_PSEL(PWM_OUT3, 1, 7)>;
+		};
+	};
+
+	pwm21_sld_sleep: pwm21_sld_sleep {
+		group1 {
+			psels = <NRF_PSEL(PWM_OUT0, 1, 29)>,
+				<NRF_PSEL(PWM_OUT1, 1, 3)>,
+				<NRF_PSEL(PWM_OUT2, 1, 8)>,
+				<NRF_PSEL(PWM_OUT3, 1, 7)>;
+			low-power-enable;
+		};
+	};
+
+	/* D7 trim: idle level HIGH (nordic,invert) = the lowest VM when the PWM is stopped (PR #1 review M1) */
+	pwm22_trim_default: pwm22_trim_default {
+		group1 {
+			psels = <NRF_PSEL(PWM_OUT0, 1, 9)>;
+			nordic,invert;
+		};
+	};
+
+	pwm22_trim_sleep: pwm22_trim_sleep {
+		group1 {
+			psels = <NRF_PSEL(PWM_OUT0, 1, 9)>;
+			nordic,invert;
+			low-power-enable;
+		};
+	};
+};

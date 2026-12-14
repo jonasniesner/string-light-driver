@@ -23,6 +23,10 @@
 #include "sld/light.h"
 #include "sld/zattr.h"
 #include "zigbee.h"
+#if BOARD_HAS_SUPPLY
+#include "sld/supply.h"
+#include "supply.h"
+#endif
 
 LOG_MODULE_REGISTER(sld, CONFIG_SLD_LOG_LEVEL);
 
@@ -68,8 +72,14 @@ static void autooff_restart(void) {
 // ---- light state (ZBOSS thread) ---------------------------------------------------------------------------------------
 void app_on_changed(int o, bool on) {
   sld_out_t *s = &g.out[o];
-  if (on && (g.cutoff || !g.switch_on)) {   // refused: battery cut-off or the power switch is OFF
-    LOG_WRN("light %c: On refused (%s)", 'A' + o, g.cutoff ? "battery low" : "switch off");
+#if BOARD_HAS_SUPPLY
+  const bool held = supply_hold_ms() > 0;   // brown-out back-off: repeated resets with the lights on
+#else
+  const bool held = false;
+#endif
+  if (on && (g.cutoff || !g.switch_on || held)) {   // refused: battery cut-off, the power switch is OFF, back-off
+    LOG_WRN("light %c: On refused (%s)", 'A' + o,
+            g.cutoff ? "battery low" : (held ? "resets with the lights on: back-off" : "switch off"));
     zigbee_set_onoff(o, false);
     on = false;
   }
@@ -131,9 +141,15 @@ float app_ao_written(uint8_t ep, float in) {
     case SLD_EP_CELLS:   // one string type for both outputs (strings are never mixed)
       g.cells = (uint8_t) v;
       sld_settings_save_u32("cells", (uint32_t) v);
+#if BOARD_HAS_SUPPLY
+      // the string type sets VM (lib/src/supply.c); a running supply restarts with it (light thread)
+      LOG_INF("string type %d: %s %.2f V", (int) v, sld_type_supply(g.cells).cc ? "constant current, VM up to" : "VM",
+              (double) sld_type_supply(g.cells).vm);
+#else
       LOG_INF("string type %d on %.2f V: cap %.2f%s", (int) v, (double) sld_rail_volts(g.rail),
               (double) sld_out_cap_rail(g.cells, g.rail, true, CONFIG_SLD_MAX_POWER_PCT),
               sld_type_match(g.cells, g.rail) ? " (light voltage mismatch)" : "");
+#endif
       zigbee_report_rail();
       break;
     case SLD_EP_WIRING:
@@ -247,6 +263,9 @@ static float s_charge_as;        // A*s since the last light_string_avg_a()
 static int64_t s_charge_t0 = -1;
 
 float light_string_avg_a(void) {
+#if BOARD_HAS_SUPPLY
+  return supply_cell_avg_a();   // only the high-power (cell) path bypasses the nPM1300
+#else
   if (!BOARD_HAS_ISENSE) return NAN;
   k_spinlock_key_t key = k_spin_lock(&s_charge_lock);
   const int64_t now = k_uptime_get();
@@ -256,6 +275,7 @@ float light_string_avg_a(void) {
   s_charge_t0 = now;
   k_spin_unlock(&s_charge_lock, key);
   return avg;
+#endif
 }
 
 static void isns_sample(uint32_t dt_ms) {
@@ -280,10 +300,31 @@ static void light_thread(void *a, void *b, void *c) {
       continue;
     }
     if (!awake) {
-      board_wake(true);
+      const uint32_t hold = power_fault_hold_ms();
+      if (hold || !board_wake(true)) {   // fault back-off, or the light supply did not come up (back-off recorded)
+        board_wake(false);
+        g.duty[0] = g.duty[1] = 0;
+#if BOARD_HAS_SUPPLY
+        // not time yet (VIN_BB / VM bleeding, low cell, back-off hold), or the fault back-off
+        k_sem_take(&s_kick, K_MSEC(MAX(MAX(power_fault_hold_ms(), supply_retry_ms()), 100)));
+#else
+        k_sem_take(&s_kick, K_MSEC(MAX(power_fault_hold_ms(), 100)));
+#endif
+        last = k_uptime_get();
+        continue;
+      }
       awake = true;
       for (int o = 0; o < NOUT; o++) lv[o] = sld_level01(g.out[o].level);
     }
+#if BOARD_HAS_SUPPLY
+    // the supply tripped (it switched VM off itself), or the string type changed (VSEL / mode need a restart)
+    if (!supply_running() || supply_cells() != g.cells) {
+      board_wake(false);
+      awake = false;
+      g.duty[0] = g.duty[1] = 0;
+      continue;
+    }
+#endif
     const int64_t now = k_uptime_get();
     uint32_t dt = (uint32_t) MIN(now - last, 1000);
     last = now;
@@ -293,7 +334,10 @@ static void light_thread(void *a, void *b, void *c) {
     uint32_t next_ms = UINT32_MAX;
     for (int o = 0; o < NOUT; o++) {
       sld_out_t *s = &g.out[o];
-      const float cap = sld_out_cap_rail(g.cells, g.rail, BOARD_HAS_STRING_TYPES, CONFIG_SLD_MAX_POWER_PCT);
+      // hardware-fresh: the string type sets VM instead of a duty cap
+      const float cap = BOARD_HAS_SUPPLY ? CONFIG_SLD_MAX_POWER_PCT / 100.0f
+                                         : sld_out_cap_rail(g.cells, g.rail, BOARD_HAS_STRING_TYPES,
+                                                            CONFIG_SLD_MAX_POWER_PCT);
       if (s->fx_restart) {
         s->fx_restart = false;
         fx_start(&s->fx, s->effect);
@@ -329,12 +373,20 @@ static void light_thread(void *a, void *b, void *c) {
       k_sem_take(&s_kick, K_MSEC(hold));
       continue;
     }
+#if BOARD_HAS_SUPPLY
+    {   // power cap and per-bridge current limit, measured by the supply thread (it kicks us when they change)
+      float k[2];
+      supply_scales(k);
+      for (int o = 0; o < NOUT; o++) duty[o] *= k[o];
+    }
+#else
     // boost input budget <= 1.0 A: the worst-case bound for these duties on this rail and cell, and the ISNS loop
     if (BOARD_HAS_STRING_TYPES) {
       const float k = fminf(sld_budget_static_scale(duty, NOUT, sld_rail_volts(g.rail), g.vbat, SLD_BUDGET_A),
                             s_budget.scale);
       for (int o = 0; o < NOUT; o++) duty[o] *= k;
     }
+#endif
     board_drive(duty, g.wiring);
     for (int o = 0; o < NOUT; o++) g.duty[o] = duty[o];
     static int64_t last_isns, last_rail;
@@ -373,6 +425,9 @@ int main(void) {
           APP_VERSION_STRING, CONFIG_SLD_VARIANT_NAME, g.out[0].level, g.out[0].effect, fx_name(g.out[0].effect),
           (double) g.speed, (double) g.autooff_h);
   if (board_init(sense_isr, button_isr, power_isr)) LOG_ERR("board init failed");
+#if BOARD_HAS_SUPPLY
+  supply_init();   // back-off from the last run, watchdog (before the board: the lit flag is read from settings)
+#endif
   g.switch_on = board_switch_on();
   g.rail = board_rail();
   sld_budget_init(&s_budget);

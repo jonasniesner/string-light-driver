@@ -23,6 +23,9 @@
 #include "sld/battery.h"
 #include "sld/light.h"
 #include "sld/zattr.h"
+#if BOARD_HAS_SUPPLY
+#include "supply.h"
+#endif
 
 LOG_MODULE_DECLARE(sld, CONFIG_SLD_LOG_LEVEL);
 
@@ -122,8 +125,8 @@ static power_attrs_t s_power;
 static ao_attrs_t s_ao[SLD_EP_COUNT_MAX];
 static bi_attrs_t s_bi_charging, s_bi_usb;
 #if TWO
-static ai_attrs_t s_ai_rail;      // "Light voltage" (DIP switch)
-static bi_attrs_t s_bi_mismatch;  // "Light voltage mismatch" (the string type does not match it)
+static ai_attrs_t s_ai_rail;      // "Light voltage" (v0.4: the DIP switch; hardware-fresh: VM, measured while lit)
+static bi_attrs_t s_bi_mismatch;  // v0.4: "Light voltage mismatch"; hardware-fresh: "Supply fault"
 #endif
 #if BOARD_HAS_FAULT
 static bi_attrs_t s_bi_fault;
@@ -393,9 +396,15 @@ static void attrs_init(void) {
   sld_zcl_string(s_ai_rail.desc, sizeof s_ai_rail.desc, "Light voltage");
   s_ai_rail.res = 0.01f;
   s_ai_rail.units = SLD_UNITS_VOLTS;
+#if BOARD_HAS_SUPPLY
+  s_ai_rail.pv = supply_vm();
+  bi_init(&s_bi_mismatch, "Supply fault");   // over- / under-voltage trip or a failed start (cleared by a good start)
+  s_bi_mismatch.pv = false;
+#else
   s_ai_rail.pv = sld_rail_volts(g.rail);
   bi_init(&s_bi_mismatch, "Light voltage mismatch");
   s_bi_mismatch.pv = sld_type_match(g.cells, g.rail) != SLD_MATCH_OK;
+#endif
 #else
   ao_init(SLD_EP_USB_LIMIT, g.vbus_limit_ma);
 #endif
@@ -481,10 +490,15 @@ static void report_power_cb(zb_cb_param_t p) {
 static void report_rail_cb(zb_cb_param_t p) {
   ARG_UNUSED(p);
 #if TWO
+#if BOARD_HAS_SUPPLY
+  float v = roundf(supply_vm() * 100) / 100;
+  zb_uint8_t m = supply_fault();
+#else
   float v = sld_rail_volts(g.rail);
+  zb_uint8_t m = sld_type_match(g.cells, g.rail) != SLD_MATCH_OK;
+#endif
   ZB_ZCL_SET_ATTRIBUTE(SLD_EP_RAIL, ZB_ZCL_CLUSTER_ID_ANALOG_INPUT, ZB_ZCL_CLUSTER_SERVER_ROLE, 0x0055,
                        (zb_uint8_t *) &v, ZB_FALSE);
-  zb_uint8_t m = sld_type_match(g.cells, g.rail) != SLD_MATCH_OK;
   ZB_ZCL_SET_ATTRIBUTE(SLD_EP_MISMATCH, ZB_ZCL_CLUSTER_ID_BINARY_INPUT, ZB_ZCL_CLUSTER_SERVER_ROLE, 0x0055, &m,
                        ZB_FALSE);
 #endif
@@ -562,6 +576,9 @@ static void ota_evt(const struct zigbee_fota_evt *evt) {
     case ZIGBEE_FOTA_EVT_FINISHED:
       LOG_WRN("OTA finished: rebooting into the new image");
       power_up_unused_ram();
+#if BOARD_HAS_SUPPLY
+      supply_shutdown();   // VM off and the "lit" flag cleared: an OTA reboot is not a brown-out
+#endif
       sys_reboot(SYS_REBOOT_COLD);
       break;
     case ZIGBEE_FOTA_EVT_ERROR:

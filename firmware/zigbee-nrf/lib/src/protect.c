@@ -28,10 +28,14 @@ float sld_ntc_celsius(float ratio) {
   return 1.0f / (1.0f / 298.15f + logf(r / SLD_NTC_R25) / SLD_NTC_BETA) - 273.15f;
 }
 
-bool sld_charge_temp_ok(bool was_ok, float t) {
+bool sld_charge_temp_ok_range(bool was_ok, float t, float min_c, float max_c) {
   if (isnan(t)) return false;
-  if (was_ok) return t >= SLD_CHARGE_MIN_C && t <= SLD_CHARGE_MAX_C;
-  return t >= SLD_CHARGE_MIN_C + SLD_CHARGE_HYST_C && t <= SLD_CHARGE_MAX_C - SLD_CHARGE_HYST_C;
+  if (was_ok) return t >= min_c && t <= max_c;
+  return t >= min_c + SLD_CHARGE_HYST_C && t <= max_c - SLD_CHARGE_HYST_C;
+}
+
+bool sld_charge_temp_ok(bool was_ok, float t) {
+  return sld_charge_temp_ok_range(was_ok, t, SLD_CHARGE_MIN_C, SLD_CHARGE_MAX_C);
 }
 
 float sld_string_battery_a(const float *duty, int n, float full_ma) {

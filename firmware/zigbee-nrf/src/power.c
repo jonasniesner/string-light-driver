@@ -17,6 +17,9 @@
 #include "sld/dusk.h"
 #include "sld/protect.h"
 #include "zigbee.h"
+#if BOARD_HAS_SUPPLY
+#include "supply.h"
+#endif
 
 
 LOG_MODULE_DECLARE(sld, CONFIG_SLD_LOG_LEVEL);
@@ -38,6 +41,10 @@ static sld_dusk_t s_dusk;
 static bool s_gauge_ok;
 static atomic_t s_user_off;   // lights turned off by hand: ends dusk mode's night (applied in sense_work)
 static int64_t s_gauge_ref;
+static atomic_t s_fault_latch;   // a fault recorded by power_fault_event (hardware-fresh: the supply), for the report
+#if BOARD_HAS_SUPPLY
+static const struct device *s_temp = DEVICE_DT_GET_OR_NULL(DT_NODELABEL(temp));   // nRF54 TEMP
+#endif
 static void sense_work(struct k_work *w);
 static K_WORK_DELAYABLE_DEFINE(s_work, sense_work);
 
@@ -49,7 +56,7 @@ static const struct battery_model s_model = {
 
 static float sv(const struct sensor_value *v) { return (float) v->val1 + (float) v->val2 / 1000000.0f; }
 
-static int read_pmic(float *v, float *i, float *t, int32_t *chg, bool *vbus) {
+static int read_pmic(float *v, float *i, float *t, int32_t *chg, bool *vbus, float *die) {
   struct sensor_value val;
   if (!s_charger || !device_is_ready(s_charger)) return -ENODEV;
   int ret = sensor_sample_fetch(s_charger);
@@ -62,6 +69,7 @@ static int read_pmic(float *v, float *i, float *t, int32_t *chg, bool *vbus) {
   *t = sv(&val);
   sensor_channel_get(s_charger, SENSOR_CHAN_NPM13XX_CHARGER_STATUS, &val);
   *chg = val.val1;
+  *die = sensor_channel_get(s_charger, SENSOR_CHAN_DIE_TEMP, &val) == 0 ? sv(&val) : NAN;
   ret = sensor_attr_get(s_charger, (enum sensor_channel) SENSOR_CHAN_NPM13XX_CHARGER_VBUS_STATUS,
                         (enum sensor_attribute) SENSOR_ATTR_NPM13XX_CHARGER_VBUS_PRESENT, &val);
   *vbus = ret == 0 && val.val1;
@@ -80,11 +88,14 @@ static void gauge_charge_state(int32_t chg) {
 }
 
 static void gauge_init(void) {
-  float v, i, t;
+  float v, i, t, die;
   int32_t chg;
   bool vbus;
   struct sensor_value val;
-  if (read_pmic(&v, &i, &t, &chg, &vbus)) return;
+  if (read_pmic(&v, &i, &t, &chg, &vbus, &die)) return;
+#if BOARD_HAS_SUPPLY
+  if (!isnan(die)) t = die;   // the module's NTC input is a fixed 10 k (always 25 C)
+#endif
   struct nrf_fuel_gauge_init_parameters p = NRF_FUEL_GAUGE_DEFAULT_INIT_PARAMETERS_SECONDARY(v, -i, t, &s_model);
   if (nrf_fuel_gauge_init(&p, NULL)) {
     LOG_ERR("fuel gauge init failed: battery level from the voltage curve");
@@ -131,10 +142,20 @@ static void status_blink(int n) {
 static void sense_work(struct k_work *w) {
   ARG_UNUSED(w);
   power_status_t s = s_status;
-  float i = 0, t = NAN;
+  float i = 0, t = NAN, die = NAN;
   int32_t chg = 0;
   const bool was_vbus = s.vbus;
-  s.pmic = read_pmic(&s.vbat, &i, &t, &chg, &s.vbus) == 0;
+  s.pmic = read_pmic(&s.vbat, &i, &t, &chg, &s.vbus, &die) == 0;
+  g.vbus = s.vbus;
+#if BOARD_HAS_SUPPLY
+  // no cell NTC on this board: the nPM1300 die and the nRF54 stand in for the cell temperature (firmware rules)
+  float soc_temp = NAN;
+  if (s_temp && device_is_ready(s_temp) && sensor_sample_fetch(s_temp) == 0) {
+    struct sensor_value tv;
+    if (sensor_channel_get(s_temp, SENSOR_CHAN_DIE_TEMP, &tv) == 0) soc_temp = sv(&tv);
+  }
+  if (s.pmic) t = !isnan(soc_temp) ? soc_temp : die;   // for the fuel gauge (the nPM1300 warms itself charging)
+#endif
   // the strings draw from the cell through the boost, past the nPM1300's current sense: measured when the board has a
   // boost-input current sense, else estimated from the output duties
   const float duty[2] = {g.duty[0], g.duty[1]};
@@ -163,9 +184,10 @@ static void sense_work(struct k_work *w) {
     s.soc = sld_lipo_percent(s.vbat);
 #endif
   }
-  // DRV8833 nFAULT (over-current, over-temperature, under-voltage): lights off, retry with back-off (light thread)
-  const bool fault = board_fault();
-  if (fault && !s.fault) {
+  // DRV8833 nFAULT (over-current, over-temperature, under-voltage): lights off, retry with back-off (light thread).
+  // hardware-fresh: the supply records its own trips (nFAULT included) with power_fault_event.
+  const bool fault = board_fault() || atomic_clear(&s_fault_latch);
+  if (!BOARD_HAS_SUPPLY && fault && !s.fault) {
     k_mutex_lock(&s_fault_lock, K_FOREVER);
     sld_fault_event(&s_fault, k_uptime_get());
     LOG_WRN("DRV8833 fault #%u: outputs off for %u ms", s_fault.count, sld_fault_hold_ms(&s_fault, k_uptime_get()));
@@ -195,6 +217,24 @@ static void sense_work(struct k_work *w) {
       s_charge_ok = ok;
     }
   }
+#if BOARD_HAS_SUPPLY
+  // charging only between ~5 and 45 C: cold on the colder of the two dies, hot on the nRF54 (the nPM1300 heats up
+  // while it charges; its own die limit stays on). Unknown = no charging.
+  if (s.pmic && s.vbus) {
+    const float cold = fminf(isnan(die) ? INFINITY : die, isnan(soc_temp) ? INFINITY : soc_temp);
+    const float hot = !isnan(soc_temp) ? soc_temp : die;
+    const bool ok = sld_charge_temp_ok_range(s_charge_ok, isinf(cold) ? NAN : cold, CONFIG_SLD_CHARGE_MIN_C,
+                                             CONFIG_SLD_CHARGE_MAX_C) &&
+                    sld_charge_temp_ok_range(s_charge_ok, hot, CONFIG_SLD_CHARGE_MIN_C, CONFIG_SLD_CHARGE_MAX_C);
+    s.temp_ntc = hot;
+    if (ok != s_charge_ok || !was_vbus) {
+      struct sensor_value v = {.val1 = ok ? 1 : 0};
+      sensor_attr_set(s_charger, SENSOR_CHAN_GAUGE_DESIRED_CHARGING_CURRENT, SENSOR_ATTR_CONFIGURATION, &v);
+      if (ok != s_charge_ok) LOG_WRN("board %.1f / %.1f C: charging %s", (double) cold, (double) hot, ok ? "on" : "OFF");
+      s_charge_ok = ok;
+    }
+  }
+#endif
   s.charge_ok = s_charge_ok;
 
   // low battery (only on battery: on VBUS the charger feeds the system)
@@ -236,8 +276,56 @@ static void sense_work(struct k_work *w) {
   LOG_INF("bat %.2f V %.0f %% %.1f C, vbus %d chg %d, cap %.2f%s", (double) s.vbat, (double) s.soc,
           (double) s.temp, s.vbus, s.charging, (double) g.bat_cap, g.cutoff ? " CUT-OFF" : "");
   zigbee_report_power(&s);
+  if (BOARD_HAS_SUPPLY) zigbee_report_rail();   // VM and the supply fault flag
   light_kick();
   k_work_reschedule(&s_work, K_SECONDS(CONFIG_SLD_SENSE_PERIOD_S));
+}
+
+#if BOARD_HAS_SUPPLY
+// ---- SW2 on SHPHLD (nPM1300 interrupt on P1.25): short press = lights on / off, hold 3 s = ship mode --------------
+#define SW2_IGNORE_MS 2000   // the press that woke the board from ship mode may still be held at boot
+static int64_t s_sw2_down = -1;
+static void sw2_ship_work(struct k_work *w) {
+  ARG_UNUSED(w);
+  if (s_sw2_down < 0) return;
+  LOG_WRN("SW2 held 3 s: ship mode");
+  s_sw2_down = -1;
+  power_ship_mode();
+}
+static K_WORK_DELAYABLE_DEFINE(s_sw2_ship, sw2_ship_work);
+static void sw2_toggle_work(struct k_work *w) {
+  ARG_UNUSED(w);
+  app_set_on(-1, !app_any_on());
+}
+static K_WORK_DEFINE(s_sw2_toggle, sw2_toggle_work);
+static struct gpio_callback s_pmic_cb;
+static void pmic_event(const struct device *dev, struct gpio_callback *cb, uint32_t events) {
+  const int64_t now = k_uptime_get();
+  // USB in / out at once (the light supply hands a high-power run over to 3V3_OUT when USB comes back), not after
+  // the next 30 s sense period
+  if (events & BIT(NPM13XX_EVENT_VBUS_DETECTED)) g.vbus = true;
+  if (events & BIT(NPM13XX_EVENT_VBUS_REMOVED)) g.vbus = false;
+  if (events & (BIT(NPM13XX_EVENT_VBUS_DETECTED) | BIT(NPM13XX_EVENT_VBUS_REMOVED))) power_kick();
+  if (events & BIT(NPM13XX_EVENT_SHIPHOLD_PRESS)) {
+    if (now < SW2_IGNORE_MS) return;
+    s_sw2_down = now;
+    k_work_reschedule(&s_sw2_ship, K_SECONDS(3));
+  }
+  if (events & BIT(NPM13XX_EVENT_SHIPHOLD_RELEASE)) {
+    k_work_cancel_delayable(&s_sw2_ship);
+    if (s_sw2_down >= 0 && now - s_sw2_down < 1500) k_work_submit(&s_sw2_toggle);
+    s_sw2_down = -1;
+  }
+}
+#endif
+
+void power_fault_event(const char *why) {
+  k_mutex_lock(&s_fault_lock, K_FOREVER);
+  sld_fault_event(&s_fault, k_uptime_get());
+  LOG_WRN("fault #%u (%s): outputs off for %u ms", s_fault.count, why, sld_fault_hold_ms(&s_fault, k_uptime_get()));
+  k_mutex_unlock(&s_fault_lock);
+  atomic_set(&s_fault_latch, 1);
+  power_kick();
 }
 
 void power_init(void) {
@@ -248,6 +336,14 @@ void power_init(void) {
   if (!s_charger || !device_is_ready(s_charger)) LOG_ERR("nPM1300 charger not ready");
 #if CONFIG_SLD_FUEL_GAUGE
   gauge_init();
+#endif
+#if BOARD_HAS_SUPPLY
+  if (s_pmic && device_is_ready(s_pmic)) {
+    gpio_init_callback(&s_pmic_cb, pmic_event,
+                       BIT(NPM13XX_EVENT_SHIPHOLD_PRESS) | BIT(NPM13XX_EVENT_SHIPHOLD_RELEASE) |
+                           BIT(NPM13XX_EVENT_VBUS_DETECTED) | BIT(NPM13XX_EVENT_VBUS_REMOVED));
+    if (mfd_npm13xx_add_callback(s_pmic, &s_pmic_cb)) LOG_ERR("nPM1300 events (SW2, VBUS) not available");
+  }
 #endif
   k_work_reschedule(&s_work, K_SECONDS(2));
 }

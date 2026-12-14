@@ -4,7 +4,7 @@
 #   string-lights-zigbee-nrf-<variant>-dfu.zip      DFU package (signed app), for nrfutil / mcumgr
 #   string-lights-zigbee-nrf-<variant>-<ver>.ota    Zigbee OTA file for ZHA / Z2M (README "OTA")
 #   info.json                                       version + OTA header fields (release workflow)
-# Usage: ./build.sh [diy|pcb-v0.4|all] [--low-power]   Needs ZEPHYR_BASE (a workspace from setup.sh) and the
+# Usage: ./build.sh [diy|pcb-v0.4|pcb-fresh|all] [--low-power]   Needs ZEPHYR_BASE (a workspace from setup.sh) and the
 # NCS v3.4.2 toolchain on PATH (README "Toolchain").
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -12,8 +12,8 @@ variant="${1:-diy}"
 shift || true
 extra=""
 for a in "$@"; do [ "$a" = --low-power ] && extra="overlay-low-power.conf"; done
-if [ "$variant" = all ]; then "$0" diy "$@"; exec "$0" pcb-v0.4 "$@"; fi
-[ -f "$here/variants/$variant.conf" ] || { echo "usage: $0 [diy|pcb-v0.4|all] [--low-power]" >&2; exit 2; }
+if [ "$variant" = all ]; then "$0" diy "$@"; "$0" pcb-v0.4 "$@"; exec "$0" pcb-fresh "$@"; fi
+[ -f "$here/variants/$variant.conf" ] || { echo "usage: $0 [diy|pcb-v0.4|pcb-fresh|all] [--low-power]" >&2; exit 2; }
 : "${ZEPHYR_BASE:?set ZEPHYR_BASE to <workspace>/zephyr (setup.sh)}"
 b="$here/build-$variant"
 conf="variants/$variant.conf${extra:+;$extra}"
@@ -37,7 +37,7 @@ v = dict(re.findall(r"(VERSION_MAJOR|VERSION_MINOR|PATCHLEVEL)\s*=\s*(\d+)", ope
 ver = f"{v['VERSION_MAJOR']}.{v['VERSION_MINOR']}.{v['PATCHLEVEL']}"
 name = f"string-lights-zigbee-nrf-{variant}-{ver}.ota"
 shutil.copy(ota[0], f"{out}/{name}")
-model = {"diy": "StringLights-nRF", "pcb-v0.4": "StringLights-nRF-PCB"}[variant]
+model = {"diy": "StringLights-nRF", "pcb-v0.4": "StringLights-nRF-PCB", "pcb-fresh": "StringLights-nRF-Fresh"}[variant]
 json.dump({"version": ver, "board": f"nrf-{variant}", "manufacturerCode": manuf, "imageType": itype,
            "fileVersion": fver, "ota": name, "model": model}, open(f"{out}/info.json", "w"), indent=2)
 print(f"{name}: manuf 0x{manuf:04X} type 0x{itype:04X} version 0x{fver:08X} {len(data)} bytes")

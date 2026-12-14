@@ -29,6 +29,8 @@ static int set(const char *name, size_t len, settings_read_cb read_cb, void *cb_
   if (!strcmp(name, "wiring") && u < SLD_WIRING_COUNT) g.wiring = u;
   if (!strcmp(name, "cells") && u >= 1 && u <= SLD_CELLS_MAX) g.cells = u;
   if (!strcmp(name, "dusk")) g.dusk = u != 0;
+  if (!strcmp(name, "lit")) g.lit_flag = u != 0;
+  if (!strcmp(name, "backoff") && u <= 255) g.backoff = (uint8_t) u;
   return 0;
 }
 

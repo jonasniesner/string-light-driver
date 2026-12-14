@@ -39,6 +39,7 @@ TITLE = {"zigbee": "String Lights Zigbee", "esphome": "String Lights ESPHome"}
 NRF_BOARDS = {
     "diy": "Hand-wired: XIAO nRF54LM20A + DRV8833 module, one string",
     "pcb-v0.4": "String Light Driver PCB v0.4 (provisional pin map)",
+    "pcb-fresh": "String Light Driver hardware-fresh board (TPS63070 light supply, per-output current sense)",
 }
 BOARD_TITLE = {"diy": "hand-wired", "pcb": "PCB v0.3"}
 

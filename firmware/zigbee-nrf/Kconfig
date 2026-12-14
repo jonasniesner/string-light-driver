@@ -11,16 +11,21 @@ config SLD_VARIANT_DIY
 config SLD_VARIANT_PCB_V04
 	bool "pcb-v0.4: the v0.4 carrier board (two outputs, boost, solar input)"
 
+config SLD_VARIANT_PCB_FRESH
+	bool "pcb-fresh: the hardware-fresh board (two outputs, TPS2116 + TPS63070 light supply set by firmware)"
+
 endchoice
 
 config SLD_VARIANT_NAME
 	string
 	default "pcb-v0.4" if SLD_VARIANT_PCB_V04
+	default "pcb-fresh" if SLD_VARIANT_PCB_FRESH
 	default "diy"
 
 config SLD_MODEL_ID
 	string "Zigbee model identifier (Basic cluster)"
 	default "StringLights-nRF-PCB" if SLD_VARIANT_PCB_V04
+	default "StringLights-nRF-Fresh" if SLD_VARIANT_PCB_FRESH
 	default "StringLights-nRF"
 
 config SLD_MANUFACTURER
@@ -45,11 +50,12 @@ config SLD_POLL_ON_MS
 config SLD_MAX_POWER_PCT
 	int "Max H-bridge duty in %"
 	range 10 100
-	default 100 if SLD_VARIANT_PCB_V04
+	default 100 if SLD_VARIANT_PCB_V04 || SLD_VARIANT_PCB_FRESH
 	default 88
 	help
 	  diy: 88 when VM is 5 V USB (the strings are 4.5 V designs); 100 when VM is the LiPo.
 	  pcb-v0.4: 100 (VM is the fixed boost); string types cap each output.
+	  pcb-fresh: 100 (the string type sets VM).
 
 config SLD_PWM_HZ
 	int "PWM frequency (Hz)"
@@ -89,6 +95,23 @@ config SLD_NTC_VEN_MV
 config SLD_STRING_FULL_MA
 	int "Battery current of one string at 100 % duty (mA), fuel-gauge estimate without a current sense"
 	default 150
+
+config SLD_WATCHDOG
+	bool "Watchdog (task watchdog on wdt31): the light supply's control thread must run while VM is up"
+	default y if SLD_VARIANT_PCB_FRESH
+	select WATCHDOG
+	select TASK_WDT
+
+config SLD_CHARGE_MIN_C
+	int "pcb-fresh: no charging below this board temperature (C)"
+	default 5
+	help
+	  The XIAO's NTC input is a fixed 10 k, so the nPM1300 always sees 25 C. pcb-fresh gates charging on the
+	  nPM1300 die and nRF54 temperatures instead, with margin against the cell's 0 C limit.
+
+config SLD_CHARGE_MAX_C
+	int "pcb-fresh: no charging above this board temperature (C)"
+	default 45
 
 config SLD_DUSK_CONFIRM_MIN
 	int "Dusk mode: minutes without (or with) USB-C power before it counts as dusk (dawn)"

@@ -129,7 +129,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [diy, pcb-v0.4]
+        variant: [diy, pcb-v0.4, pcb-fresh]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/cache@v4

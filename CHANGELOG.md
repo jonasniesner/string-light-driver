@@ -20,8 +20,29 @@ workflow (`.github/workflows/firmware.yml`) uses the section below that matches 
 - One button on the nPM1300's SHPHLD (ship-mode wake and press events); no external status LED.
 - Several rounds of AI model review; findings applied or listed in `hardware-fresh/README.md` with the questions for
   Seeed and the bench tests. Reasoning: `reference/fresh-design-schematics/`.
-- Firmware for this board is pending (`firmware/zigbee-nrf` needs a new variant). v0.4 is superseded and will not be
-  ordered.
+- Firmware: the `pcb-fresh` variant of `firmware/zigbee-nrf` (below). v0.4 is superseded and will not be ordered.
+
+**nRF Zigbee firmware: `pcb-fresh` variant for the hardware-fresh board (builds and passes its unit tests; not yet run
+on hardware)**
+- Model `StringLights-nRF-Fresh`, OTA image type **0x0F13**, hardware version 5: a v0.4 image (status LED on D1, which
+  is VSEL here) is never offered to this board, nor this one to v0.4.
+- The **string type sets the light voltage** instead of a duty cap: 4xAA 6.27 V, 3xAA (and 5 V USB lights) 4.69 V;
+  the resistorless 2xAA and CR2032 micro strings run **constant current** (110 / 65 mA peak, VM regulated on the
+  per-bridge current sense, 2.8-3.4 V), with a slow probe and an open-load back-off instead of ramping VM up.
+- **Trim fails low** (PR #1 review M1): D7 is an inverted PWM whose idle level is high, so a stopped PWM, a zero
+  pulse or a reset gives the bottom of the range; over-voltage against the set point switches the supply off at
+  once (D2 low), as does nFAULT (from its interrupt).
+- On battery, **only cold starts through the cell** (M3: avoids U1's ~1 A soft start on the XIAO's 3V3_OUT; a warm
+  start waits, a cell under 3.4 V does not start), every start from the bottom of the range with VM_SENSE checked
+  first (no stale VM on a lower-voltage string), then 4.7 / 6.3 V
+  strings stay on the cell (high power, up to 1.5 A, capped lower as the cell sags: M2) and the constant-current
+  types hand over to 3V3_OUT (1.3 W cap, seen by the fuel gauge). USB present: 3V3_OUT only.
+- Watchdog (task watchdog on wdt31; the 50 Hz supply loop has its own channel), brown-out / watchdog back-off (no
+  high power and half power after a reset with the lights on; lights held off for 10 min after three), charging
+  only at 5-45 C on the nPM1300 die / nRF54 temperatures (the module's NTC input is a fixed resistor), SW2 (SHPHLD):
+  short press toggles, hold 3 s = ship mode.
+- Zigbee: same endpoints as `pcb-v0.4`; "Light voltage" reports VM (measured while lit), the mismatch sensor is now
+  "Supply fault".
 
 **Hardware v0.4 (designed, never built, superseded; `hardware/`, v0.3 frozen in `hardware/v0.3/`)**
 - New carrier for the Seeed **XIAO nRF54LM20A**, reflowed flat (castellated SMD, external antenna on its IPEX

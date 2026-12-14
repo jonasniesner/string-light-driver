@@ -26,3 +26,11 @@ tests:
     extra_args:
       - EXTRA_CONF_FILE="variants/pcb-v0.4.conf;overlay-low-power.conf"
       - EXTRA_DTC_OVERLAY_FILE=variants/pcb-v0.4.overlay
+  sld.zigbee.pcb_fresh:
+    extra_args:
+      - EXTRA_CONF_FILE=variants/pcb-fresh.conf
+      - EXTRA_DTC_OVERLAY_FILE=variants/pcb-fresh.overlay
+  sld.zigbee.pcb_fresh.low_power:
+    extra_args:
+      - EXTRA_CONF_FILE="variants/pcb-fresh.conf;overlay-low-power.conf"
+      - EXTRA_DTC_OVERLAY_FILE=variants/pcb-fresh.overlay
